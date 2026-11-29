@@ -285,35 +285,19 @@ function groupOrderPrintLines(lines) {
   return out;
 }
 
-function printPricePair(cartonEx, pieceEx, taxPct) {
-  const rate = Number(taxPct) || 0;
-  function inc(ex) {
-    return (Number(ex) || 0) * (1 + rate / 100);
-  }
-  function cell(amount) {
-    const n = Number(amount) || 0;
-    const shown = Math.abs(n) < 0.0000001 ? '—' : esc(fmtAmt(n));
-    return `<td class="co-print-cell"><b dir="ltr">${shown}</b></td>`;
-  }
-  return `<table class="co-print-grid co-print-grid--price">
-    <thead>
-      <tr><th colspan="2">سعر الكرتونة</th><th colspan="2">سعر القطعة</th></tr>
-      <tr><th>غ.ش</th><th>شامل</th><th>غ.ش</th><th>شامل</th></tr>
-    </thead>
-    <tbody>
-      <tr>${cell(cartonEx)}${cell(inc(cartonEx))}${cell(pieceEx)}${cell(inc(pieceEx))}</tr>
-    </tbody>
-  </table>`;
+function printAmtCell(amount) {
+  const n = Number(amount) || 0;
+  const shown = Math.abs(n) < 0.0000001 ? '—' : esc(fmtAmt(n));
+  return `<td class="c-num" dir="ltr"><b>${shown}</b></td>`;
 }
 
-function printPair(carton, piece) {
-  return `<table class="co-print-grid co-print-grid--qty">
-    <thead><tr><th>كرتونة</th><th>قطعة</th></tr></thead>
-    <tbody><tr>
-      <td class="co-print-cell"><b>${esc(printQtyText(carton))}</b></td>
-      <td class="co-print-cell"><b>${esc(printQtyText(piece))}</b></td>
-    </tr></tbody>
-  </table>`;
+function printQtyCell(qty) {
+  return `<td class="c-num" dir="ltr"><b>${esc(printQtyText(qty))}</b></td>`;
+}
+
+function printInc(ex, taxPct) {
+  const rate = Number(taxPct) || 0;
+  return (Number(ex) || 0) * (1 + rate / 100);
 }
 
 function orderLinesPrintTableHtml(lines) {
@@ -332,39 +316,60 @@ function orderLinesPrintTableHtml(lines) {
         <td class="c-code" dir="ltr">${esc(code || '—')}</td>
         <td class="c-barcode" dir="ltr">${esc(barcode || '—')}</td>
         <td class="c-name">${esc(ln.name)}</td>
-        <td class="c-num">${printPair(ln.cartonQty, ln.pieceQty)}</td>
-        <td class="c-num">${printPair(ln.cartonExtra, ln.pieceExtra)}</td>
-        <td class="c-num c-price">${printPricePair(ln.cartonPrice, ln.piecePrice, ln.tax_rate_percent)}</td>
+        ${printQtyCell(ln.cartonQty)}
+        ${printQtyCell(ln.pieceQty)}
+        ${printQtyCell(ln.cartonExtra)}
+        ${printQtyCell(ln.pieceExtra)}
+        ${printAmtCell(ln.cartonPrice)}
+        ${printAmtCell(printInc(ln.cartonPrice, ln.tax_rate_percent))}
+        ${printAmtCell(ln.piecePrice)}
+        ${printAmtCell(printInc(ln.piecePrice, ln.tax_rate_percent))}
         <td class="c-num c-disc" dir="ltr">${esc(discCell)}</td>
         <td class="c-num c-tax" dir="ltr">${esc(taxCell)}</td>
         <td class="c-num c-gross" dir="ltr">${esc(fmtAmt(ln.line_gross))}</td>
       </tr>`;
     })
     .join('');
-  const body = rows || '<tr><td colspan="9" class="empty">لا بنود</td></tr>';
+  const body = rows || '<tr><td colspan="14" class="empty">لا بنود</td></tr>';
   return `<table class="inv-v1-table inv-v1-table--lines inv-v1-table--order">
     <colgroup>
       <col class="c-col-code">
       <col class="c-col-barcode">
       <col class="c-col-name">
-      <col class="c-col-qty">
-      <col class="c-col-extra">
-      <col class="c-col-price">
+      <col class="c-col-qty-k">
+      <col class="c-col-qty-p">
+      <col class="c-col-extra-k">
+      <col class="c-col-extra-p">
+      <col class="c-col-price-ck">
+      <col class="c-col-price-ci">
+      <col class="c-col-price-pk">
+      <col class="c-col-price-pi">
       <col class="c-col-disc">
       <col class="c-col-tax">
       <col class="c-col-total">
     </colgroup>
     <thead>
       <tr>
-        <th class="c-h">رقم المادة</th>
-        <th class="c-h">الباركود</th>
-        <th class="c-name-h">اسم المادة</th>
-        <th class="c-h">الكمية</th>
-        <th class="c-h">مجاني</th>
-        <th class="c-h">السعر</th>
-        <th class="c-h">الخصم</th>
-        <th class="c-h">نسبة الضريبة</th>
-        <th class="c-h">الإجمالي</th>
+        <th class="c-h" rowspan="2">رقم المادة</th>
+        <th class="c-h" rowspan="2">الباركود</th>
+        <th class="c-name-h" rowspan="2">اسم المادة</th>
+        <th class="c-h c-group" colspan="2">الكمية</th>
+        <th class="c-h c-group" colspan="2">مجاني</th>
+        <th class="c-h c-group" colspan="2">سعر الكرتونة</th>
+        <th class="c-h c-group" colspan="2">سعر القطعة</th>
+        <th class="c-h" rowspan="2">الخصم</th>
+        <th class="c-h" rowspan="2">نسبة الضريبة</th>
+        <th class="c-h" rowspan="2">الإجمالي</th>
+      </tr>
+      <tr class="co-print-subhead">
+        <th class="c-h c-sub">كرتونة</th>
+        <th class="c-h c-sub">قطعة</th>
+        <th class="c-h c-sub">كرتونة</th>
+        <th class="c-h c-sub">قطعة</th>
+        <th class="c-h c-sub">غ.ش</th>
+        <th class="c-h c-sub">شامل</th>
+        <th class="c-h c-sub">غ.ش</th>
+        <th class="c-h c-sub">شامل</th>
       </tr>
     </thead>
     <tbody>${body}</tbody>

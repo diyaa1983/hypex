@@ -2302,3 +2302,85 @@ body.co-ora-body .si-stage .si-doc-foot.oracle-rec-fields-second textarea#co_not
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18) !important;
   background: #fff !important;
 }
+
+/* ===== Table header: system accent palette ===== */
+body.co-ora-body .si-stage .si-lines-wrap:has(#co-lines),
+.co-ora-skin .si-lines-wrap:has(#co-lines) {
+  border: 1px solid #c5d6ea !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  background: #fff !important;
+}
+
+body.co-ora-body .si-stage #co-lines.si-lines--co thead th,
+.co-ora-skin #co-lines.si-lines--co thead th,
+body.co-ora-body .si-stage #co-lines thead .co-group-head,
+.co-ora-skin #co-lines thead .co-group-head {
+  background: #1a4480 !important;
+  color: #fff !important;
+  border: 1px solid #163a6e !important;
+  border-bottom-color: #12325f !important;
+  padding: 6px 4px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.01em;
+}
+
+body.co-ora-body .si-stage #co-lines thead .co-unit-sub,
+.co-ora-skin #co-lines thead .co-unit-sub {
+  background: #316ac5 !important;
+  color: #e8f0fc !important;
+  border-color: #1a4480 !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  padding: 3px 2px !important;
+}
+
+body.co-ora-body .si-stage #co-lines.si-lines--co tbody td,
+.co-ora-skin #co-lines.si-lines--co tbody td {
+  border: 1px solid #d7e3f4 !important;
+}
+
+body.co-ora-body .si-stage #co-lines.si-lines--co tbody tr:nth-child(even) td,
+.co-ora-skin #co-lines.si-lines--co tbody tr:nth-child(even) td {
+  background: #f5f8fc !important;
+}
+
+body.co-ora-body .si-stage #co-lines.si-lines--co tbody tr:hover td,
+.co-ora-skin #co-lines.si-lines--co tbody tr:hover td {
+  background: #e8f1fb !important;
+}
+
+body.co-ora-body .si-stage .si-lines thead th,
+.co-ora-skin .si-lines thead th {
+  background: #1a4480 !important;
+  color: #fff !important;
+  border: 1px solid #163a6e !important;
+}
+
+body.co-ora-body .si-stage .si-lines,
+.co-ora-skin .si-lines,
+body.co-ora-body .si-stage table.si-lines,
+.co-ora-skin table.si-lines {
+  border: 1px solid #c5d6ea !important;
+}
+
+/* Tax % — display only from item card */
+body.co-ora-body .si-stage #co-lines .co-tax-cell,
+.co-ora-skin #co-lines .co-tax-cell {
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+body.co-ora-body .si-stage #co-lines .co-tax-view,
+.co-ora-skin #co-lines .co-tax-view {
+  display: inline-block;
+  min-width: 2.4rem;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  color: #0f172a !important;
+  font-variant-numeric: tabular-nums;
+}

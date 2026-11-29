@@ -217,52 +217,22 @@
     return Math.abs(Number(a) - Number(b)) < 0.0001;
   }
 
-  function taxRateLabel(t, rate) {
-    var pct =
-      rate.toLocaleString('en-US', { maximumFractionDigits: 3 }) + '%';
-    var name = String((t && t.name_ar) || '').trim();
-    if (!name) return pct;
-    var nameBare = name.replace(/%/g, '').replace(/,/g, '').replace(/\s+/g, '').trim();
-    if (nameBare === '' || rateClose(nameBare, rate)) return pct;
-    return pct + ' — ' + name;
+  function taxPctText(rate) {
+    var cur = Number(rate);
+    if (!Number.isFinite(cur)) cur = Number(defaultTax) || 0;
+    if (Math.abs(cur) < 0.0000001) return '0%';
+    return cur.toLocaleString('en-US', { maximumFractionDigits: 3 }) + '%';
   }
 
-  function taxSelectHtml(selected, disabled) {
+  function taxViewHtml(selected) {
     var cur = Number(selected != null && selected !== '' ? selected : defaultTax);
-    if (!Number.isFinite(cur)) cur = defaultTax;
-    var opts = '';
-    var found = false;
-    for (var i = 0; i < taxRates.length; i++) {
-      var t = taxRates[i];
-      var rate = Number(t.rate_percent);
-      if (!Number.isFinite(rate)) continue;
-      var sel = rateClose(rate, cur);
-      if (sel) found = true;
-      var label = taxRateLabel(t, rate);
-      opts +=
-        '<option value="' +
-        escAttr(String(rate)) +
-        '"' +
-        (sel ? ' selected' : '') +
-        '>' +
-        escAttr(label) +
-        '</option>';
-    }
-    if (!opts || !found) {
-      opts =
-        '<option value="' +
-        escAttr(String(cur)) +
-        '" selected>' +
-        escAttr(cur + '%') +
-        '</option>' +
-        opts;
-    }
+    if (!Number.isFinite(cur)) cur = Number(defaultTax) || 0;
     return (
-      '<select class="js-tax"' +
-      (disabled ? ' disabled' : '') +
-      ' title="نسبة الضريبة">' +
-      opts +
-      '</select>'
+      '<span class="js-tax co-tax-view si-num-out" dir="ltr" data-tax="' +
+      escAttr(String(cur)) +
+      '" title="ضريبة بطاقة المادة">' +
+      escAttr(taxPctText(cur)) +
+      '</span>'
     );
   }
 
@@ -1151,7 +1121,11 @@
       if (priceEl) priceEl.value = String(ln.unit_price);
     }
     if (discEl) ln.discount_pct = discEl.value;
-    if (taxEl) ln.tax_rate_percent = taxEl.value;
+    if (taxEl) {
+      var taxRaw = taxEl.getAttribute('data-tax');
+      if (taxRaw == null || taxRaw === '') taxRaw = taxEl.value;
+      if (taxRaw != null && taxRaw !== '') ln.tax_rate_percent = taxRaw;
+    }
     var hid = tr.querySelector('.js-item-id');
     if (hid && hid.value) ln.item_id = Number(hid.value) || 0;
     state.lines[idx] = ln;
@@ -1308,11 +1282,8 @@
         '" ' +
         (locked ? 'readonly' : '') +
         '></td>' +
-        '<td>' +
-        taxSelectHtml(ln.tax_rate_percent != null ? ln.tax_rate_percent : defaultTax, locked).replace(
-          'class="js-tax"',
-          'class="js-tax" data-nav="1"'
-        ) +
+        '<td class="co-tax-cell">' +
+        taxViewHtml(ln.tax_rate_percent != null ? ln.tax_rate_percent : defaultTax) +
         '</td>' +
         '<td class="js-sub si-num-out" dir="ltr">' +
         fmt(t.sub) +
@@ -1439,7 +1410,12 @@
     var discEl = tr.querySelector('.js-disc');
     if (discEl && ln.discount_pct != null) discEl.value = userNumAttr(ln.discount_pct);
     var taxEl = tr.querySelector('.js-tax');
-    if (taxEl && ln.tax_rate_percent != null) taxEl.value = userNumAttr(ln.tax_rate_percent);
+    if (taxEl && ln.tax_rate_percent != null) {
+      var taxVal = Number(ln.tax_rate_percent);
+      if (!Number.isFinite(taxVal)) taxVal = Number(defaultTax) || 0;
+      taxEl.setAttribute('data-tax', String(taxVal));
+      taxEl.textContent = taxPctText(taxVal);
+    }
     var t = lineTotals(ln);
     var subEl = tr.querySelector('.js-sub');
     var grossEl = tr.querySelector('.js-gross');
@@ -1461,7 +1437,7 @@
   }
 
   /** ترتيب حقول التنقل Enter / الأسهم داخل السطر */
-  var LINE_NAV = ['.js-item-sku', '.js-item-code', '.js-item-name', '.js-uqty', '.js-uextra', '.js-disc', '.js-tax'];
+  var LINE_NAV = ['.js-item-sku', '.js-item-code', '.js-item-name', '.js-uqty', '.js-uextra', '.js-disc'];
 
   function lineNavEls(tr) {
     var list = [];
@@ -2087,7 +2063,7 @@
 
   function bindQtyInputs(tr) {
     if (!tr) return;
-    tr.querySelectorAll('.js-uqty, .js-uextra, .js-disc, .js-tax').forEach(function (el) {
+    tr.querySelectorAll('.js-uqty, .js-uextra, .js-disc').forEach(function (el) {
       if (el.getAttribute('data-co-on') === '1') return;
       el.setAttribute('data-co-on', '1');
       var ev = el.tagName === 'SELECT' ? 'change' : 'input';

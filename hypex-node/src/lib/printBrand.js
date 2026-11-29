@@ -330,50 +330,37 @@ async function renderStandalonePrintPage({
       white-space:normal;word-break:break-word;line-height:1.15;font-size:6.5pt;padding:2px 1px
     }
     .inv-v1-table--lines .c-num{font-size:7pt;white-space:nowrap;padding:2px 1px}
-    .inv-v1-table--order col.c-col-code{width:7%}
-    .inv-v1-table--order col.c-col-barcode{width:11%}
-    .inv-v1-table--order col.c-col-name{width:18%}
-    .inv-v1-table--order col.c-col-qty{width:10%}
-    .inv-v1-table--order col.c-col-extra{width:10%}
-    .inv-v1-table--order col.c-col-price{width:26%}
-    .inv-v1-table--order col.c-col-disc{width:5%}
-    .inv-v1-table--order col.c-col-tax{width:6%}
-    .inv-v1-table--order col.c-col-total{width:7%}
+    .inv-v1-table--order col.c-col-code{width:6%}
+    .inv-v1-table--order col.c-col-barcode{width:9%}
+    .inv-v1-table--order col.c-col-name{width:16%}
+    .inv-v1-table--order col.c-col-qty-k,
+    .inv-v1-table--order col.c-col-qty-p,
+    .inv-v1-table--order col.c-col-extra-k,
+    .inv-v1-table--order col.c-col-extra-p{width:4.5%}
+    .inv-v1-table--order col.c-col-price-ck,
+    .inv-v1-table--order col.c-col-price-ci,
+    .inv-v1-table--order col.c-col-price-pk,
+    .inv-v1-table--order col.c-col-price-pi{width:5.5%}
+    .inv-v1-table--order col.c-col-disc{width:4.5%}
+    .inv-v1-table--order col.c-col-tax{width:5%}
+    .inv-v1-table--order col.c-col-total{width:6%}
     .inv-v1-table--order .c-code,.inv-v1-table--order .c-barcode{font-size:6.5pt;font-weight:700;white-space:nowrap;text-align:center;vertical-align:middle}
-    .inv-v1-table--order thead th.c-h{white-space:normal}
-    .inv-v1-table--order .c-name{width:auto;max-width:none;overflow:visible}
-    .inv-v1-table--order td{overflow:visible;vertical-align:middle}
-    .inv-v1-table--order .c-num{white-space:normal;padding:2px 1px!important}
-    .inv-v1-table--order td.c-num{border-color:#c5d0de}
-    .inv-v1-table--order td.c-price{overflow:visible;min-width:0}
-    body[data-hx-page="landscape"] .inv-v1-table--order col.c-col-price{width:28%}
-    body[data-hx-page="landscape"] .inv-v1-table--order .co-print-grid--price th,
-    body[data-hx-page="landscape"] .inv-v1-table--order .co-print-grid--price td{padding:2px 3px}
-    body[data-hx-page="landscape"] .inv-v1-table--order .co-print-cell b{font-size:8pt}
-    .co-print-grid{
-      width:100%;border-collapse:collapse;table-layout:fixed;margin:0;background:transparent
-    }
-    .co-print-grid th,.co-print-grid td{
-      border:0!important;border-inline-end:1px solid #d7dee8!important;
-      padding:2px 2px;text-align:center;vertical-align:middle;
-      background:transparent!important
-    }
-    .co-print-grid th:last-child,.co-print-grid td:last-child{border-inline-end:0!important}
-    .co-print-grid thead th{
-      background:#f3f6fa!important;color:#475569;font-size:5.5pt;font-weight:700;line-height:1.15;
-      padding:1px;border-bottom:1px solid #d7dee8!important;
+    .inv-v1-table--order thead th.c-h,
+    .inv-v1-table--order thead th.c-name-h{white-space:normal;vertical-align:middle}
+    .inv-v1-table--order thead th.c-group{font-size:7pt}
+    .inv-v1-table--order thead tr.co-print-subhead th.c-sub{
+      background:#e8eef6!important;color:#334155;font-size:6pt;font-weight:700;padding:2px 1px;
       -webkit-print-color-adjust:exact;print-color-adjust:exact
     }
-    .co-print-grid--qty th,.co-print-grid--qty td{width:50%}
-    .co-print-grid--price th,.co-print-grid--price td{width:25%}
-    .co-print-grid--price thead th:nth-child(2),
-    .co-print-grid--price tbody td:nth-child(2){border-inline-end:1px solid #b8c4d4!important}
-    .co-print-cell{line-height:1.15}
-    .co-print-cell i{display:block;font-style:normal;font-size:5.5pt;font-weight:700;color:#64748b}
-    .co-print-cell b,.co-print-cell em{
-      display:block;font-style:normal;font-weight:800;font-size:7.5pt;line-height:1.2;
+    .inv-v1-table--order .c-name{width:auto;max-width:none;overflow:visible}
+    .inv-v1-table--order td{overflow:visible;vertical-align:middle}
+    .inv-v1-table--order .c-num{white-space:nowrap;padding:3px 2px!important;text-align:center}
+    .inv-v1-table--order td.c-num{border-color:#c5d0de}
+    .inv-v1-table--order td.c-num b{
+      display:inline;font-style:normal;font-weight:800;font-size:7.5pt;line-height:1.2;
       font-variant-numeric:tabular-nums;color:#0f172a
     }
+    body[data-hx-page="landscape"] .inv-v1-table--order td.c-num b{font-size:8pt}
     /* مجاميع كلاسيكية — جدول يسار/أسفل */
     .inv-v1-foot{
       display:flex;flex-direction:column;align-items:flex-start;
