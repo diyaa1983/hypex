@@ -228,13 +228,25 @@ function splitMovement(row) {
   const bonus = Number(row.bonus) || 0;
   const amount = Number(row.amount) || 0;
   const isRet = String(row.doc_kind || '').toUpperCase() === 'R' || qty < 0 || amount < 0;
+  const absAmt = Math.abs(amount);
   return {
     sales: !isRet && qty > 0 ? qty : 0,
     returns: isRet ? Math.abs(qty) : 0,
-    bonus,
+    bonus: Math.abs(bonus),
     amount,
+    sales_amount: !isRet ? absAmt : 0,
+    returns_amount: isRet ? absAmt : 0,
+    bonus_amount: 0,
     isRet,
   };
+}
+
+function qtyAmtCellHtml(qty, amt) {
+  const q = Number(qty) || 0;
+  const a = Number(amt) || 0;
+  const qHtml = q ? esc(fmtQty(q)) : '';
+  const aHtml = q || a ? esc(fmtAmt(a)) : '';
+  return `<td class="si-num ora-imv-qtyamt" dir="ltr"><div class="ora-imv-qty">${qHtml}</div><div class="ora-imv-money">${aHtml}</div></td>`;
 }
 
 function buildSummaryRows(netRows) {
@@ -255,6 +267,9 @@ function buildSummaryRows(netRows) {
         returns: 0,
         bonus: 0,
         amount: 0,
+        sales_amount: 0,
+        returns_amount: 0,
+        bonus_amount: 0,
       };
       map.set(key, g);
     }
@@ -262,6 +277,9 @@ function buildSummaryRows(netRows) {
     g.returns += mv.returns;
     g.bonus += mv.bonus;
     g.amount += mv.amount;
+    g.sales_amount += mv.sales_amount;
+    g.returns_amount += mv.returns_amount;
+    g.bonus_amount += mv.bonus_amount;
   }
   const list = [...map.values()];
   list.sort((a, b) => {
@@ -309,7 +327,7 @@ function buildYearCompareRows(netRows, years) {
         item_code: code,
         barcode: bc,
         item_name: name,
-        byYear: new Map(years.map((yy) => [yy, { sales: 0, returns: 0, bonus: 0, amount: 0 }])),
+        byYear: new Map(years.map((yy) => [yy, { sales: 0, returns: 0, bonus: 0, amount: 0, sales_amount: 0, returns_amount: 0, bonus_amount: 0 }])),
       };
       map.set(key, g);
     }
@@ -319,6 +337,9 @@ function buildYearCompareRows(netRows, years) {
     slot.returns += mv.returns;
     slot.bonus += mv.bonus;
     slot.amount += mv.amount;
+    slot.sales_amount += mv.sales_amount;
+    slot.returns_amount += mv.returns_amount;
+    slot.bonus_amount += mv.bonus_amount;
   }
   const list = [...map.values()];
   list.sort((a, b) => {
@@ -480,7 +501,7 @@ const handler = async (req, res) => {
     let err = '';
     let summaryRows = [];
     let detailRows = [];
-    const foot = { sales: 0, returns: 0, bonus: 0, amount: 0 };
+    const foot = { sales: 0, returns: 0, bonus: 0, amount: 0, sales_amount: 0, returns_amount: 0, bonus_amount: 0 };
 
     if (run) {
       const data = await accNative.run('oracle_rep_item_sales', uid, {
@@ -534,6 +555,9 @@ const handler = async (req, res) => {
             foot.returns += mv.returns;
             foot.bonus += mv.bonus;
             foot.amount += mv.amount;
+            foot.sales_amount += mv.sales_amount;
+            foot.returns_amount += mv.returns_amount;
+            foot.bonus_amount += mv.bonus_amount;
           }
         } else if (yearCompare) {
           for (const r of summaryRows) {
@@ -545,6 +569,9 @@ const handler = async (req, res) => {
               foot.returns += Number(s.returns) || 0;
               foot.bonus += Number(s.bonus) || 0;
               foot.amount += Number(s.amount) || 0;
+              foot.sales_amount += Number(s.sales_amount) || 0;
+              foot.returns_amount += Number(s.returns_amount) || 0;
+              foot.bonus_amount += Number(s.bonus_amount) || 0;
             }
           }
         } else {
@@ -553,6 +580,9 @@ const handler = async (req, res) => {
             foot.returns += Number(r.returns) || 0;
             foot.bonus += Number(r.bonus) || 0;
             foot.amount += Number(r.amount) || 0;
+            foot.sales_amount += Number(r.sales_amount) || 0;
+            foot.returns_amount += Number(r.returns_amount) || 0;
+            foot.bonus_amount += Number(r.bonus_amount) || 0;
           }
         }
         if (!net.length && data.message) err = String(data.message);
@@ -644,16 +674,16 @@ const handler = async (req, res) => {
                 <th>رقم المادة</th>
                 <th>الباركود</th>
                 <th>اسم المادة</th>
-                <th>المبيعات</th>
-                <th>المرتجعات</th>
-                <th>إضافي</th>
-                <th>المبلغ</th>
+                <th>المبيعات<br><span class="ora-imv-col-hint">كمية · مبلغ</span></th>
+                <th>المرتجعات<br><span class="ora-imv-col-hint">كمية · مبلغ</span></th>
+                <th>إضافي<br><span class="ora-imv-col-hint">كمية · مبلغ</span></th>
+                <th>صافي المبلغ</th>
               </tr>`;
       summaryFoot = `<tr class="si-total">
                 <th colspan="3">الإجمالي</th>
-                <th class="si-num" dir="ltr">${esc(fmtQty(foot.sales))}</th>
-                <th class="si-num" dir="ltr">${esc(fmtQty(foot.returns))}</th>
-                <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
+                ${qtyAmtCellHtml(foot.sales, foot.sales_amount).replace('<td', '<th').replace('</td>', '</th>')}
+                ${qtyAmtCellHtml(foot.returns, foot.returns_amount).replace('<td', '<th').replace('</td>', '</th>')}
+                ${qtyAmtCellHtml(foot.bonus, foot.bonus_amount).replace('<td', '<th').replace('</td>', '</th>')}
                 <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
               </tr>`;
       summaryHtml =
@@ -663,9 +693,9 @@ const handler = async (req, res) => {
       <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
       <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
       <td>${esc(r.item_name)}</td>
-      <td class="si-num" dir="ltr">${esc(fmtQty(r.sales))}</td>
-      <td class="si-num" dir="ltr">${esc(fmtQty(r.returns))}</td>
-      <td class="si-num" dir="ltr">${r.bonus ? esc(fmtQty(r.bonus)) : ''}</td>
+      ${qtyAmtCellHtml(r.sales, r.sales_amount)}
+      ${qtyAmtCellHtml(r.returns, r.returns_amount)}
+      ${qtyAmtCellHtml(r.bonus, r.bonus_amount)}
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.amount))}</td>
     </tr>`
           )
