@@ -5,7 +5,7 @@ const auth = require('../auth');
 const db = require('../db');
 const ui = require('../lib/salesUi');
 const accNative = require('../accounting/nativeService');
-const { esc, fmtAmt, todayIso } = require('../lib/html');
+const { esc, fmtAmt, todayIso, isoToDmy, parseDateToIso, dateRange } = require('../lib/html');
 let excelCats;
 try {
   excelCats = require('./excelItemCategories');
@@ -39,30 +39,6 @@ function guard(code) {
 function asList(value) {
   const raw = Array.isArray(value) ? value : value != null && String(value) !== '' ? [value] : [];
   return [...new Set(raw.map((v) => String(v).trim()).filter(Boolean))];
-}
-
-function parseDateToIso(v, fallback) {
-  const s = String(v || '').trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) {
-    const p = s.split('/');
-    const d = String(p[0]).padStart(2, '0');
-    const m = String(p[1]).padStart(2, '0');
-    return `${p[2]}-${m}-${d}`;
-  }
-  return fallback;
-}
-
-function monthStartIso() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
-}
-
-function dateRange(from, to) {
-  return {
-    from: parseDateToIso(from, monthStartIso()),
-    to: parseDateToIso(to, todayIso()),
-  };
 }
 
 function fmtQty(n) {
@@ -357,8 +333,8 @@ function buildYearCompareRows(netRows, years) {
 const handler = async (req, res) => {
   try {
     const packFilter = (src) => ({
-      from: String(src.from || '').trim(),
-      to: String(src.to || '').trim(),
+      from: parseDateToIso(String(src.from || '').trim(), '') || '',
+      to: parseDateToIso(String(src.to || '').trim(), '') || '',
       store: Number(src.store || 4) || 4,
       category_id: asList(src.category_id),
       item_code: asList(src.item_code),
@@ -369,13 +345,23 @@ const handler = async (req, res) => {
 
     if (req.method === 'POST') {
       const bodyParams = { ...(req.query || {}), ...(req.body || {}) };
+      const packed = packFilter(bodyParams);
       if (req.session) {
-        req.session.oracleItemMovesFilter = packFilter(bodyParams);
+        req.session.oracleItemMovesFilter = packed;
         await new Promise((resolve, reject) => {
           req.session.save((err) => (err ? reject(err) : resolve()));
         });
       }
-      return res.redirect(303, `${BASE}?run=1`);
+      const q = new URLSearchParams();
+      q.set('run', '1');
+      if (packed.from) q.set('from', packed.from);
+      if (packed.to) q.set('to', packed.to);
+      if (packed.store) q.set('store', String(packed.store));
+      if (packed.mode) q.set('mode', packed.mode);
+      (packed.report_year || []).slice(0, 12).forEach((y) => q.append('report_year', String(y)));
+      (packed.category_id || []).slice(0, 40).forEach((id) => q.append('category_id', String(id)));
+      (packed.item_code || []).slice(0, 40).forEach((id) => q.append('item_code', String(id)));
+      return res.redirect(303, `${BASE}?${q.toString()}`);
     }
 
     let params = { ...(req.query || {}) };
@@ -383,7 +369,8 @@ const handler = async (req, res) => {
       params = { ...req.session.oracleItemMovesFilter, ...params };
     }
 
-    let range = dateRange(params.from, params.to);
+    const formRange = dateRange(params.from, params.to);
+    let range = { ...formRange };
     const store = Number(params.store || 4) || 4;
     const categoryIds = asList(params.category_id);
     const itemCodes = asList(params.item_code);
@@ -395,8 +382,9 @@ const handler = async (req, res) => {
     const yearCompare = compareYears.length > 1;
     const mode = String(params.mode || 'summary').trim() === 'detail' ? 'detail' : 'summary';
     const run = String(params.run || '') === '1';
-    const mdFrom = mdPart(range.from);
-    const mdTo = mdPart(range.to);
+    const mdFrom = mdPart(formRange.from);
+    const mdTo = mdPart(formRange.to);
+    // توسيع جلب Oracle عند اختيار سنوات — النموذج يحتفظ بمن/إلى كما عدّلها المستخدم
     if (compareYears.length) {
       const yMin = compareYears[0];
       const yMax = compareYears[compareYears.length - 1];
@@ -768,8 +756,8 @@ const handler = async (req, res) => {
 
     const bodyHtml = `
     <p class="si-lead" style="margin:.25rem 1rem .5rem;font-size:.88rem">فترة ${esc(
-      range.from
-    )} → ${esc(range.to)} · مستودع ${esc(store)}${
+      isoToDmy(formRange.from)
+    )} → ${esc(isoToDmy(formRange.to))} · مستودع ${esc(store)}${
       yearCompare
         ? ` · مقارنة: ${esc(compareYears.join(' و '))}`
         : compareYears.length === 1
@@ -782,10 +770,10 @@ const handler = async (req, res) => {
     const filterForm = `
       <form method="post" action="${BASE}" class="ora-imv-filter" id="ora-imv-filter" autocomplete="off">
         <label class="ora-imv-f">من
-          <input class="si-field" type="date" name="from" value="${esc(range.from)}">
+          <input class="si-field" type="date" name="from" value="${esc(formRange.from)}">
         </label>
         <label class="ora-imv-f">إلى
-          <input class="si-field" type="date" name="to" value="${esc(range.to)}">
+          <input class="si-field" type="date" name="to" value="${esc(formRange.to)}">
         </label>
         <label class="ora-imv-f">المستودع
           <input class="si-field si-field--mono" type="number" name="store" min="1" value="${esc(store)}" dir="ltr">
@@ -845,7 +833,7 @@ const handler = async (req, res) => {
 
 
     const pageHtml = `
-    <div class="si-stage si-report-page report-sales-page" data-report-route="${PERM}">
+    <div class="si-stage si-report-page report-sales-page" data-report-route="${PERM}" data-hx-print-landscape="1">
       <header class="si-hero no-print">
         <div class="si-brand-lockup">
           <div class="si-brand-text">
@@ -969,6 +957,9 @@ const handler = async (req, res) => {
         border: 1px solid #1e3a5f;
       }
       @media print {
+        @page { size: A4 landscape; margin: 6mm 5mm 8mm 5mm; }
+        .ora-imv-table { font-size: 0.72rem !important; width: 100% !important; }
+        .ora-imv-table th, .ora-imv-table td { padding: 0.22rem 0.28rem !important; }
         .si-print-area .si-table-wrap { border-color: #000; overflow: visible; }
         .ora-imv-table th,
         .ora-imv-table td {
