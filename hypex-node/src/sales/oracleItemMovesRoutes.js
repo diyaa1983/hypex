@@ -296,6 +296,63 @@ function buildSummaryRows(netRows) {
   return list;
 }
 
+function yearOfRow(row) {
+  const d = String(row.sale_date || row.doc_date || '').slice(0, 10);
+  const y = Number(d.slice(0, 4));
+  return y >= 2000 && y <= 2100 ? y : 0;
+}
+
+function mdPart(iso) {
+  const s = String(iso || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(5);
+  return '01-01';
+}
+
+function inYearMdWindow(row, year, mdFrom, mdTo) {
+  const d = String(row.sale_date || row.doc_date || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  if (Number(d.slice(0, 4)) !== year) return false;
+  const md = d.slice(5);
+  if (mdFrom <= mdTo) return md >= mdFrom && md <= mdTo;
+  return md >= mdFrom || md <= mdTo;
+}
+
+function buildYearCompareRows(netRows, years) {
+  const map = new Map();
+  for (const row of netRows) {
+    const y = yearOfRow(row);
+    if (!years.includes(y)) continue;
+    const code = String(row.item_code || '').trim();
+    const bc = barcodeOf(row);
+    const name = String(row.item_name || '').trim();
+    const key = `${code}|${bc}|${name}`;
+    const mv = splitMovement(row);
+    let g = map.get(key);
+    if (!g) {
+      g = {
+        item_code: code,
+        barcode: bc,
+        item_name: name,
+        byYear: new Map(years.map((yy) => [yy, { sales: 0, returns: 0, bonus: 0, amount: 0 }])),
+      };
+      map.set(key, g);
+    }
+    const slot = g.byYear.get(y);
+    if (!slot) continue;
+    slot.sales += mv.sales;
+    slot.returns += mv.returns;
+    slot.bonus += mv.bonus;
+    slot.amount += mv.amount;
+  }
+  const list = [...map.values()];
+  list.sort((a, b) => {
+    const c = String(a.item_code || '').localeCompare(String(b.item_code || ''), 'en', { numeric: true });
+    if (c) return c;
+    return String(a.item_name || '').localeCompare(String(b.item_name || ''), 'ar');
+  });
+  return list;
+}
+
 
 const handler = async (req, res) => {
   try {
@@ -305,6 +362,7 @@ const handler = async (req, res) => {
       store: Number(src.store || 4) || 4,
       category_id: asList(src.category_id),
       item_code: asList(src.item_code),
+      report_year: asList(src.report_year),
       mode: String(src.mode || 'summary').trim() === 'detail' ? 'detail' : 'summary',
       run: '1',
     });
@@ -325,12 +383,28 @@ const handler = async (req, res) => {
       params = { ...req.session.oracleItemMovesFilter, ...params };
     }
 
-    const range = dateRange(params.from, params.to);
+    let range = dateRange(params.from, params.to);
     const store = Number(params.store || 4) || 4;
     const categoryIds = asList(params.category_id);
     const itemCodes = asList(params.item_code);
+    const reportYears = asList(params.report_year)
+      .map((y) => Number(y))
+      .filter((y) => y >= 2000 && y <= 2100)
+      .sort((a, b) => a - b);
+    const compareYears = [...new Set(reportYears)];
+    const yearCompare = compareYears.length > 1;
     const mode = String(params.mode || 'summary').trim() === 'detail' ? 'detail' : 'summary';
     const run = String(params.run || '') === '1';
+    const mdFrom = mdPart(range.from);
+    const mdTo = mdPart(range.to);
+    if (compareYears.length) {
+      const yMin = compareYears[0];
+      const yMax = compareYears[compareYears.length - 1];
+      range = {
+        from: `${yMin}-${mdFrom}`,
+        to: `${yMax}-${mdTo}`,
+      };
+    }
 
     const uid = Number(req.session.user?.id || 0) || 0;
     const categories = await loadCategories();
@@ -489,16 +563,94 @@ const handler = async (req, res) => {
     const selected = {
       categories: categoryIds,
       items: itemCodes,
+      years: compareYears.map(String),
       category_labels: selectedCatLabels,
     };
+    const yearNow = new Date().getFullYear();
+    const pickerYears = Array.from({ length: 8 }, (_, i) => {
+      const y = String(yearNow - i);
+      return { id: y, label: y, code: '' };
+    });
     const categoriesJson = JSON.stringify(pickerCats).replace(/</g, '\\u003c');
     const itemsJson = JSON.stringify(pickerItems).replace(/</g, '\\u003c');
+    const yearsJson = JSON.stringify(pickerYears).replace(/</g, '\\u003c');
     const selectedJson = JSON.stringify(selected).replace(/</g, '\\u003c');
 
-    const summaryHtml =
-      summaryRows
-        .map(
-          (r) => `<tr>
+    let summaryHtml = '';
+    let summaryColCount = 7;
+    let summaryHead = '';
+    let summaryFoot = '';
+    if (yearCompare && mode !== 'detail') {
+      const y0 = compareYears[0];
+      const y1 = compareYears[compareYears.length - 1];
+      summaryColCount = 3 + compareYears.length * 2 + 2;
+      summaryHead = `<tr>
+                <th>رقم المادة</th>
+                <th>الباركود</th>
+                <th>اسم المادة</th>
+                ${compareYears.map((y) => `<th>مبيعات ${y}</th>`).join('')}
+                <th>فرق المبيعات<br><span class="ora-imv-diff-hint">${y1} − ${y0}</span></th>
+                ${compareYears.map((y) => `<th>مبلغ ${y}</th>`).join('')}
+                <th>فرق المبلغ<br><span class="ora-imv-diff-hint">${y1} − ${y0}</span></th>
+              </tr>`;
+      const footSales = compareYears.map((y) => {
+        let s = 0;
+        for (const r of summaryRows) s += Number(r.byYear.get(y)?.sales) || 0;
+        return s;
+      });
+      const footAmt = compareYears.map((y) => {
+        let s = 0;
+        for (const r of summaryRows) s += Number(r.byYear.get(y)?.amount) || 0;
+        return s;
+      });
+      const diffSales = (footSales[footSales.length - 1] || 0) - (footSales[0] || 0);
+      const diffAmt = (footAmt[footAmt.length - 1] || 0) - (footAmt[0] || 0);
+      summaryFoot = `<tr class="si-total">
+                <th colspan="3">الإجمالي</th>
+                ${footSales.map((v) => `<th class="si-num" dir="ltr">${esc(fmtQty(v))}</th>`).join('')}
+                <th class="si-num" dir="ltr">${esc(fmtQty(diffSales))}</th>
+                ${footAmt.map((v) => `<th class="si-num" dir="ltr">${esc(fmtAmt(v))}</th>`).join('')}
+                <th class="si-num" dir="ltr">${esc(fmtAmt(diffAmt))}</th>
+              </tr>`;
+      summaryHtml =
+        summaryRows
+          .map((r) => {
+            const salesVals = compareYears.map((y) => Number(r.byYear.get(y)?.sales) || 0);
+            const amtVals = compareYears.map((y) => Number(r.byYear.get(y)?.amount) || 0);
+            const dSales = salesVals[salesVals.length - 1] - salesVals[0];
+            const dAmt = amtVals[amtVals.length - 1] - amtVals[0];
+            return `<tr>
+      <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
+      <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
+      <td>${esc(r.item_name)}</td>
+      ${salesVals.map((v) => `<td class="si-num" dir="ltr">${esc(fmtQty(v))}</td>`).join('')}
+      <td class="si-num ora-imv-diff" dir="ltr">${esc(fmtQty(dSales))}</td>
+      ${amtVals.map((v) => `<td class="si-num" dir="ltr">${esc(fmtAmt(v))}</td>`).join('')}
+      <td class="si-num ora-imv-diff" dir="ltr">${esc(fmtAmt(dAmt))}</td>
+    </tr>`;
+          })
+          .join('') || (run && !err ? ui.emptyRow(summaryColCount, 'لا توجد بيانات') : '');
+    } else {
+      summaryHead = `<tr>
+                <th>رقم المادة</th>
+                <th>الباركود</th>
+                <th>اسم المادة</th>
+                <th>المبيعات</th>
+                <th>المرتجعات</th>
+                <th>إضافي</th>
+                <th>المبلغ</th>
+              </tr>`;
+      summaryFoot = `<tr class="si-total">
+                <th colspan="3">الإجمالي</th>
+                <th class="si-num" dir="ltr">${esc(fmtQty(foot.sales))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtQty(foot.returns))}</th>
+                <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
+              </tr>`;
+      summaryHtml =
+        summaryRows
+          .map(
+            (r) => `<tr>
       <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
       <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
       <td>${esc(r.item_name)}</td>
@@ -507,8 +659,9 @@ const handler = async (req, res) => {
       <td class="si-num" dir="ltr">${r.bonus ? esc(fmtQty(r.bonus)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.amount))}</td>
     </tr>`
-        )
-        .join('') || (run && !err ? ui.emptyRow(7, 'لا توجد بيانات') : '');
+          )
+          .join('') || (run && !err ? ui.emptyRow(7, 'لا توجد بيانات') : '');
+    }
 
     const detailHtml =
       detailRows
@@ -532,6 +685,12 @@ const handler = async (req, res) => {
         })
         .join('') || (run && !err ? ui.emptyRow(10, 'لا توجد بيانات') : '');
 
+    const compareNote = yearCompare
+      ? ` · مقارنة سنوات: ${compareYears.join(' و ')} (نفس الفترة ${mdFrom} → ${mdTo} من كل سنة)`
+      : compareYears.length === 1
+        ? ` · سنة ${compareYears[0]}`
+        : '';
+
     const tableHtml =
       mode === 'detail'
         ? `
@@ -539,7 +698,7 @@ const handler = async (req, res) => {
           <table class="si-table ora-imv-table" id="ora-imv-result-table">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="10">${esc(catHeadLabel)}</th>
+                <th colspan="10">${esc(catHeadLabel)}${esc(compareNote)}</th>
               </tr>
               <tr>
                 <th>التاريخ</th>
@@ -571,27 +730,13 @@ const handler = async (req, res) => {
           <table class="si-table ora-imv-table" id="ora-imv-result-table">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="7">${esc(catHeadLabel)}</th>
+                <th colspan="${summaryColCount}">${esc(catHeadLabel)}${esc(compareNote)}</th>
               </tr>
-              <tr>
-                <th>رقم المادة</th>
-                <th>الباركود</th>
-                <th>اسم المادة</th>
-                <th>المبيعات</th>
-                <th>المرتجعات</th>
-                <th>إضافي</th>
-                <th>المبلغ</th>
-              </tr>
+              ${summaryHead}
             </thead>
             <tbody>${summaryHtml}</tbody>
             <tfoot>
-              <tr class="si-total">
-                <th colspan="3">الإجمالي</th>
-                <th class="si-num" dir="ltr">${esc(fmtQty(foot.sales))}</th>
-                <th class="si-num" dir="ltr">${esc(fmtQty(foot.returns))}</th>
-                <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
-                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
-              </tr>
+              ${summaryFoot}
             </tfoot>
           </table>
         </div>`;
@@ -603,7 +748,13 @@ const handler = async (req, res) => {
     const bodyHtml = `
     <p class="si-lead" style="margin:.25rem 1rem .5rem;font-size:.88rem">فترة ${esc(
       range.from
-    )} → ${esc(range.to)} · مستودع ${esc(store)} · Oracle (قراءة فقط)</p>
+    )} → ${esc(range.to)} · مستودع ${esc(store)}${
+      yearCompare
+        ? ` · مقارنة: ${esc(compareYears.join(' و '))}`
+        : compareYears.length === 1
+          ? ` · سنة ${esc(String(compareYears[0]))}`
+          : ''
+    } · Oracle (قراءة فقط)</p>
     ${errHtml}
     <div class="si-print-area">${run ? tableHtml : ''}</div>`;
 
@@ -618,6 +769,20 @@ const handler = async (req, res) => {
         <label class="ora-imv-f">المستودع
           <input class="si-field si-field--mono" type="number" name="store" min="1" value="${esc(store)}" dir="ltr">
         </label>
+        <div class="ora-imv-f">
+          <span class="ora-imv-lab">السنوات (مقارنة)</span>
+          <div class="ora-multi" id="ora-imv-year-multi" data-ora-name="report_year" data-ora-empty="حسب من/إلى">
+            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>حسب من/إلى</button>
+            <div class="ora-multi-panel" data-ora-multi-panel hidden>
+              <div class="ora-multi-actions">
+                <button type="button" data-ora-all>تحديد الكل</button>
+                <button type="button" data-ora-none>إلغاء الكل</button>
+              </div>
+              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن سنة…" autocomplete="off">
+              <div class="ora-multi-list" data-ora-multi-list></div>
+            </div>
+          </div>
+        </div>
         <div class="ora-imv-f">
           <span class="ora-imv-lab">الفئة</span>
           <div class="ora-multi" id="ora-imv-cat-multi" data-ora-name="category_id" data-ora-empty="كل الفئات">
@@ -803,6 +968,7 @@ const handler = async (req, res) => {
     </style>
     <script type="application/json" id="ora-imv-categories-json">${categoriesJson}</script>
     <script type="application/json" id="ora-imv-items-json">${itemsJson}</script>
+    <script type="application/json" id="ora-imv-years-json">${yearsJson}</script>
     <script type="application/json" id="ora-imv-filter-selected">${selectedJson}</script>
     <script>
     function initOraMulti(root, items, selected) {
@@ -932,20 +1098,23 @@ const handler = async (req, res) => {
       return { setVisible: setVisible, selectedIds: function () { return selectedIds(); } };
     }
     document.addEventListener('DOMContentLoaded', function () {
-      var selected = { categories: [], items: [] };
+      var selected = { categories: [], items: [], years: [] };
       try {
         selected = JSON.parse(document.getElementById('ora-imv-filter-selected').textContent || '{}');
       } catch (e0) {}
       var catItems = [];
       var itemItems = [];
+      var yearItems = [];
       try { catItems = JSON.parse(document.getElementById('ora-imv-categories-json').textContent || '[]'); } catch (e1) {}
       try { itemItems = JSON.parse(document.getElementById('ora-imv-items-json').textContent || '[]'); } catch (e2) {}
+      try { yearItems = JSON.parse(document.getElementById('ora-imv-years-json').textContent || '[]'); } catch (eY) {}
       var itemMulti = initOraMulti(
         document.getElementById('ora-imv-item-multi'),
         itemItems,
         selected.items || []
       );
       var catMulti = initOraMulti(document.getElementById('ora-imv-cat-multi'), catItems, selected.categories || []);
+      initOraMulti(document.getElementById('ora-imv-year-multi'), yearItems, selected.years || []);
       function applyCatFilter() {
         if (!itemMulti) return;
         var root = document.getElementById('ora-imv-cat-multi');
