@@ -143,21 +143,6 @@ function toolbarHtml(caps, order, badgeHtml = '') {
   return `
     <div class="si-cmd si-doc-toolbar co-unified-bar" id="co-doc-bar" role="toolbar" aria-label="إجراءات طلب الشراء"
          data-order-id="${id}" data-approved="${locked ? '1' : '0'}">
-      <div class="si-tb-group si-tb-group--identity">        <label class="si-f si-f--docno si-f--docno-top">
-          <span class="si-f-head">رقم الطلب</span>
-          <div class="si-docno-row" dir="ltr">
-            <button type="button" class="si-btn si-docno-btn" id="co_first" title="أول طلب">«</button>
-            <button type="button" class="si-btn si-docno-btn" id="co_prev" title="السابق — ↑ / ←">‹</button>
-            <input class="si-field si-field--mono si-docno-input ${
-              locked ? 'is-approved' : orderNo || id ? 'is-saved' : ''
-            }" id="co_no" type="text" value="${esc(orderNo)}" readonly placeholder="" dir="ltr"
-                   title="↑/← سابق · ↓/→ تالٍ · Home أول · End آخر · اكتب الرقم ثم Enter للبحث">
-            <button type="button" class="si-btn si-docno-btn" id="co_next" title="التالي — ↓ / →">›</button>
-            <button type="button" class="si-btn si-docno-btn si-docno-btn--last" id="co_last" title="آخر طلب">»</button>
-          </div>
-        </label>
-        <div class="si-doc-screen-badge">${badgeHtml}</div>
-      </div>
       <div class="si-tb-group si-tb-group--core" role="group" aria-label="إجراءات أساسية">
         ${b('co-save', 'حفظ', 'si-tb--save', !caps.canSave, ' data-hx-save="1" title="حفظ — F10"', 'F10')}
         ${b('co-approve', 'اعتماد', 'si-tb--post', !caps.canApprove, ' title="اعتماد الطلب"')}
@@ -211,6 +196,9 @@ function toolbarHtml(caps, order, badgeHtml = '') {
         <span class="si-key-hint" title="سطر بند جديد — F2"><kbd class="si-field-key">F2</kbd><span class="si-key-desc">سطر</span></span>
         <span class="si-key-hint" title="قائمة المواد — F3"><kbd class="si-field-key">F3</kbd><span class="si-key-desc">مواد</span></span>
         <span class="si-key-hint" title="حذف بند المادة — F4"><kbd class="si-field-key">F4</kbd><span class="si-key-desc">حذف</span></span>
+      </div>
+      <div class="si-tb-group si-tb-group--identity">
+        <div class="si-doc-screen-badge">${badgeHtml}</div>
       </div>
       <div class="si-tb-group si-tb-group--status">
         <span class="si-msg" id="co-msg"></span>
@@ -599,6 +587,19 @@ async function renderForm(req, res, orderId) {
           <h2>بيانات المستند</h2>
         </div>
         <div class="si-meta si-meta--invoice si-meta--order oracle-rec-fields">
+          <label class="si-f si-f--docno si-f--docno-meta">
+            <span class="si-f-head">رقم الطلب</span>
+            <div class="co-docno-chip" dir="ltr">
+              <button type="button" class="co-docno-nav" id="co_first" title="أول طلب" aria-label="أول طلب">«</button>
+              <button type="button" class="co-docno-nav co-docno-nav--step" id="co_prev" title="السابق — ↑ / ←" aria-label="السابق">‹</button>
+              <input class="co-docno-val ${
+                locked ? 'is-approved' : initial.order_no || initial.id ? 'is-saved' : ''
+              }" id="co_no" type="text" value="${esc(initial.order_no || '')}" readonly placeholder="" dir="ltr"
+                     title="↑/← سابق · ↓/→ تالٍ · Home أول · End آخر · اكتب الرقم ثم Enter للبحث">
+              <button type="button" class="co-docno-nav co-docno-nav--step" id="co_next" title="التالي — ↓ / →" aria-label="التالي">›</button>
+              <button type="button" class="co-docno-nav" id="co_last" title="آخر طلب" aria-label="آخر طلب">»</button>
+            </div>
+          </label>
           <label class="si-f si-f--date">
             <span class="si-f-head">التاريخ</span>
             <input class="si-field si-field--mono" id="co_date" type="date" value="${esc(initial.order_date)}" ${locked ? 'readonly' : ''} data-nav="1">

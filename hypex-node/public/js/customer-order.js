@@ -184,7 +184,7 @@
 
   function markFormDirtyFromEvent(e) {
     if (e && e.target && isSearchOnlyField(e.target)) return;
-    if (e && e.target && e.target.closest && e.target.closest('.js-item-pick, .si-del, .si-tb, .si-docno-btn')) {
+    if (e && e.target && e.target.closest && e.target.closest('.js-item-pick, .si-del, .si-tb, .si-docno-btn, .co-docno-nav')) {
       /* أزرار — dirty يُعلَّم من المنطق البرمجي عند الحاجة */
     }
     markFormDirty();

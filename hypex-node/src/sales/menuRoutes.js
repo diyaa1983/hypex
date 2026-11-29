@@ -2209,6 +2209,7 @@ const oracleRepItemsHandler = async (req, res) => {
     size_id: asList(src.size_id),
     report_year: asList(src.report_year),
     report_month: asList(src.report_month),
+    item_code: asList(src.item_code),
     ora_mode: String(src.ora_mode || '').trim() === 'all_oracle' ? 'all_oracle' : 'hypex',
     ora_view: String(src.ora_view || 'summary').trim() || 'summary',
     run: '1',
@@ -2252,6 +2253,7 @@ const oracleRepItemsHandler = async (req, res) => {
   const oracleRepNos = asList(params.sales_rep_id).map((id) => Number(id)).filter((id) => id > 0);
   const customerIds = asList(params.customer_id).map((id) => Number(id)).filter((id) => id > 0);
   const categoryIds = asList(params.category_id);
+  const itemCodes = asList(params.item_code);
   const sizeIds = asList(params.size_id);
   let reportYears = asList(params.report_year).map((y) => Number(y)).filter((y) => y >= 2000 && y <= 2100);
   let reportMonths = asList(params.report_month).map((m) => Number(m)).filter((m) => m >= 1 && m <= 12);
@@ -2259,7 +2261,7 @@ const oracleRepItemsHandler = async (req, res) => {
   const oraViewRaw = String(params.ora_view || 'summary').trim().toLowerCase();
   const oraViewMapped =
     oraViewRaw === 'detail' || oraViewRaw === 'invoice' ? 'summary' : oraViewRaw;
-  const oraView = ['summary', 'cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps'].includes(oraViewMapped)
+  const oraView = ['summary', 'cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'item-moves'].includes(oraViewMapped)
     ? oraViewMapped
     : 'summary';
   // GET مع run=1 (بعد التحويل من POST أو رابط مباشر)
@@ -2269,6 +2271,7 @@ const oracleRepItemsHandler = async (req, res) => {
     oracleRepNos.length > 0 ||
     customerIds.length > 0 ||
     categoryIds.length > 0 ||
+    itemCodes.length > 0 ||
     sizeIds.length > 0 ||
     reportYears.length > 0 ||
     reportMonths.length > 0;
@@ -4334,18 +4337,158 @@ const oracleRepItemsHandler = async (req, res) => {
     }
     return { summaryHtml, catAmtQtyHtml, detailHtml, invoiceHtml, invoiceSumHtml, catTotalsHtml };
     };
+    const itemKeyOf = (r) => {
+      const bc = String(r.item_barcode || '').trim();
+      const sku = String(r.item_sku || '').trim();
+      const code = String(r.item_code || '').trim();
+      return bc || sku || code || '';
+    };
+    const itemLabelOf = (r) => {
+      const name = String(r.item_name || '').trim();
+      return name || itemKeyOf(r) || '—';
+    };
+    const buildItemMovesHtml = (sourceRows) => {
+      const allowItems = new Set((itemCodes || []).map((x) => String(x).trim()).filter(Boolean));
+      const allowCats = new Set((catNames || []).map((x) => String(x).trim()).filter(Boolean));
+      const rows = (sourceRows || []).filter((r) => {
+        const cat = String(r.cat_name || '').trim() || 'بدون فئة';
+        if (allowCats.size && !allowCats.has(cat)) return false;
+        if (!allowItems.size) return true;
+        const keys = [r.item_barcode, r.item_sku, r.item_code].map((x) => String(x || '').trim()).filter(Boolean);
+        return keys.some((k) => allowItems.has(k));
+      });
+      if (!rows.length) {
+        return '<p class="muted">لا توجد حركات مادة وفق الفلاتر (الفئة / المادة / الفترة).</p>';
+      }
+      const byItem = new Map();
+      rows.forEach((r) => {
+        const key = itemKeyOf(r) || ('#' + String(r.item_name || '').trim());
+        let bag = byItem.get(key);
+        if (!bag) {
+          bag = {
+            key,
+            name: itemLabelOf(r),
+            barcode: String(r.item_barcode || r.item_sku || r.item_code || '').trim(),
+            cat: String(r.cat_name || '').trim() || 'بدون فئة',
+            qty: 0,
+            bonus: 0,
+            amount: 0,
+            lines: 0,
+          };
+          byItem.set(key, bag);
+        }
+        bag.qty += Number(r.qty) || 0;
+        bag.bonus += Number(r.bonus) || 0;
+        bag.amount += Number(r.amount) || 0;
+        bag.lines += 1;
+        if (!bag.name || bag.name === '—') bag.name = itemLabelOf(r);
+        if (!bag.barcode) bag.barcode = String(r.item_barcode || r.item_sku || r.item_code || '').trim();
+      });
+      const items = [...byItem.values()].sort((a, b) => {
+        const c = String(a.cat).localeCompare(String(b.cat), 'ar');
+        if (c) return c;
+        return String(a.name).localeCompare(String(b.name), 'ar');
+      });
+      let tQty = 0, tBonus = 0, tAmt = 0, tLines = 0;
+      const sumRows = items.map((it) => {
+        tQty += it.qty; tBonus += it.bonus; tAmt += it.amount; tLines += it.lines;
+        return '<tr data-ora-item-key="' + esc(it.key) + '" data-ora-cat-name="' + esc(it.cat) + '">' +
+          '<td>' + esc(it.cat) + '</td>' +
+          '<td class="ora-name">' + esc(it.name) + '</td>' +
+          '<td class="ora-code" dir="ltr">' + esc(it.barcode || '—') + '</td>' +
+          '<td class="si-num" dir="ltr">' + esc(fmtQty(it.qty)) + '</td>' +
+          '<td class="si-num" dir="ltr">' + (it.bonus ? esc(fmtQty(it.bonus)) : '—') + '</td>' +
+          '<td class="si-num" dir="ltr">' + esc(fmtAmt(it.amount)) + '</td>' +
+          '<td class="si-num" dir="ltr">' + esc(String(it.lines)) + '</td>' +
+        '</tr>';
+      }).join('');
+      const detailSorted = rows.slice().sort((a, b) => {
+        const d = String(a.sale_date || '').localeCompare(String(b.sale_date || ''));
+        if (d) return d;
+        const inv = (Number(a.invoice_no) || 0) - (Number(b.invoice_no) || 0);
+        if (inv) return inv;
+        return itemLabelOf(a).localeCompare(itemLabelOf(b), 'ar');
+      });
+      const detailRows = detailSorted.map((r) => {
+        const kind = String(r.doc_kind || 'S').toUpperCase() === 'R' ? 'مرتجع' : 'مبيعات';
+        const invNo = Number(r.invoice_no) || 0;
+        const invYear = Number(r.invoice_year) || 0;
+        const q = 'invoice_no=' + encodeURIComponent(String(invNo)) + (invYear ? ('&year=' + encodeURIComponent(String(invYear))) : '');
+        const invLink = invNo > 0
+          ? ('<a class="ora-inv-link" href="/sales/reports/oracle-sales-invoice?run=1&' + q + '" target="_blank" rel="noopener">' + esc(String(invNo)) + '</a>')
+          : '—';
+        const cat = String(r.cat_name || '').trim() || 'بدون فئة';
+        return '<tr data-ora-item-key="' + esc(itemKeyOf(r)) + '" data-ora-cat-name="' + esc(cat) + '">' +
+          '<td class="si-num" dir="ltr">' + esc(String(r.sale_date || '').slice(0, 10) || '—') + '</td>' +
+          '<td>' + esc(kind) + '</td>' +
+          '<td class="si-num" dir="ltr">' + invLink + '</td>' +
+          '<td>' + esc(String(r.customer_name || r.customer_acc || '—')) + '</td>' +
+          '<td>' + esc(String(r.rep_name || r.rep_no || '—')) + '</td>' +
+          '<td>' + esc(cat) + '</td>' +
+          '<td class="ora-name">' + esc(itemLabelOf(r)) + '</td>' +
+          '<td class="ora-code" dir="ltr">' + esc(String(r.item_barcode || r.item_sku || r.item_code || '—')) + '</td>' +
+          '<td class="si-num" dir="ltr">' + esc(fmtQty(r.qty)) + '</td>' +
+          '<td class="si-num" dir="ltr">' + (Number(r.bonus) ? esc(fmtQty(r.bonus)) : '—') + '</td>' +
+          '<td class="si-num" dir="ltr">' + esc(fmtAmt(r.amount)) + '</td>' +
+        '</tr>';
+      }).join('');
+      return '<section class="ora-item-moves-block">' +
+        '<div class="ora-item-moves-toolbar no-print">' +
+          '<button type="button" class="si-btn si-btn--primary" data-ora-item-moves-mode="summary">مجاميع المواد</button>' +
+          '<button type="button" class="si-btn" data-ora-item-moves-mode="detail">تفصيلي — كل حركة</button>' +
+          '<span class="muted">فلتر الفئة والمادة من الأعلى — مجاميع المبيعات والإضافي والمبالغ، مع تفصيلي لكل حركة</span>' +
+        '</div>' +
+        '<div class="ora-item-moves-panel" data-ora-item-moves-panel="summary">' +
+          '<div class="si-table-wrap">' +
+            '<table class="si-table report-sales-table js-sortable-report" data-no-default-sort="1">' +
+              '<thead><tr>' +
+                '<th>الفئة</th><th>المادة</th><th>الباركود</th>' +
+                '<th class="si-num">كمية المبيعات</th><th class="si-num">إضافي</th><th class="si-num">المبلغ</th><th class="si-num">عدد الحركات</th>' +
+              '</tr></thead>' +
+              '<tbody>' + sumRows + '</tbody>' +
+              '<tfoot><tr class="ora-cust-final">' +
+                '<td colspan="3">المجموع</td>' +
+                '<td class="si-num" dir="ltr">' + esc(fmtQty(tQty)) + '</td>' +
+                '<td class="si-num" dir="ltr">' + (tBonus ? esc(fmtQty(tBonus)) : '—') + '</td>' +
+                '<td class="si-num" dir="ltr">' + esc(fmtAmt(tAmt)) + '</td>' +
+                '<td class="si-num" dir="ltr">' + esc(String(tLines)) + '</td>' +
+              '</tr></tfoot>' +
+            '</table>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ora-item-moves-panel" data-ora-item-moves-panel="detail" hidden>' +
+          '<div class="si-table-wrap">' +
+            '<table class="si-table report-sales-table js-sortable-report" data-no-default-sort="1">' +
+              '<thead><tr>' +
+                '<th>التاريخ</th><th>النوع</th><th>الفاتورة</th><th>العميل</th><th>المندوب</th>' +
+                '<th>الفئة</th><th>المادة</th><th>الباركود</th>' +
+                '<th class="si-num">كمية</th><th class="si-num">إضافي</th><th class="si-num">المبلغ</th>' +
+              '</tr></thead>' +
+              '<tbody>' + detailRows + '</tbody>' +
+              '<tfoot><tr class="ora-cust-final">' +
+                '<td colspan="8">المجموع</td>' +
+                '<td class="si-num" dir="ltr">' + esc(fmtQty(tQty)) + '</td>' +
+                '<td class="si-num" dir="ltr">' + (tBonus ? esc(fmtQty(tBonus)) : '—') + '</td>' +
+                '<td class="si-num" dir="ltr">' + esc(fmtAmt(tAmt)) + '</td>' +
+              '</tr></tfoot>' +
+            '</table>' +
+          '</div>' +
+        '</div>' +
+      '</section>';
+    };
+
     const needDetail = false;
     const needInvoice = false;
     const netV = netRows.length
-      ? buildOraViews(netRows, { needDetail, needInvoice })
-      : { summaryHtml: '', catAmtQtyHtml: '', detailHtml: '', invoiceHtml: '', invoiceSumHtml: '', catTotalsHtml: '' };
+      ? { ...buildOraViews(netRows, { needDetail, needInvoice }), itemMovesHtml: buildItemMovesHtml(netRows) }
+      : { summaryHtml: '', catAmtQtyHtml: '', detailHtml: '', invoiceHtml: '', invoiceSumHtml: '', catTotalsHtml: '', itemMovesHtml: '' };
     const emptyNet = '<p class="muted">لا توجد حركة في الفترة المحددة.</p>';
     const lazyHint = (label) =>
       `<p class="muted no-print ora-view-lazy">العرض «${label}» يُحمَّل عند الطلب لتسريع التقرير — اضغط الزر مرة أخرى.</p>`;
     const defaultView =
       oraMode === 'all_oracle'
         ? 'all-reps'
-        : ['cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'summary'].includes(oraView)
+        : ['cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'item-moves', 'summary'].includes(oraView)
           ? oraView
           : 'summary';
     const viewBtn = (id, label) =>
@@ -4357,6 +4500,7 @@ const oracleRepItemsHandler = async (req, res) => {
         ${viewBtn('invoice-sum', 'فواتير إجمالي')}
         ${viewBtn('all-reps', 'مبيعات جميع المندوبين')}
         ${viewBtn('cat-totals', 'مجاميع الفئات')}
+        ${viewBtn('item-moves', 'كشف حركات مادة')}
         <label class="ora-cust-quick no-print" title="فلتر إضافي على اسم العميل في العرض الحالي">
           <input type="search" id="ora-cust-quick-q" class="si-field" placeholder="بحث عميل…" autocomplete="off">
         </label>
@@ -4378,7 +4522,8 @@ const oracleRepItemsHandler = async (req, res) => {
             : 'اضغط «مبيعات جميع المندوبين» لتحميل مجاميع كل مندوبي Oracle لهذه الفترة.'
         }</div>${defaultView === 'all-reps' ? sumHtml : ''}`
       )}
-      ${panel('cat-totals', netV.catTotalsHtml)}`;
+      ${panel('cat-totals', netV.catTotalsHtml)}
+      ${panel('item-moves', netV.itemMovesHtml || '')}`;
   } else if (run && !err) {
     rowsHtml = '<p class="muted">لا توجد مبيعات في الفترة المحددة.</p>';
   }
@@ -4386,7 +4531,7 @@ const oracleRepItemsHandler = async (req, res) => {
   const defaultViewOpen =
     oraMode === 'all_oracle'
       ? 'all-reps'
-      : ['cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'summary'].includes(oraView)
+      : ['cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'item-moves', 'summary'].includes(oraView)
         ? oraView
         : 'summary';
   const oraViewBtn = (id, label) =>
@@ -4398,6 +4543,7 @@ const oracleRepItemsHandler = async (req, res) => {
         ${oraViewBtn('invoice-sum', 'فواتير إجمالي')}
         ${oraViewBtn('all-reps', 'مبيعات جميع المندوبين')}
         ${oraViewBtn('cat-totals', 'مجاميع الفئات')}
+        ${oraViewBtn('item-moves', 'كشف حركات مادة')}
         <label class="ora-cust-quick no-print" title="فلتر إضافي على اسم العميل في العرض الحالي">
           <input type="search" id="ora-cust-quick-q" class="si-field" placeholder="بحث عميل…" autocomplete="off">
         </label>
@@ -4462,10 +4608,50 @@ const oracleRepItemsHandler = async (req, res) => {
   const monthsJson = JSON.stringify(
     monthLabels.map((label, i) => ({ id: String(i + 1), label, code: '' }))
   ).replace(/</g, '\\u003c');
+  const itemPickerMap = new Map();
+  (netRows || []).forEach((r) => {
+    const id = String(r.item_barcode || r.item_sku || r.item_code || '').trim();
+    if (!id || itemPickerMap.has(id)) return;
+    itemPickerMap.set(id, {
+      id,
+      label: String(r.item_name || id).trim() || id,
+      code: id,
+      cat_name: String(r.cat_name || '').trim() || 'بدون فئة',
+    });
+  });
+  if (!itemPickerMap.size) {
+    try {
+      const invPick = await db.query(
+        `SELECT i.name_ar, i.sku, i.barcode, IFNULL(i.oracle_key, '') AS oracle_key,
+                NULLIF(TRIM(c.name_ar), '') AS cat_name
+         FROM inv_item i
+         LEFT JOIN inv_item_category c ON c.id = i.category_id
+         WHERE IFNULL(i.is_active, 1) = 1
+         ORDER BY i.name_ar
+         LIMIT 4000`
+      );
+      (invPick || []).forEach((r) => {
+        const id = String(r.barcode || r.sku || r.oracle_key || '').trim();
+        if (!id || itemPickerMap.has(id)) return;
+        itemPickerMap.set(id, {
+          id,
+          label: String(r.name_ar || id).trim() || id,
+          code: id,
+          cat_name: String(r.cat_name || '').trim() || 'بدون فئة',
+        });
+      });
+    } catch (ePick) {
+      /* قائمة المواد اختيارية */
+    }
+  }
+  const itemsJson = JSON.stringify([...itemPickerMap.values()].sort((a, b) =>
+    String(a.label).localeCompare(String(b.label), 'ar')
+  )).replace(/</g, '\\u003c');
   const selectedJson = JSON.stringify({
     reps: oracleRepNos.map(String),
     customers: customerIds.map(String),
     categories: categoryIds,
+    items: itemCodes,
     sizes: sizeIds,
     years: reportYears.map(String),
     months: reportMonths.map(String),
@@ -4528,7 +4714,24 @@ const oracleRepItemsHandler = async (req, res) => {
               <div class="ora-multi" id="ora-cat-multi" data-ora-name="category_id" data-ora-empty="كل الفئات">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الفئات</button>
                 <div class="ora-multi-panel" data-ora-multi-panel hidden>
+                  <div class="ora-multi-actions">
+                    <button type="button" data-ora-all>تحديد الكل</button>
+                    <button type="button" data-ora-none>كل الفئات</button>
+                  </div>
                   <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن فئة…" autocomplete="off">
+                  <div class="ora-multi-list" data-ora-multi-list></div>
+                </div>
+              </div>
+            </label>
+            <label>المادة
+              <div class="ora-multi" id="ora-item-multi" data-ora-name="item_code" data-ora-empty="كل المواد" data-ora-collapse-all="1">
+                <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل المواد</button>
+                <div class="ora-multi-panel" data-ora-multi-panel hidden>
+                  <div class="ora-multi-actions">
+                    <button type="button" data-ora-all>تحديد الكل</button>
+                    <button type="button" data-ora-none>كل المواد</button>
+                  </div>
+                  <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن مادة / باركود…" autocomplete="off">
                   <div class="ora-multi-list" data-ora-multi-list></div>
                 </div>
               </div>
@@ -5641,7 +5844,16 @@ const oracleRepItemsHandler = async (req, res) => {
           .ora-summary-block.is-collapsed .ora-rep-body { display: block !important; }
           tr.ora-sum-row.is-picked td { outline: none !important; }
         }
-      </style>
+      
+        .ora-item-moves-toolbar {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px;
+          margin: 0 0 10px;
+        }
+        .ora-item-moves-block .si-table-wrap { margin-top: 4px; }
+</style>
       <div class="si-print-area report-sales-result">${tableBlock}</div>
       <script>
       (function pinOraReportChrome() {
@@ -5736,6 +5948,7 @@ const oracleRepItemsHandler = async (req, res) => {
       <script type="application/json" id="report-sales-reps-json">${repsPickerJson}</script>
       <script type="application/json" id="report-sales-customers-json">${customersJson}</script>
       <script type="application/json" id="report-sales-categories-json">${categoriesJson}</script>
+      <script type="application/json" id="report-sales-items-json">${itemsJson}</script>
       <script type="application/json" id="report-sales-sizes-json">${sizesJson}</script>
       <script type="application/json" id="report-sales-years-json">${yearsJson}</script>
       <script type="application/json" id="report-sales-months-json">${monthsJson}</script>
@@ -5894,7 +6107,7 @@ const oracleRepItemsHandler = async (req, res) => {
         return { setVisible: setVisible, selectedIds: selectedNow, allItems: function () { return allItems; } };
       }
       document.addEventListener('DOMContentLoaded', function () {
-        var selected = { reps: [], customers: [], categories: [], sizes: [], years: [], months: [] };
+        var selected = { reps: [], customers: [], categories: [], items: [], sizes: [], years: [], months: [] };
         var selEl = document.getElementById('ora-filter-selected');
         try { selected = JSON.parse(selEl && selEl.textContent || '{}'); } catch (e3) {}
         var repItems = [];
@@ -5906,22 +6119,47 @@ const oracleRepItemsHandler = async (req, res) => {
         try { repItems = JSON.parse(document.getElementById('report-sales-reps-json').textContent || '[]'); } catch (eR) {}
         try { custItems = JSON.parse(document.getElementById('report-sales-customers-json').textContent || '[]'); } catch (e4) {}
         try { catItems = JSON.parse(document.getElementById('report-sales-categories-json').textContent || '[]'); } catch (e5) {}
+        var itemItems = [];
+        try { itemItems = JSON.parse(document.getElementById('report-sales-items-json').textContent || '[]'); } catch (eIt) {}
         try { sizeItems = JSON.parse(document.getElementById('report-sales-sizes-json').textContent || '[]'); } catch (eSz) {}
         try { yearItems = JSON.parse(document.getElementById('report-sales-years-json').textContent || '[]'); } catch (e6) {}
         try { monthItems = JSON.parse(document.getElementById('report-sales-months-json').textContent || '[]'); } catch (e7) {}
         var repMulti = initOraMulti(document.getElementById('ora-rep-multi'), repItems, selected.reps || []);
         var custMulti = initOraMulti(document.getElementById('ora-cust-multi'), custItems, selected.customers || []);
         initOraMulti(document.getElementById('ora-cat-multi'), catItems, selected.categories || []);
+        var itemMulti = initOraMulti(document.getElementById('ora-item-multi'), itemItems, selected.items || []);
         initOraMulti(document.getElementById('ora-size-multi'), sizeItems, selected.sizes || []);
         initOraMulti(document.getElementById('ora-year-multi'), yearItems, selected.years || []);
         initOraMulti(document.getElementById('ora-month-multi'), monthItems, selected.months || []);
+        function filterItemsByCats() {
+          if (!itemMulti) return;
+          var allow = {};
+          var catRootNow = document.getElementById('ora-cat-multi');
+          if (catRootNow) {
+            catRootNow.querySelectorAll('input[name="category_id"]').forEach(function (inp) {
+              var id = String(inp.value || '');
+              catItems.forEach(function (ct) {
+                if (String(ct.id) === id) allow[String(ct.label || '')] = true;
+              });
+              if (id === 'none') allow['بدون فئة'] = true;
+            });
+          }
+          var keys = Object.keys(allow);
+          var next = !keys.length
+            ? itemItems
+            : itemItems.filter(function (it) { return allow[String(it.cat_name || '')]; });
+          itemMulti.setVisible(next);
+        }
         var catRoot = document.getElementById('ora-cat-multi');
         if (catRoot) {
           catRoot.addEventListener('ora-multi-change', function () {
             applyOraCatScreenFilter();
+            filterItemsByCats();
           });
+          catRoot.addEventListener('change', filterItemsByCats);
+          catRoot.addEventListener('click', function () { setTimeout(filterItemsByCats, 0); });
         }
-        setTimeout(applyOraCatScreenFilter, 0);
+        setTimeout(function () { applyOraCatScreenFilter(); filterItemsByCats(); }, 0);
         function parseManNoJs(code) {
           var c = String(code || '').trim();
           if (/^[1-9]\\d*$/.test(c)) return Number(c);
@@ -6952,6 +7190,23 @@ const oracleRepItemsHandler = async (req, res) => {
           setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 200);
           return;
         }
+        var itemMovesModeBtn = ev.target.closest && ev.target.closest('[data-ora-item-moves-mode]');
+        if (itemMovesModeBtn) {
+          var mode = itemMovesModeBtn.getAttribute('data-ora-item-moves-mode') || 'summary';
+          var block = itemMovesModeBtn.closest('.ora-item-moves-block');
+          if (block) {
+            block.querySelectorAll('[data-ora-item-moves-mode]').forEach(function (b) {
+              if (b.getAttribute('data-ora-item-moves-mode') === mode) b.classList.add('si-btn--primary');
+              else b.classList.remove('si-btn--primary');
+            });
+            block.querySelectorAll('[data-ora-item-moves-panel]').forEach(function (panelEl) {
+              var ok = panelEl.getAttribute('data-ora-item-moves-panel') === mode;
+              if (ok) panelEl.removeAttribute('hidden');
+              else panelEl.setAttribute('hidden', '');
+            });
+          }
+          return;
+        }
         var viewBtn = ev.target.closest && ev.target.closest('[data-ora-view]');
         if (viewBtn) {
           var which = viewBtn.getAttribute('data-ora-view') || 'summary';
@@ -6961,6 +7216,16 @@ const oracleRepItemsHandler = async (req, res) => {
           var curMode = modeEl ? String(modeEl.value || '') : '';
           var viewEl = document.getElementById('ora-view');
           if (viewEl) viewEl.value = which;
+          if (which === 'item-moves' && form) {
+            var imPanel = document.querySelector('.ora-view[data-ora-view-panel="item-moves"]');
+            var hasData = imPanel && imPanel.querySelector('.ora-item-moves-block, table');
+            if (!hasData) {
+              if (viewEl) viewEl.value = 'item-moves';
+              if (typeof form.requestSubmit === 'function') form.requestSubmit();
+              else form.submit();
+              return;
+            }
+          }
           if (which === 'all-reps' && curMode !== 'all_oracle' && form) {
             if (modeEl) {
               modeEl.value = 'all_oracle';
