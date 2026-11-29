@@ -990,6 +990,35 @@ const handler = async (req, res) => {
       if (catMulti && itemMulti) {
         /* catMulti kept for future hooks */
       }
+      function saveOraImvExcelBlob(blob, suggestedName) {
+        function fallbackDownload() {
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = suggestedName;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 200);
+        }
+        if (typeof window.showSaveFilePicker !== 'function') {
+          fallbackDownload();
+          return;
+        }
+        window.showSaveFilePicker({
+          suggestedName: suggestedName,
+          types: [{
+            description: 'Excel',
+            accept: { 'application/vnd.ms-excel': ['.xls'] }
+          }]
+        }).then(function (handle) {
+          return handle.createWritable().then(function (writable) {
+            return writable.write(blob).then(function () { return writable.close(); });
+          });
+        }).catch(function (err) {
+          if (err && err.name === 'AbortError') return;
+          fallbackDownload();
+        });
+      }
       var excelBtn = document.getElementById('ora-imv-excel-btn');
       if (excelBtn) {
         excelBtn.addEventListener('click', function () {
@@ -998,13 +1027,7 @@ const handler = async (req, res) => {
           var clone = table.cloneNode(true);
           var html = '<html><head><meta charset="UTF-8"></head><body dir="rtl">' + clone.outerHTML + '</body></html>';
           var blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = 'كشف-حركات-مادة.xls';
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 200);
+          saveOraImvExcelBlob(blob, 'كشف-حركات-مادة.xls');
         });
       }
     });
