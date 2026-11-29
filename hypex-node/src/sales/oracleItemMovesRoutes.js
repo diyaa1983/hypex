@@ -674,16 +674,17 @@ const handler = async (req, res) => {
                 <th>رقم المادة</th>
                 <th>الباركود</th>
                 <th>اسم المادة</th>
-                <th>المبيعات<br><span class="ora-imv-col-hint">كمية · مبلغ</span></th>
-                <th>المرتجعات<br><span class="ora-imv-col-hint">كمية · مبلغ</span></th>
-                <th>إضافي<br><span class="ora-imv-col-hint">كمية · مبلغ</span></th>
+                <th>المبيعات</th>
+                <th>المرتجعات</th>
+                <th>إضافي</th>
                 <th>صافي المبلغ</th>
               </tr>`;
+      // الصفوف: كميات فقط — المبالغ تظهر في صف الإجمالي أسفل الجدول
       summaryFoot = `<tr class="si-total">
-                <th colspan="3">الإجمالي</th>
-                ${qtyAmtCellHtml(foot.sales, foot.sales_amount).replace('<td', '<th').replace('</td>', '</th>')}
-                ${qtyAmtCellHtml(foot.returns, foot.returns_amount).replace('<td', '<th').replace('</td>', '</th>')}
-                ${qtyAmtCellHtml(foot.bonus, foot.bonus_amount).replace('<td', '<th').replace('</td>', '</th>')}
+                <th colspan="3">الإجمالي (مبالغ)</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.sales_amount))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.returns_amount))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.bonus_amount))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
               </tr>`;
       summaryHtml =
@@ -693,9 +694,9 @@ const handler = async (req, res) => {
       <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
       <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
       <td>${esc(r.item_name)}</td>
-      ${qtyAmtCellHtml(r.sales, r.sales_amount)}
-      ${qtyAmtCellHtml(r.returns, r.returns_amount)}
-      ${qtyAmtCellHtml(r.bonus, r.bonus_amount)}
+      <td class="si-num" dir="ltr">${esc(fmtQty(r.sales))}</td>
+      <td class="si-num" dir="ltr">${esc(fmtQty(r.returns))}</td>
+      <td class="si-num" dir="ltr">${r.bonus ? esc(fmtQty(r.bonus)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.amount))}</td>
     </tr>`
           )
