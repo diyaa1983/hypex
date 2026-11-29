@@ -525,21 +525,42 @@ const handler = async (req, res) => {
         net = await enrichCatFromLocal(net);
         net = net.filter((r) => matchCategory(r, allowCatNames.size ? allowCatNames : null));
         net = net.filter((r) => matchItem(r, allowItemCodes.size ? allowItemCodes : null));
+        if (compareYears.length) {
+          net = net.filter((r) =>
+            compareYears.some((y) => inYearMdWindow(r, y, mdFrom, mdTo))
+          );
+        }
         net.sort((a, b) => {
           const d = String(a.sale_date || '').localeCompare(String(b.sale_date || ''));
           if (d) return d;
           return String(a.item_code || '').localeCompare(String(b.item_code || ''));
         });
         detailRows = net;
-        summaryRows = buildSummaryRows(net);
-        for (const r of mode === 'detail' ? net : summaryRows) {
-          if (mode === 'detail') {
+        summaryRows = yearCompare
+          ? buildYearCompareRows(net, compareYears)
+          : buildSummaryRows(net);
+        if (mode === 'detail') {
+          for (const r of net) {
             const mv = splitMovement(r);
             foot.sales += mv.sales;
             foot.returns += mv.returns;
             foot.bonus += mv.bonus;
             foot.amount += mv.amount;
-          } else {
+          }
+        } else if (yearCompare) {
+          for (const r of summaryRows) {
+            const byYear = r.byYear instanceof Map ? r.byYear : null;
+            if (!byYear) continue;
+            for (const y of compareYears) {
+              const s = byYear.get(y) || {};
+              foot.sales += Number(s.sales) || 0;
+              foot.returns += Number(s.returns) || 0;
+              foot.bonus += Number(s.bonus) || 0;
+              foot.amount += Number(s.amount) || 0;
+            }
+          }
+        } else {
+          for (const r of summaryRows) {
             foot.sales += Number(r.sales) || 0;
             foot.returns += Number(r.returns) || 0;
             foot.bonus += Number(r.bonus) || 0;
@@ -595,12 +616,12 @@ const handler = async (req, res) => {
               </tr>`;
       const footSales = compareYears.map((y) => {
         let s = 0;
-        for (const r of summaryRows) s += Number(r.byYear.get(y)?.sales) || 0;
+        for (const r of summaryRows) s += Number(r.byYear?.get?.(y)?.sales) || 0;
         return s;
       });
       const footAmt = compareYears.map((y) => {
         let s = 0;
-        for (const r of summaryRows) s += Number(r.byYear.get(y)?.amount) || 0;
+        for (const r of summaryRows) s += Number(r.byYear?.get?.(y)?.amount) || 0;
         return s;
       });
       const diffSales = (footSales[footSales.length - 1] || 0) - (footSales[0] || 0);
@@ -615,8 +636,8 @@ const handler = async (req, res) => {
       summaryHtml =
         summaryRows
           .map((r) => {
-            const salesVals = compareYears.map((y) => Number(r.byYear.get(y)?.sales) || 0);
-            const amtVals = compareYears.map((y) => Number(r.byYear.get(y)?.amount) || 0);
+            const salesVals = compareYears.map((y) => Number(r.byYear?.get?.(y)?.sales) || 0);
+            const amtVals = compareYears.map((y) => Number(r.byYear?.get?.(y)?.amount) || 0);
             const dSales = salesVals[salesVals.length - 1] - salesVals[0];
             const dAmt = amtVals[amtVals.length - 1] - amtVals[0];
             return `<tr>
