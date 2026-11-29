@@ -2216,15 +2216,30 @@ const oracleRepItemsHandler = async (req, res) => {
   // Post/Redirect/Get: بعد POST نخزّن الفلاتر ونحوّل إلى GET حتى لا يظهر Confirm Form Resubmission عند الرجوع من الفاتورة
   if (req.method === 'POST') {
     const bodyParams = { ...(req.query || {}), ...(req.body || {}) };
+    const packed = packOraRepItemsFilter(bodyParams);
     if (req.session) {
-      req.session.oraRepItemsFilter = packOraRepItemsFilter(bodyParams);
+      req.session.oraRepItemsFilter = packed;
       await new Promise((resolve, reject) => {
         req.session.save((err) => (err ? reject(err) : resolve()));
       });
     }
     const q = new URLSearchParams();
     q.set('run', '1');
-    if (String(bodyParams.ora_mode || '').trim() === 'all_oracle') q.set('ora_mode', 'all_oracle');
+    if (packed.ora_mode === 'all_oracle') q.set('ora_mode', 'all_oracle');
+    if (packed.ora_view) q.set('ora_view', packed.ora_view);
+    // نسخة احتياطية في الرابط للحقول القليلة حتى لا تضيع عند سباق قراءة الجلسة بعد الحفظ
+    const appendFew = (key, vals, max = 40) => {
+      const list = Array.isArray(vals) ? vals : [];
+      if (!list.length || list.length > max) return;
+      list.forEach((v) => q.append(key, String(v)));
+    };
+    appendFew('customer_id', packed.customer_id);
+    appendFew('sales_rep_id', packed.sales_rep_id);
+    appendFew('category_id', packed.category_id);
+    appendFew('size_id', packed.size_id);
+    appendFew('report_year', packed.report_year);
+    appendFew('report_month', packed.report_month);
+    if (packed.store) q.set('store', String(packed.store));
     return res.redirect(303, `${BASE}?${q.toString()}`);
   }
   // مسح فلتر آخر عرض عند الإغلاق (فتح جديد = شاشة فارغة)
@@ -2279,10 +2294,12 @@ const oracleRepItemsHandler = async (req, res) => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
-  // افتراض الشهر الحالي عند عدم تحديد سنة/شهر — يقلّل حجم Oracle بشكل كبير
+  // بدون سنة/شهر: مع عميل/مندوب نعرض السنة الحالية كاملة؛ وإلا الشهر الحالي لتقليل حجم Oracle
   if (run && !reportYears.length && !reportMonths.length) {
     reportYears = [yearNow];
-    reportMonths = [monthNow];
+    if (!customerIds.length && !oracleRepNos.length) {
+      reportMonths = [monthNow];
+    }
   }
   const range = {
     from: `${yearNow}-${String(monthNow).padStart(2, '0')}-01`,
@@ -4462,6 +4479,14 @@ const oracleRepItemsHandler = async (req, res) => {
   const monthsJson = JSON.stringify(
     monthLabels.map((label, i) => ({ id: String(i + 1), label, code: '' }))
   ).replace(/</g, '\\u003c');
+  const oraHiddenInputs = (name, ids) =>
+    (Array.isArray(ids) ? ids : [])
+      .map((id) => {
+        const v = String(id ?? '').trim();
+        if (!v) return '';
+        return `<input type="hidden" name="${esc(name)}" value="${esc(v)}" data-ora-hidden="1">`;
+      })
+      .join('');
   const selectedJson = JSON.stringify({
     reps: oracleRepNos.map(String),
     customers: customerIds.map(String),
@@ -4501,6 +4526,7 @@ const oracleRepItemsHandler = async (req, res) => {
             <label>المندوب
               <div class="ora-multi" id="ora-rep-multi" data-ora-name="sales_rep_id" data-ora-empty="كل مندوبي Oracle">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل مندوبي Oracle</button>
+                ${oraHiddenInputs('sales_rep_id', oracleRepNos)}
                 <div class="ora-multi-panel" data-ora-multi-panel hidden>
                   <div class="ora-multi-actions">
                     <button type="button" data-ora-all>تحديد الكل</button>
@@ -4514,6 +4540,7 @@ const oracleRepItemsHandler = async (req, res) => {
             <label>العميل
               <div class="ora-multi" id="ora-cust-multi" data-ora-name="customer_id" data-ora-empty="كل العملاء" data-ora-collapse-all="1">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل العملاء</button>
+                ${oraHiddenInputs('customer_id', customerIds)}
                 <div class="ora-multi-panel" data-ora-multi-panel hidden>
                   <div class="ora-multi-actions">
                     <button type="button" data-ora-all>تحديد الكل</button>
@@ -4527,6 +4554,7 @@ const oracleRepItemsHandler = async (req, res) => {
             <label>الفئة
               <div class="ora-multi" id="ora-cat-multi" data-ora-name="category_id" data-ora-empty="كل الفئات">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الفئات</button>
+                ${oraHiddenInputs('category_id', categoryIds)}
                 <div class="ora-multi-panel" data-ora-multi-panel hidden>
                   <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن فئة…" autocomplete="off">
                   <div class="ora-multi-list" data-ora-multi-list></div>
@@ -4536,6 +4564,7 @@ const oracleRepItemsHandler = async (req, res) => {
             <label>الحجم
               <div class="ora-multi" id="ora-size-multi" data-ora-name="size_id" data-ora-empty="كل الأحجام">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأحجام</button>
+                ${oraHiddenInputs('size_id', sizeIds)}
                 <div class="ora-multi-panel" data-ora-multi-panel hidden>
                   <div class="ora-multi-actions">
                     <button type="button" data-ora-all>تحديد الكل</button>
@@ -4551,6 +4580,7 @@ const oracleRepItemsHandler = async (req, res) => {
             <label>السنة
               <div class="ora-multi" id="ora-year-multi" data-ora-name="report_year" data-ora-empty="كل السنوات">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل السنوات</button>
+                ${oraHiddenInputs('report_year', reportYears)}
                 <div class="ora-multi-panel" data-ora-multi-panel hidden>
                   <div class="ora-multi-actions">
                     <button type="button" data-ora-all>تحديد الكل</button>
@@ -4564,6 +4594,7 @@ const oracleRepItemsHandler = async (req, res) => {
             <label>الشهر
               <div class="ora-multi" id="ora-month-multi" data-ora-name="report_month" data-ora-empty="كل الأشهر">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأشهر</button>
+                ${oraHiddenInputs('report_month', reportMonths)}
                 <div class="ora-multi-panel" data-ora-multi-panel hidden>
                   <div class="ora-multi-actions">
                     <button type="button" data-ora-all>تحديد الكل</button>
@@ -5762,15 +5793,22 @@ const oracleRepItemsHandler = async (req, res) => {
           }
           return true;
         }
+        function allItemsSelected() {
+          if (!allItems.length) return false;
+          for (var i = 0; i < allItems.length; i += 1) {
+            if (!sel[String(allItems[i].id)]) return false;
+          }
+          return true;
+        }
         function emitIds() {
           var ids = selectedIds();
-          // عند تحديد كل الظاهر: لا نرسل المعرّفات (يعني «الكل») لتفادي 414/500
-          if (collapseAll && allVisibleSelected()) return [];
+          // «الكل» فقط عند تحديد كل العناصر الأصلية — وليس مجرد الظاهر بعد تصفية المندوب
+          if (collapseAll && allItemsSelected()) return [];
           return ids;
         }
         function labelOf() {
           var ids = selectedIds();
-          if (!ids.length || (collapseAll && allVisibleSelected())) return emptyLabel;
+          if (!ids.length || (collapseAll && allItemsSelected())) return emptyLabel;
           if (ids.length === 1) {
             var one = allItems.find(function (it) { return String(it.id) === ids[0]; })
               || visible.find(function (it) { return String(it.id) === ids[0]; });
@@ -5848,8 +5886,19 @@ const oracleRepItemsHandler = async (req, res) => {
           visible = Array.isArray(next) ? next.slice() : [];
           var allowed = {};
           visible.forEach(function (it) { allowed[String(it.id)] = true; });
+          // لا تُسقط تحديد العميل عند تصفية قائمة العملاء حسب المندوب
           Object.keys(sel).forEach(function (id) {
-            if (!allowed[id]) delete sel[id];
+            if (allowed[id]) return;
+            var keep = null;
+            for (var i = 0; i < allItems.length; i += 1) {
+              if (String(allItems[i].id) === id) { keep = allItems[i]; break; }
+            }
+            if (keep) {
+              visible.push(keep);
+              allowed[id] = true;
+            } else {
+              delete sel[id];
+            }
           });
           syncHidden();
           if (!panel.hidden) render();
@@ -5891,7 +5940,12 @@ const oracleRepItemsHandler = async (req, res) => {
         });
         window.addEventListener('resize', function () { if (!panel.hidden) place(); });
         syncHidden();
-        return { setVisible: setVisible, selectedIds: selectedNow, allItems: function () { return allItems; } };
+        return {
+          setVisible: setVisible,
+          selectedIds: selectedNow,
+          syncHidden: syncHidden,
+          allItems: function () { return allItems; }
+        };
       }
       document.addEventListener('DOMContentLoaded', function () {
         var selected = { reps: [], customers: [], categories: [], sizes: [], years: [], months: [] };
@@ -5911,10 +5965,11 @@ const oracleRepItemsHandler = async (req, res) => {
         try { monthItems = JSON.parse(document.getElementById('report-sales-months-json').textContent || '[]'); } catch (e7) {}
         var repMulti = initOraMulti(document.getElementById('ora-rep-multi'), repItems, selected.reps || []);
         var custMulti = initOraMulti(document.getElementById('ora-cust-multi'), custItems, selected.customers || []);
-        initOraMulti(document.getElementById('ora-cat-multi'), catItems, selected.categories || []);
-        initOraMulti(document.getElementById('ora-size-multi'), sizeItems, selected.sizes || []);
-        initOraMulti(document.getElementById('ora-year-multi'), yearItems, selected.years || []);
-        initOraMulti(document.getElementById('ora-month-multi'), monthItems, selected.months || []);
+        var catMulti = initOraMulti(document.getElementById('ora-cat-multi'), catItems, selected.categories || []);
+        var sizeMulti = initOraMulti(document.getElementById('ora-size-multi'), sizeItems, selected.sizes || []);
+        var yearMulti = initOraMulti(document.getElementById('ora-year-multi'), yearItems, selected.years || []);
+        var monthMulti = initOraMulti(document.getElementById('ora-month-multi'), monthItems, selected.months || []);
+        window.__oraRepMultis = [repMulti, custMulti, catMulti, sizeMulti, yearMulti, monthMulti].filter(Boolean);
         var catRoot = document.getElementById('ora-cat-multi');
         if (catRoot) {
           catRoot.addEventListener('ora-multi-change', function () {
@@ -6839,8 +6894,29 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         var qEl = document.getElementById('ora-cust-quick-q');
         if (qEl && st.q != null) qEl.value = String(st.q || '');
-        if (st.view) switchOraView(String(st.view));
-        else applyOraCustQuickFilter();
+        var wantView = st.view ? String(st.view) : '';
+        if (wantView) {
+          var panel = document.querySelector('.ora-view[data-ora-view-panel="' + wantView + '"]');
+          var hasBody = panel && panel.querySelector('.ora-summary-block, .ora-cust-block, table, .ora-cat-qty-box');
+          if (!hasBody && wantView !== 'summary') wantView = 'summary';
+          switchOraView(wantView);
+        } else {
+          applyOraCustQuickFilter();
+        }
+        // إن أخفى بحث العميل كل الصفوف — امسحه حتى لا تبدو الشاشة فارغة بعد اختيار عميل من الفلتر
+        var view = document.querySelector('.ora-view:not([hidden])');
+        if (view && qEl && String(qEl.value || '').trim()) {
+          var rows = view.querySelectorAll('tr.ora-sum-row, tr.ora-cust-band');
+          var anyShown = false;
+          rows.forEach(function (tr) {
+            if (tr.style.display !== 'none' && !tr.hidden) anyShown = true;
+          });
+          if (rows.length && !anyShown) {
+            qEl.value = '';
+            applyOraCustQuickFilter();
+            saveOraUiState();
+          }
+        }
         var sc = oraScrollEl();
         var top = Number(st.scroll) || 0;
         if (sc && top > 0) {
@@ -6873,6 +6949,12 @@ const oracleRepItemsHandler = async (req, res) => {
         var form = document.getElementById('ora-rep-filter');
         if (form) {
           form.addEventListener('submit', function () {
+            // تأكيد مزامنة الحقول المخفية قبل الإرسال (بعد اختيار عميل مباشرة)
+            try {
+              (window.__oraRepMultis || []).forEach(function (m) {
+                if (m && typeof m.syncHidden === 'function') m.syncHidden();
+              });
+            } catch (eSyncAll) {}
             saveOraUiState();
           });
         }

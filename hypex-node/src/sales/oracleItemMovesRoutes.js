@@ -289,7 +289,7 @@ function buildSummaryRows(netRows) {
   }
   const list = [...map.values()];
   list.sort((a, b) => {
-    const c = String(a.cat_name || '').localeCompare(String(b.cat_name || ''), 'ar');
+    const c = String(a.item_code || '').localeCompare(String(b.item_code || ''), 'en', { numeric: true });
     if (c) return c;
     return String(a.item_name || '').localeCompare(String(b.item_name || ''), 'ar');
   });
@@ -340,7 +340,13 @@ const handler = async (req, res) => {
     const allowCatNames = new Set();
     if (categoryIds.length) {
       for (const id of categoryIds) {
-        const nm = catById.get(String(id));
+        const sid = String(id);
+        if (sid.startsWith('xl:')) {
+          const nm = sid.slice(3).trim();
+          if (nm) allowCatNames.add(nm);
+          continue;
+        }
+        const nm = catById.get(sid);
         if (nm) allowCatNames.add(nm);
       }
     }
@@ -368,11 +374,18 @@ const handler = async (req, res) => {
       .map((it) => {
         const code = itemPickerCode(it);
         if (!code) return null;
+        const fromDb = catById.get(String(it.category_id)) || '';
+        let catName = fromDb;
+        if (excelCats) {
+          const xl = excelCats.lookupExcelCategory(it.barcode, it.sku, it.oracle_key);
+          if (xl) catName = xl;
+        }
         return {
           id: code,
           label: String(it.name_ar || code),
           code: String(it.barcode || it.sku || '').trim(),
           category_id: Number(it.category_id) || 0,
+          category_name: String(catName || '').trim(),
         };
       })
       .filter(Boolean);
@@ -382,6 +395,25 @@ const handler = async (req, res) => {
       label: String(c.name_ar || ''),
       code: '',
     }));
+    // أضف فئات الاكسل إن لم تكن في قائمة الفئات — حتى تظهر موادها عند الاختيار
+    if (excelCats && Array.isArray(excelCats.ROWS)) {
+      const have = new Set(
+        pickerCats.map((c) => String(c.label || '').trim().toLowerCase()).filter(Boolean)
+      );
+      const excelNames = [];
+      for (const row of excelCats.ROWS) {
+        const nm = String(row[2] || '').trim();
+        if (!nm) continue;
+        const key = nm.toLowerCase();
+        if (have.has(key)) continue;
+        have.add(key);
+        excelNames.push(nm);
+      }
+      excelNames.sort((a, b) => a.localeCompare(b, 'en'));
+      for (const nm of excelNames) {
+        pickerCats.push({ id: `xl:${nm}`, label: nm, code: 'excel' });
+      }
+    }
 
     let err = '';
     let summaryRows = [];
@@ -444,9 +476,20 @@ const handler = async (req, res) => {
       }
     }
 
+    const selectedCatLabels = categoryIds
+      .map((id) => {
+        const sid = String(id);
+        if (sid.startsWith('xl:')) return sid.slice(3).trim();
+        return catById.get(sid) || '';
+      })
+      .filter(Boolean);
+    const catHeadLabel = selectedCatLabels.length
+      ? selectedCatLabels.join(' · ')
+      : 'كل الفئات';
     const selected = {
       categories: categoryIds,
       items: itemCodes,
+      category_labels: selectedCatLabels,
     };
     const categoriesJson = JSON.stringify(pickerCats).replace(/</g, '\\u003c');
     const itemsJson = JSON.stringify(pickerItems).replace(/</g, '\\u003c');
@@ -456,17 +499,16 @@ const handler = async (req, res) => {
       summaryRows
         .map(
           (r) => `<tr>
-      <td>${esc(r.cat_name)}</td>
       <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
-      <td>${esc(r.item_name)}</td>
       <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
+      <td>${esc(r.item_name)}</td>
       <td class="si-num" dir="ltr">${esc(fmtQty(r.sales))}</td>
       <td class="si-num" dir="ltr">${esc(fmtQty(r.returns))}</td>
       <td class="si-num" dir="ltr">${r.bonus ? esc(fmtQty(r.bonus)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.amount))}</td>
     </tr>`
         )
-        .join('') || (run && !err ? ui.emptyRow(8, 'لا توجد بيانات') : '');
+        .join('') || (run && !err ? ui.emptyRow(7, 'لا توجد بيانات') : '');
 
     const detailHtml =
       detailRows
@@ -477,17 +519,16 @@ const handler = async (req, res) => {
           return `<tr>
       <td class="si-num" dir="ltr">${esc(dateLabel)}</td>
       <td>${esc(typeLabel)}</td>
-      <td>${esc(r.cat_name || 'بدون فئة')}</td>
       <td class="si-num" dir="ltr">${esc(String(r.item_code || '').trim())}</td>
-      <td>${esc(r.item_name || '')}</td>
       <td class="si-num" dir="ltr">${esc(barcodeOf(r))}</td>
+      <td>${esc(r.item_name || '')}</td>
       <td class="si-num" dir="ltr">${mv.sales ? esc(fmtQty(mv.sales)) : ''}</td>
       <td class="si-num" dir="ltr">${mv.returns ? esc(fmtQty(mv.returns)) : ''}</td>
       <td class="si-num" dir="ltr">${mv.bonus ? esc(fmtQty(mv.bonus)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(mv.amount))}</td>
     </tr>`;
         })
-        .join('') || (run && !err ? ui.emptyRow(10, 'لا توجد بيانات') : '');
+        .join('') || (run && !err ? ui.emptyRow(9, 'لا توجد بيانات') : '');
 
     const tableHtml =
       mode === 'detail'
@@ -495,13 +536,15 @@ const handler = async (req, res) => {
         <div class="si-table-wrap">
           <table class="si-table ora-imv-table">
             <thead>
+              <tr class="ora-imv-cat-banner">
+                <th colspan="9">${esc(catHeadLabel)}</th>
+              </tr>
               <tr>
                 <th>التاريخ</th>
                 <th>النوع</th>
-                <th>الفئة</th>
                 <th>رقم المادة</th>
-                <th>اسم المادة</th>
                 <th>الباركود</th>
+                <th>اسم المادة</th>
                 <th>المبيعات</th>
                 <th>المرتجعات</th>
                 <th>إضافي</th>
@@ -511,7 +554,7 @@ const handler = async (req, res) => {
             <tbody>${detailHtml}</tbody>
             <tfoot>
               <tr class="si-total">
-                <th colspan="6">الإجمالي</th>
+                <th colspan="5">الإجمالي</th>
                 <th class="si-num" dir="ltr">${esc(fmtQty(foot.sales))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtQty(foot.returns))}</th>
                 <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
@@ -524,11 +567,13 @@ const handler = async (req, res) => {
         <div class="si-table-wrap">
           <table class="si-table ora-imv-table">
             <thead>
+              <tr class="ora-imv-cat-banner">
+                <th colspan="7">${esc(catHeadLabel)}</th>
+              </tr>
               <tr>
-                <th>الفئة</th>
                 <th>رقم المادة</th>
-                <th>اسم المادة</th>
                 <th>الباركود</th>
+                <th>اسم المادة</th>
                 <th>المبيعات</th>
                 <th>المرتجعات</th>
                 <th>إضافي</th>
@@ -538,7 +583,7 @@ const handler = async (req, res) => {
             <tbody>${summaryHtml}</tbody>
             <tfoot>
               <tr class="si-total">
-                <th colspan="4">الإجمالي</th>
+                <th colspan="3">الإجمالي</th>
                 <th class="si-num" dir="ltr">${esc(fmtQty(foot.sales))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtQty(foot.returns))}</th>
                 <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
@@ -681,6 +726,15 @@ const handler = async (req, res) => {
       .ora-multi-name { flex: 1; text-align: right; min-width: 0; }
       .ora-multi-code { font-size: 0.75rem; color: #64748b; direction: ltr; }
       .ora-imv-table th, .ora-imv-table td { font-size: 0.82rem; }
+      .ora-imv-table thead tr.ora-imv-cat-banner th {
+        background: #1e3a5f;
+        color: #fff;
+        text-align: center;
+        font-size: 0.95rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        padding: 0.55rem 0.75rem;
+      }
     </style>
     <script type="application/json" id="ora-imv-categories-json">${categoriesJson}</script>
     <script type="application/json" id="ora-imv-items-json">${itemsJson}</script>
@@ -773,7 +827,9 @@ const handler = async (req, res) => {
         var allowed = {};
         visible.forEach(function (it) { allowed[String(it.id)] = true; });
         Object.keys(sel).forEach(function (id) {
-          if (!allowed[id]) delete sel[id];
+          if (allowed[id]) return;
+          // أسقط التحديد فقط إذا لم يعد ضمن القائمة المسموحة للفئة
+          delete sel[id];
         });
         syncHidden();
         if (!panel.hidden) render();
@@ -824,7 +880,7 @@ const handler = async (req, res) => {
         itemItems,
         selected.items || []
       );
-      initOraMulti(document.getElementById('ora-imv-cat-multi'), catItems, selected.categories || []);
+      var catMulti = initOraMulti(document.getElementById('ora-imv-cat-multi'), catItems, selected.categories || []);
       function applyCatFilter() {
         if (!itemMulti) return;
         var root = document.getElementById('ora-imv-cat-multi');
@@ -839,15 +895,36 @@ const handler = async (req, res) => {
           itemMulti.setVisible(itemItems);
           return;
         }
-        var allow = {};
-        ids.forEach(function (id) { allow[String(id)] = true; });
-        itemMulti.setVisible(itemItems.filter(function (it) {
-          return allow[String(it.category_id)] || allow[String(Number(it.category_id))];
-        }));
+        var allowId = {};
+        var allowName = {};
+        ids.forEach(function (id) {
+          var sid = String(id);
+          allowId[sid] = true;
+          allowId[String(Number(id) || id)] = true;
+          if (sid.indexOf('xl:') === 0) {
+            var xn = sid.slice(3).trim().toLowerCase();
+            if (xn) allowName[xn] = true;
+          }
+        });
+        catItems.forEach(function (c) {
+          if (!allowId[String(c.id)] && !allowId[String(Number(c.id) || c.id)]) return;
+          var nm = String(c.label || '').trim().toLowerCase();
+          if (nm) allowName[nm] = true;
+        });
+        var next = itemItems.filter(function (it) {
+          if (allowId[String(it.category_id)] || allowId[String(Number(it.category_id) || 0)]) return true;
+          var nm = String(it.category_name || '').trim().toLowerCase();
+          return !!(nm && allowName[nm]);
+        });
+        itemMulti.setVisible(next);
       }
       var catRoot = document.getElementById('ora-imv-cat-multi');
       if (catRoot) catRoot.addEventListener('ora-multi-change', applyCatFilter);
       applyCatFilter();
+      // إن كانت لوحة المادة مفتوحة بعد تغيير الفئة أعد الرسم فوراً
+      if (catMulti && itemMulti) {
+        /* catMulti kept for future hooks */
+      }
     });
     </script>`;
 
