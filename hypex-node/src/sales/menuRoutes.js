@@ -4683,7 +4683,7 @@ const oracleRepItemsHandler = async (req, res) => {
           <input type="hidden" name="run" value="1" />
           <input type="hidden" name="ora_mode" id="ora-mode" value="${esc(oraMode)}" />
           <input type="hidden" name="ora_view" id="ora-view" value="${esc(defaultViewOpen)}" />
-          <div class="ora-filter-cluster ora-filter-cluster--who">
+          <div class="ora-filter-cluster ora-filter-cluster--all">
             <label>المندوب
               <div class="ora-multi" id="ora-rep-multi" data-ora-name="sales_rep_id" data-ora-empty="كل مندوبي Oracle">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل مندوبي Oracle</button>
@@ -4723,19 +4723,6 @@ const oracleRepItemsHandler = async (req, res) => {
                 </div>
               </div>
             </label>
-            <label>المادة
-              <div class="ora-multi" id="ora-item-multi" data-ora-name="item_code" data-ora-empty="كل المواد" data-ora-collapse-all="1">
-                <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل المواد</button>
-                <div class="ora-multi-panel" data-ora-multi-panel hidden>
-                  <div class="ora-multi-actions">
-                    <button type="button" data-ora-all>تحديد الكل</button>
-                    <button type="button" data-ora-none>كل المواد</button>
-                  </div>
-                  <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن مادة / باركود…" autocomplete="off">
-                  <div class="ora-multi-list" data-ora-multi-list></div>
-                </div>
-              </div>
-            </label>
             <label>الحجم
               <div class="ora-multi" id="ora-size-multi" data-ora-name="size_id" data-ora-empty="كل الأحجام">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأحجام</button>
@@ -4749,8 +4736,6 @@ const oracleRepItemsHandler = async (req, res) => {
                 </div>
               </div>
             </label>
-          </div>
-          <div class="ora-filter-cluster ora-filter-cluster--when">
             <label>السنة
               <div class="ora-multi" id="ora-year-multi" data-ora-name="report_year" data-ora-empty="كل السنوات">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل السنوات</button>
@@ -4783,6 +4768,25 @@ const oracleRepItemsHandler = async (req, res) => {
             <div class="ora-filter-actions">
               <button type="submit" class="si-btn si-btn--primary">عرض</button>
             </div>
+          </div>
+          <div id="ora-item-moves-filter-bar" class="ora-item-moves-filter-bar no-print" hidden>
+            <div class="ora-item-moves-filter-head">
+              <strong>اختيار المواد — كشف حركات مادة</strong>
+              <span class="muted">حدد مادة أو أكثر ثم اضغط «عرض»</span>
+            </div>
+            <label class="ora-item-filter-label">المادة
+              <div class="ora-multi ora-multi--inline" id="ora-item-multi" data-ora-name="item_code" data-ora-empty="كل المواد" data-ora-collapse-all="1" data-ora-inline="1">
+                <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل المواد</button>
+                <div class="ora-multi-panel" data-ora-multi-panel hidden>
+                  <div class="ora-multi-actions">
+                    <button type="button" data-ora-all>تحديد الكل</button>
+                    <button type="button" data-ora-none>كل المواد</button>
+                  </div>
+                  <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن مادة / باركود…" autocomplete="off">
+                  <div class="ora-multi-list" data-ora-multi-list></div>
+                </div>
+              </div>
+            </label>
           </div>
         </form>
       </div>
@@ -4887,10 +4891,7 @@ const oracleRepItemsHandler = async (req, res) => {
           border: 1px solid #dbe3ee;
         }
         #ora-rep-filter.ora-filter-row {
-          display: flex !important;
-          flex-wrap: wrap;
-          align-items: end;
-          gap: .55rem .7rem;
+          display: block !important;
           width: 100% !important;
           max-width: none !important;
           margin: 0 !important;
@@ -4903,13 +4904,17 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         #ora-rep-filter .ora-filter-cluster {
           display: grid;
-          gap: .2rem .45rem;
+          gap: .2rem .4rem;
           align-items: end;
           min-width: 0;
         }
+        #ora-rep-filter .ora-filter-cluster--all {
+          width: 100%;
+          grid-template-columns: minmax(7rem, 1.2fr) minmax(7rem, 1.2fr) minmax(6rem, 1fr) minmax(5.5rem, .9fr) minmax(5rem, .85fr) minmax(5rem, .85fr) 3.6rem auto;
+        }
         #ora-rep-filter .ora-filter-cluster--who {
           flex: 1 1 36rem;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-columns: repeat(5, minmax(0, 1fr));
         }
         #ora-rep-filter .ora-filter-cluster--when {
           flex: 0 1 22rem;
@@ -4984,14 +4989,17 @@ const oracleRepItemsHandler = async (req, res) => {
           padding: 0 .55rem !important;
           font-size: 13px !important;
         }
+        @media (max-width: 1200px) {
+          #ora-rep-filter .ora-filter-cluster--all {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+          }
+          #ora-rep-filter .ora-filter-actions {
+            grid-column: auto;
+          }
+        }
         @media (max-width: 900px) {
+          #ora-rep-filter .ora-filter-cluster--all,
           #ora-rep-filter .ora-filter-cluster--who,
-          #ora-rep-filter .ora-filter-cluster--when {
-            flex: 1 1 100%;
-          }
-          #ora-rep-filter .ora-filter-cluster--who {
-            grid-template-columns: 1fr;
-          }
           #ora-rep-filter .ora-filter-cluster--when {
             grid-template-columns: 1fr 1fr;
           }
@@ -5853,6 +5861,73 @@ const oracleRepItemsHandler = async (req, res) => {
           margin: 0 0 10px;
         }
         .ora-item-moves-block .si-table-wrap { margin-top: 4px; }
+        .ora-item-moves-filter-bar[hidden] { display: none !important; }
+        .ora-item-moves-filter-bar {
+          margin-top: .55rem;
+          padding: .55rem .7rem .65rem;
+          background: linear-gradient(180deg, #eef5ff 0%, #e7eef8 100%);
+          border: 1px solid #b8c9e0;
+          border-radius: 8px;
+        }
+        .ora-item-moves-filter-head {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: baseline;
+          gap: .35rem .75rem;
+          margin-bottom: .45rem;
+          color: #1e3a5f;
+          font-size: 13px;
+        }
+        .ora-item-moves-filter-head .muted { font-size: 12px; font-weight: 600; color: #64748b; }
+        .ora-item-filter-label {
+          display: flex;
+          flex-direction: column;
+          gap: .3rem;
+          font-size: 12px;
+          font-weight: 700;
+          color: #475569;
+        }
+        .ora-multi--inline > .ora-multi-btn {
+          display: none !important;
+        }
+        .ora-multi--inline > .ora-multi-panel,
+        .ora-multi--inline > .ora-multi-panel:not([hidden]) {
+          position: static !important;
+          inset: auto !important;
+          width: 100% !important;
+          max-width: none !important;
+          display: flex !important;
+          flex-direction: column;
+          gap: .4rem;
+          padding: .45rem;
+          margin: 0;
+          background: #fff;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          box-shadow: none;
+          z-index: 1 !important;
+        }
+        .ora-multi--inline .ora-multi-list {
+          display: grid !important;
+          grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+          gap: .25rem .55rem;
+          max-height: 11.5rem;
+          overflow: auto;
+          padding: .15rem .1rem;
+        }
+        .ora-multi--inline .ora-multi-item {
+          display: flex;
+          align-items: center;
+          gap: .4rem;
+          padding: .28rem .4rem;
+          border-radius: 6px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          cursor: pointer;
+        }
+        .ora-multi--inline .ora-multi-item:hover { background: #eff6ff; border-color: #bfdbfe; }
+        .ora-multi--inline .ora-multi-name { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 700; color: #1e293b; }
+        .ora-multi--inline .ora-multi-code { font-size: 11px; color: #64748b; direction: ltr; }
 </style>
       <div class="si-print-area report-sales-result">${tableBlock}</div>
       <script>
@@ -6043,7 +6118,18 @@ const oracleRepItemsHandler = async (req, res) => {
             list.appendChild(row);
           });
         }
+        var inline = root.getAttribute('data-ora-inline') === '1';
         function place() {
+          if (inline) {
+            if (panel.parentElement !== root) root.appendChild(panel);
+            panel.style.position = 'static';
+            panel.style.top = '';
+            panel.style.left = '';
+            panel.style.right = '';
+            panel.style.width = '100%';
+            panel.style.zIndex = '1';
+            return;
+          }
           var rect = btn.getBoundingClientRect();
           if (panel.parentElement !== document.body) document.body.appendChild(panel);
           var width = Math.max(rect.width, 280);
@@ -6093,13 +6179,24 @@ const oracleRepItemsHandler = async (req, res) => {
           ev.preventDefault();
           ev.stopPropagation();
           var open = panel.hidden;
-          document.querySelectorAll('[data-ora-multi-panel]').forEach(function (p) { p.hidden = true; });
+          document.querySelectorAll('[data-ora-multi-panel]').forEach(function (p) {
+            if (p.closest('[data-ora-inline="1"]')) return;
+            p.hidden = true;
+          });
+          if (inline) {
+            panel.hidden = false;
+            place();
+            render();
+            q.focus();
+            return;
+          }
           panel.hidden = !open;
           if (!panel.hidden) { place(); render(); q.focus(); }
         });
         q.addEventListener('input', render);
         q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ev.preventDefault(); });
         document.addEventListener('click', function (ev) {
+          if (inline) return;
           if (!root.contains(ev.target) && !panel.contains(ev.target)) panel.hidden = true;
         });
         window.addEventListener('resize', function () { if (!panel.hidden) place(); });
@@ -6159,7 +6256,17 @@ const oracleRepItemsHandler = async (req, res) => {
           catRoot.addEventListener('change', filterItemsByCats);
           catRoot.addEventListener('click', function () { setTimeout(filterItemsByCats, 0); });
         }
-        setTimeout(function () { applyOraCatScreenFilter(); filterItemsByCats(); }, 0);
+        setTimeout(function () {
+          applyOraCatScreenFilter();
+          filterItemsByCats();
+          var viewEl0 = document.getElementById('ora-view');
+          var which0 = viewEl0 ? String(viewEl0.value || '') : '';
+          if (typeof syncItemMovesFilterBar === 'function') syncItemMovesFilterBar(which0);
+          else if (which0 === 'item-moves') {
+            var bar0 = document.getElementById('ora-item-moves-filter-bar');
+            if (bar0) bar0.removeAttribute('hidden');
+          }
+        }, 0);
         function parseManNoJs(code) {
           var c = String(code || '').trim();
           if (/^[1-9]\\d*$/.test(c)) return Number(c);
@@ -7052,6 +7159,26 @@ const oracleRepItemsHandler = async (req, res) => {
           tr.style.display = show ? '' : 'none';
         });
       }
+      function syncItemMovesFilterBar(which) {
+        var bar = document.getElementById('ora-item-moves-filter-bar');
+        if (!bar) return;
+        var show = which === 'item-moves';
+        if (show) bar.removeAttribute('hidden');
+        else bar.setAttribute('hidden', '');
+        if (!show) return;
+        var root = document.getElementById('ora-item-multi');
+        var panel = root && root.querySelector('[data-ora-multi-panel]');
+        var q = root && root.querySelector('[data-ora-multi-q]');
+        if (panel) {
+          panel.hidden = false;
+          panel.style.position = 'static';
+          panel.style.width = '100%';
+          if (panel.parentElement !== root) root.appendChild(panel);
+        }
+        if (q) {
+          try { q.dispatchEvent(new Event('input')); } catch (eQ) {}
+        }
+      }
       function switchOraView(which) {
         if (!which) which = 'summary';
         if (which === 'detail' || which === 'invoice') which = 'summary';
@@ -7065,6 +7192,7 @@ const oracleRepItemsHandler = async (req, res) => {
           if (ok) el.removeAttribute('hidden');
           else el.setAttribute('hidden', '');
         });
+        syncItemMovesFilterBar(which);
         if (typeof applyOraCatScreenFilter === 'function') applyOraCatScreenFilter();
         applyOraCustQuickFilter();
         saveOraUiState();
@@ -7216,10 +7344,11 @@ const oracleRepItemsHandler = async (req, res) => {
           var curMode = modeEl ? String(modeEl.value || '') : '';
           var viewEl = document.getElementById('ora-view');
           if (viewEl) viewEl.value = which;
-          if (which === 'item-moves' && form) {
+          if (which === 'item-moves') {
+            if (typeof syncItemMovesFilterBar === 'function') syncItemMovesFilterBar('item-moves');
             var imPanel = document.querySelector('.ora-view[data-ora-view-panel="item-moves"]');
             var hasData = imPanel && imPanel.querySelector('.ora-item-moves-block, table');
-            if (!hasData) {
+            if (!hasData && form) {
               if (viewEl) viewEl.value = 'item-moves';
               if (typeof form.requestSubmit === 'function') form.requestSubmit();
               else form.submit();

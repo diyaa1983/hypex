@@ -1846,7 +1846,12 @@ body.co-ora-body .si-stage #co-lines thead .co-unit-sub,
   color: #c5d0dc !important;
   background: #35485e !important;
   border-color: #2c3a4a !important;
-  font-size: 9px !important;
+  font-size: 8px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.2px !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+  padding: 1px 1px !important;
 }
 
 body.co-ora-body .si-stage #co-lines.si-lines--co tbody td,

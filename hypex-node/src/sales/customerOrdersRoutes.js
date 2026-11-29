@@ -663,12 +663,12 @@ async function renderForm(req, res, orderId) {
                 <th rowspan="2" class="si-col-del" title="حذف">حذف</th>
               </tr>
               <tr class="co-lines-head co-lines-head--units">
-                <th class="co-unit-sub" title="كرتونة">ك</th>
-                <th class="co-unit-sub" title="قطعة">ق</th>
-                <th class="co-unit-sub" title="كرتونة">ك</th>
-                <th class="co-unit-sub" title="قطعة">ق</th>
-                <th class="co-unit-sub" title="كرتونة">كرت</th>
-                <th class="co-unit-sub" title="قطعة">قط</th>
+                <th class="co-unit-sub" title="كرتونة">كرتونة</th>
+                <th class="co-unit-sub" title="قطعة">قطعة</th>
+                <th class="co-unit-sub" title="كرتونة">كرتونة</th>
+                <th class="co-unit-sub" title="قطعة">قطعة</th>
+                <th class="co-unit-sub" title="كرتونة">كرتونة</th>
+                <th class="co-unit-sub" title="قطعة">قطعة</th>
               </tr>
             </thead>
             <tbody id="co-lines-body"></tbody>
