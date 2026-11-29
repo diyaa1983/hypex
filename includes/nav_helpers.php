@@ -1078,8 +1078,8 @@ function nav_render_top_domain_bar(
     string $toolsHtml = ''
 ): void {
     $company = trim($companyName);
-    $title = trim($screenTitle);
-    $head = $company !== '' ? ($title !== '' ? $company . ' — ' . $title : $company) : $title;
+    // اسم الشركة فقط في الترويسة — بدون اسم الشاشة
+    $head = $company !== '' ? $company : trim($screenTitle);
 
     echo '<header class="hx-topnav no-print" role="navigation">';
     if ($head !== '') {

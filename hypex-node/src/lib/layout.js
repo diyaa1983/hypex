@@ -227,13 +227,12 @@ function renderSidebar(user, activePath = '', notifyBellHtml = '', pageTitle = '
 
   const brand = getPrintBrand();
   const companyName = brand.companyName || 'Hypex';
-  const screenTitle = String(pageTitle || '').trim() || 'لوحة التحكم';
   const userLabel = String(
     (user && (user.full_name_ar || user.username)) || ''
   ).trim();
 
   return `<header class="hx-topnav no-print" data-active-path="${esc(activePath || '')}">
-    <div class="hx-topnav__title">${esc(companyName)} — ${esc(screenTitle)}</div>
+    <div class="hx-topnav__title">${esc(companyName)}</div>
     <div class="hx-topnav__menu">
       <nav class="hx-topnav__nav" aria-label="القائمة الرئيسية">${itemsHtml}</nav>
       <div class="hx-topnav__tools">
@@ -459,7 +458,7 @@ function renderApp({
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/manifest.php">
-  <title>${esc(title)} · ${esc(getPrintBrand().companyName || 'Hypex')}</title>
+  <title>${esc(getPrintBrand().companyName || 'Hypex')}</title>
   ${faviconLinksHtml()}
   <script>window.__HYPEX_BASE__=${JSON.stringify(base)};</script>
   ${obscureRoutes.clientBootstrap(path || '/')}
