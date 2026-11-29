@@ -1931,3 +1931,374 @@ body.co-ora-body .si-stage #co-lines td.js-gross,
   text-align: center !important;
   font-size: 11px !important;
 }
+
+/* ===== Web-modern polish: toolbar + form fields (overrides Oracle Forms look) ===== */
+body.co-ora-body .si-main,
+body.co-ora-body .main.si-main {
+  background: #eef2f7 !important;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
+}
+
+body.co-ora-body .si-stage,
+.co-ora-skin {
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+/* Capation bar: room for taller flat buttons */
+body.co-ora-body .oracle-rec-block-caption:has(#co-doc-bar),
+.co-ora-skin .oracle-rec-block-caption:has(#co-doc-bar) {
+  padding: 6px 10px !important;
+  min-height: 42px;
+  gap: 10px;
+}
+
+/* Toolbar buttons on blue caption */
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb {
+  --tb-fg: #f8fafc;
+  --tb-bd: rgba(255, 255, 255, 0.28);
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  color: var(--tb-fg) !important;
+  border: 1px solid var(--tb-bd) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  padding: 0 11px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em;
+  box-shadow: none !important;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease !important;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb:active:not(:disabled) {
+  background: rgba(0, 0, 0, 0.18) !important;
+  transform: none;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb--save,
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb--post {
+  background: #10b981 !important;
+  border-color: #059669 !important;
+  color: #fff !important;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb--save:hover:not(:disabled),
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb--post:hover:not(:disabled) {
+  background: #059669 !important;
+  border-color: #047857 !important;
+  color: #fff !important;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb--danger {
+  background: rgba(239, 68, 68, 0.92) !important;
+  border-color: rgba(220, 38, 38, 0.95) !important;
+  color: #fff !important;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb--danger:hover:not(:disabled) {
+  background: #dc2626 !important;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb--ghost {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb-key {
+  border: none !important;
+  background: rgba(15, 23, 42, 0.35) !important;
+  color: #e2e8f0 !important;
+  font-size: 9px !important;
+  padding: 2px 5px !important;
+  border-radius: 4px !important;
+  font-weight: 700 !important;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb-group--keys .si-key-hint {
+  min-height: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  padding: 0 8px !important;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-pill {
+  border: none !important;
+  background: #fbbf24 !important;
+  color: #78350f !important;
+  padding: 5px 12px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-docno-row {
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  border-radius: 8px !important;
+  height: 30px;
+  overflow: hidden;
+  background: #fff;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-docno-btn {
+  background: #f1f5f9 !important;
+  color: #1e3a5f !important;
+  width: 26px !important;
+  min-width: 26px !important;
+}
+
+body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb-group {
+  gap: 6px !important;
+  padding: 0 8px !important;
+}
+
+/* Doc number chip next to date */
+body.co-ora-body .si-meta .co-docno-chip,
+.co-ora-skin .si-meta .co-docno-chip {
+  gap: 6px;
+  padding: 3px 8px;
+  background: #1e3a5f !important;
+  border: 1px solid #163050 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  height: 32px;
+}
+
+body.co-ora-body .si-meta .co-docno-nav,
+.co-ora-skin .si-meta .co-docno-nav {
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  border: none !important;
+  border-radius: 6px !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  color: #1e3a5f !important;
+  box-shadow: none !important;
+}
+
+body.co-ora-body .si-meta .co-docno-val,
+.co-ora-skin .si-meta .co-docno-val {
+  height: 22px !important;
+  border: none !important;
+  border-radius: 6px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: none !important;
+}
+
+/* Form meta fields only — flat web inputs (do not touch grid cells) */
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields,
+.co-ora-skin .si-meta.oracle-rec-fields {
+  gap: 10px 14px !important;
+  padding: 12px 14px !important;
+  background: #fff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  margin: 8px 8px 0 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .si-f,
+.co-ora-skin .si-meta.oracle-rec-fields .si-f {
+  gap: 6px !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .si-f-head,
+.co-ora-skin .si-meta.oracle-rec-fields .si-f-head {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #475569 !important;
+  padding: 0 0 0 4px !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .si-field,
+.co-ora-skin .si-meta.oracle-rec-fields .si-field,
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields select.si-field,
+.co-ora-skin .si-meta.oracle-rec-fields select.si-field {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 6px 10px !important;
+  font-size: 13px !important;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
+  border: 1px solid #cbd5e1 !important;
+  border-top-color: #cbd5e1 !important;
+  border-left-color: #cbd5e1 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: #0f172a !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .si-field:focus,
+.co-ora-skin .si-meta.oracle-rec-fields .si-field:focus,
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields select.si-field:focus,
+.co-ora-skin .si-meta.oracle-rec-fields select.si-field:focus {
+  outline: none !important;
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18) !important;
+  background: #fff !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .date-dmy-field,
+.co-ora-skin .si-meta.oracle-rec-fields .date-dmy-field {
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  background: #fff !important;
+  height: 34px !important;
+  box-shadow: none !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .date-dmy-field .js-date-dmy,
+.co-ora-skin .si-meta.oracle-rec-fields .date-dmy-field .js-date-dmy,
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .date-dmy-field .si-field,
+.co-ora-skin .si-meta.oracle-rec-fields .date-dmy-field .si-field {
+  border: none !important;
+  box-shadow: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  border-radius: 0 !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .date-dmy-picker-btn,
+.co-ora-skin .si-meta.oracle-rec-fields .date-dmy-picker-btn {
+  border: none !important;
+  border-inline-start: 1px solid #e2e8f0 !important;
+  background: #f8fafc !important;
+  border-radius: 0 !important;
+  width: 34px !important;
+  height: 100% !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .hx-lov-wrap,
+.co-ora-skin .si-meta.oracle-rec-fields .hx-lov-wrap,
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .si-cust-wrap,
+.co-ora-skin .si-meta.oracle-rec-fields .si-cust-wrap {
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  background: #fff !important;
+  min-height: 34px !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: stretch !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .hx-lov-wrap .si-field,
+.co-ora-skin .si-meta.oracle-rec-fields .hx-lov-wrap .si-field,
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .si-cust-wrap .si-field,
+.co-ora-skin .si-meta.oracle-rec-fields .si-cust-wrap .si-field {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  flex: 1 1 auto !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .hx-lov-btn,
+.co-ora-skin .si-meta.oracle-rec-fields .hx-lov-btn,
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields button.hx-lov-btn,
+.co-ora-skin .si-meta.oracle-rec-fields button.hx-lov-btn {
+  border: none !important;
+  border-inline-start: 1px solid #e2e8f0 !important;
+  background: #f8fafc !important;
+  border-radius: 0 !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: auto !important;
+  align-self: stretch !important;
+  box-shadow: none !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .si-btn,
+.co-ora-skin .si-meta.oracle-rec-fields .si-btn,
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .co-cust-search-btn,
+.co-ora-skin .si-meta.oracle-rec-fields .co-cust-search-btn {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #fff !important;
+  color: #1e3a5f !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .si-btn:hover,
+.co-ora-skin .si-meta.oracle-rec-fields .si-btn:hover {
+  background: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+}
+
+/* Soft category / channel chip in meta */
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .si-chip,
+.co-ora-skin .si-meta.oracle-rec-fields .si-chip,
+body.co-ora-body .si-stage .si-meta.oracle-rec-fields .co-channel-pill,
+.co-ora-skin .si-meta.oracle-rec-fields .co-channel-pill {
+  border-radius: 999px !important;
+  border: none !important;
+  padding: 5px 12px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+body.co-ora-body .si-stage .si-surface.oracle-rec-block,
+.co-ora-skin .si-surface.oracle-rec-block {
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  overflow: hidden;
+}
+
+body.co-ora-body .si-stage .oracle-rec-block-caption,
+.co-ora-skin .oracle-rec-block-caption {
+  border-radius: 0 !important;
+}
+
+/* Notes / second meta strip */
+body.co-ora-body .si-stage .si-doc-foot.oracle-rec-fields-second,
+.co-ora-skin .si-doc-foot.oracle-rec-fields-second {
+  background: #fff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  margin: 8px !important;
+  padding: 10px 14px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.co-ora-body .si-stage .si-doc-foot.oracle-rec-fields-second textarea#co_notes,
+.co-ora-skin .si-doc-foot.oracle-rec-fields-second textarea#co_notes {
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  padding: 8px 10px !important;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
+}
+
+body.co-ora-body .si-stage .si-doc-foot.oracle-rec-fields-second textarea#co_notes:focus,
+.co-ora-skin .si-doc-foot.oracle-rec-fields-second textarea#co_notes:focus {
+  outline: none !important;
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18) !important;
+  background: #fff !important;
+}
