@@ -1,0 +1,882 @@
+'use strict';
+
+const express = require('express');
+const auth = require('../auth');
+const db = require('../db');
+const ui = require('../lib/salesUi');
+const accNative = require('../accounting/nativeService');
+const { esc, fmtAmt, todayIso } = require('../lib/html');
+let excelCats;
+try {
+  excelCats = require('./excelItemCategories');
+} catch (eXl) {
+  excelCats = null;
+}
+
+const router = express.Router();
+const BASE = '/sales/reports/oracle-item-moves';
+const PERM = 'report_oracle_item_moves';
+
+function can(user, code) {
+  return user?.is_admin || auth.userCan(user, code);
+}
+
+function guard(code) {
+  return (req, res, next) => {
+    if (!can(req.session?.user, code)) {
+      return res.status(403).send(
+        ui.salesPage({
+          user: req.session.user,
+          title: 'ممنوع',
+          bodyHtml: `<div class="si-stage">${ui.hero({ title: 'ممنوع', subtitle: 'لا صلاحية لهذه الشاشة' })}</div>`,
+        })
+      );
+    }
+    next();
+  };
+}
+
+function asList(value) {
+  const raw = Array.isArray(value) ? value : value != null && String(value) !== '' ? [value] : [];
+  return [...new Set(raw.map((v) => String(v).trim()).filter(Boolean))];
+}
+
+function parseDateToIso(v, fallback) {
+  const s = String(v || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) {
+    const p = s.split('/');
+    const d = String(p[0]).padStart(2, '0');
+    const m = String(p[1]).padStart(2, '0');
+    return `${p[2]}-${m}-${d}`;
+  }
+  return fallback;
+}
+
+function monthStartIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+}
+
+function dateRange(from, to) {
+  return {
+    from: parseDateToIso(from, monthStartIso()),
+    to: parseDateToIso(to, todayIso()),
+  };
+}
+
+function fmtQty(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return '0';
+  if (Math.abs(x - Math.round(x)) < 0.0005) return String(Math.round(x));
+  return x.toFixed(3).replace(/\.?0+$/, '');
+}
+
+function normKey(k) {
+  const s = String(k || '').trim();
+  if (!s) return '';
+  const digits = s.replace(/\D+/g, '');
+  const norm = digits.replace(/^0+/, '') || digits;
+  return norm || s;
+}
+
+function itemKeysOf(row) {
+  const keys = new Set();
+  for (const raw of [row.item_code, row.item_barcode, row.item_sku]) {
+    const k = String(raw || '').trim();
+    if (!k) continue;
+    keys.add(k);
+    const n = normKey(k);
+    if (n) keys.add(n);
+  }
+  return keys;
+}
+
+function barcodeOf(row) {
+  const code = String(row.item_code || '').trim();
+  const barcode = String(row.item_barcode || '').trim();
+  if (barcode) return barcode;
+  if (/^\d{8,}$/.test(code)) return code;
+  return String(row.item_sku || '').trim();
+}
+
+async function loadCategories() {
+  try {
+    return await db.query(
+      `SELECT id, name_ar FROM inv_item_category
+       WHERE is_active = 1
+         AND (oracle_key IS NULL OR TRIM(oracle_key) = '')
+       ORDER BY name_ar`
+    );
+  } catch (e) {
+    try {
+      return await db.query(
+        `SELECT id, name_ar FROM inv_item_category WHERE is_active = 1 ORDER BY name_ar`
+      );
+    } catch (e2) {
+      try {
+        return await db.query(`SELECT id, name_ar FROM inv_item_category ORDER BY name_ar`);
+      } catch (e3) {
+        return [];
+      }
+    }
+  }
+}
+
+async function loadItems() {
+  try {
+    return await db.query(
+      `SELECT id, sku, barcode, IFNULL(oracle_key, '') AS oracle_key, name_ar, category_id
+       FROM inv_item
+       WHERE is_active = 1
+       ORDER BY name_ar
+       LIMIT 12000`
+    );
+  } catch (e) {
+    try {
+      return await db.query(
+        `SELECT id, sku, barcode, IFNULL(oracle_key, '') AS oracle_key, name_ar, category_id
+         FROM inv_item
+         ORDER BY name_ar
+         LIMIT 12000`
+      );
+    } catch (e2) {
+      return [];
+    }
+  }
+}
+
+function itemPickerCode(it) {
+  const sku = String(it.sku || '').trim();
+  const ok = String(it.oracle_key || '').trim();
+  const bc = String(it.barcode || '').trim();
+  return sku || ok || bc || String(it.id || '');
+}
+
+async function enrichCatFromLocal(rows) {
+  if (!Array.isArray(rows) || !rows.length) return rows;
+  const codeSet = new Set();
+  for (const row of rows) {
+    for (const k of itemKeysOf(row)) codeSet.add(k);
+  }
+  const codes = [...codeSet];
+  const byKey = new Map();
+  if (codes.length && codes.length <= 6000) {
+    const chunkSize = 400;
+    for (let i = 0; i < codes.length; i += chunkSize) {
+      const chunk = codes.slice(i, i + chunkSize);
+      const ph = chunk.map(() => '?').join(',');
+      const params = [...chunk, ...chunk, ...chunk];
+      try {
+        const part = await db.query(
+          `SELECT i.sku, i.barcode, IFNULL(i.oracle_key, '') AS oracle_key,
+                  NULLIF(TRIM(c.name_ar), '') AS cat_name
+           FROM inv_item i
+           LEFT JOIN inv_item_category c ON c.id = i.category_id
+           WHERE i.sku IN (${ph}) OR i.barcode IN (${ph}) OR IFNULL(i.oracle_key, '') IN (${ph})`,
+          params
+        );
+        for (const it of part || []) {
+          const pack = {
+            cat: String(it.cat_name || '').trim(),
+            barcode: String(it.barcode || '').trim(),
+            sku: String(it.sku || '').trim(),
+          };
+          for (const k of [it.oracle_key, it.sku, it.barcode]) {
+            const key = String(k || '').trim();
+            if (!key) continue;
+            byKey.set(key, pack);
+            const n = normKey(key);
+            if (n) byKey.set(n, pack);
+          }
+        }
+      } catch (eCh) {
+        /* optional */
+      }
+    }
+  }
+  return rows.map((row) => {
+    let cat = String(row.cat_name || '').trim();
+    const lookup = () => {
+      for (const k of itemKeysOf(row)) {
+        if (byKey.has(k)) return byKey.get(k);
+        const n = normKey(k);
+        if (n && byKey.has(n)) return byKey.get(n);
+      }
+      if (excelCats) {
+        const xl = excelCats.lookupExcelCategory(
+          row.item_barcode,
+          row.item_code,
+          row.item_sku
+        );
+        if (xl) return { cat: xl, barcode: '', sku: '' };
+      }
+      return null;
+    };
+    const hit = lookup();
+    const barcode = barcodeOf(row);
+    if (hit?.cat && (!cat || cat === 'بدون فئة')) cat = hit.cat;
+    if (!cat && excelCats) {
+      const xl = excelCats.lookupExcelCategory(barcode, row.item_code, row.item_sku);
+      if (xl) cat = xl;
+    }
+    return {
+      ...row,
+      cat_name: cat || 'بدون فئة',
+      item_barcode: String(row.item_barcode || '').trim() || barcode,
+    };
+  });
+}
+
+function matchCategory(row, allowNames) {
+  if (!allowNames || !allowNames.size) return true;
+  const cn = String(row.cat_name || '').trim().toLowerCase();
+  if (!cn) return false;
+  for (const n of allowNames) {
+    if (cn === String(n).trim().toLowerCase()) return true;
+  }
+  return false;
+}
+
+function matchItem(row, allowCodes) {
+  if (!allowCodes || !allowCodes.size) return true;
+  const keys = itemKeysOf(row);
+  for (const c of allowCodes) {
+    if (keys.has(c) || keys.has(normKey(c))) return true;
+  }
+  return false;
+}
+
+function splitMovement(row) {
+  const qty = Number(row.qty) || 0;
+  const bonus = Number(row.bonus) || 0;
+  const amount = Number(row.amount) || 0;
+  const isRet = String(row.doc_kind || '').toUpperCase() === 'R' || qty < 0 || amount < 0;
+  return {
+    sales: !isRet && qty > 0 ? qty : 0,
+    returns: isRet ? Math.abs(qty) : 0,
+    bonus,
+    amount,
+    isRet,
+  };
+}
+
+function buildSummaryRows(netRows) {
+  const map = new Map();
+  for (const row of netRows) {
+    const code = String(row.item_code || '').trim();
+    const bc = barcodeOf(row);
+    const key = `${String(row.cat_name || '')}|${code}|${String(row.item_name || '')}|${bc}`;
+    const mv = splitMovement(row);
+    let g = map.get(key);
+    if (!g) {
+      g = {
+        cat_name: row.cat_name || 'بدون فئة',
+        item_code: code,
+        item_name: row.item_name || '',
+        barcode: bc,
+        sales: 0,
+        returns: 0,
+        bonus: 0,
+        amount: 0,
+      };
+      map.set(key, g);
+    }
+    g.sales += mv.sales;
+    g.returns += mv.returns;
+    g.bonus += mv.bonus;
+    g.amount += mv.amount;
+  }
+  const list = [...map.values()];
+  list.sort((a, b) => {
+    const c = String(a.cat_name || '').localeCompare(String(b.cat_name || ''), 'ar');
+    if (c) return c;
+    return String(a.item_name || '').localeCompare(String(b.item_name || ''), 'ar');
+  });
+  return list;
+}
+
+
+const handler = async (req, res) => {
+  try {
+    const packFilter = (src) => ({
+      from: String(src.from || '').trim(),
+      to: String(src.to || '').trim(),
+      store: Number(src.store || 4) || 4,
+      category_id: asList(src.category_id),
+      item_code: asList(src.item_code),
+      mode: String(src.mode || 'summary').trim() === 'detail' ? 'detail' : 'summary',
+      run: '1',
+    });
+
+    if (req.method === 'POST') {
+      const bodyParams = { ...(req.query || {}), ...(req.body || {}) };
+      if (req.session) {
+        req.session.oracleItemMovesFilter = packFilter(bodyParams);
+        await new Promise((resolve, reject) => {
+          req.session.save((err) => (err ? reject(err) : resolve()));
+        });
+      }
+      return res.redirect(303, `${BASE}?run=1`);
+    }
+
+    let params = { ...(req.query || {}) };
+    if (String(params.run || '') === '1' && req.session?.oracleItemMovesFilter) {
+      params = { ...req.session.oracleItemMovesFilter, ...params };
+    }
+
+    const range = dateRange(params.from, params.to);
+    const store = Number(params.store || 4) || 4;
+    const categoryIds = asList(params.category_id);
+    const itemCodes = asList(params.item_code);
+    const mode = String(params.mode || 'summary').trim() === 'detail' ? 'detail' : 'summary';
+    const run = String(params.run || '') === '1';
+
+    const uid = Number(req.session.user?.id || 0) || 0;
+    const categories = await loadCategories();
+    const invItems = await loadItems();
+
+    const catById = new Map(categories.map((c) => [String(c.id), String(c.name_ar || '').trim()]));
+    const allowCatNames = new Set();
+    if (categoryIds.length) {
+      for (const id of categoryIds) {
+        const nm = catById.get(String(id));
+        if (nm) allowCatNames.add(nm);
+      }
+    }
+
+    const allowItemCodes = new Set();
+    const itemCodeExtra = new Set();
+    for (const code of itemCodes) {
+      allowItemCodes.add(code);
+      allowItemCodes.add(normKey(code));
+      const hit = invItems.find((it) => itemPickerCode(it) === code);
+      if (hit) {
+        for (const k of [hit.sku, hit.barcode, hit.oracle_key]) {
+          const t = String(k || '').trim();
+          if (t) itemCodeExtra.add(t);
+        }
+      }
+    }
+    for (const x of itemCodeExtra) {
+      allowItemCodes.add(x);
+      const n = normKey(x);
+      if (n) allowItemCodes.add(n);
+    }
+
+    const pickerItems = invItems
+      .map((it) => {
+        const code = itemPickerCode(it);
+        if (!code) return null;
+        return {
+          id: code,
+          label: String(it.name_ar || code),
+          code: String(it.barcode || it.sku || '').trim(),
+          category_id: Number(it.category_id) || 0,
+        };
+      })
+      .filter(Boolean);
+
+    const pickerCats = categories.map((c) => ({
+      id: String(c.id),
+      label: String(c.name_ar || ''),
+      code: '',
+    }));
+
+    let err = '';
+    let summaryRows = [];
+    let detailRows = [];
+    const foot = { sales: 0, returns: 0, bonus: 0, amount: 0 };
+
+    if (run) {
+      const data = await accNative.run('oracle_rep_item_sales', uid, {
+        from: range.from,
+        to: range.to,
+        store,
+        rep_no: null,
+        cust_accs: [],
+        cat_names: [],
+        year_months: [],
+        filter_oracle_rep: false,
+      });
+      if (!data || data.ok === false) {
+        let rawErr = String(data?.error || data?.message || 'تعذر الاتصال بـ Oracle.');
+        if (rawErr.length > 320) rawErr = `${rawErr.slice(0, 320)}…`;
+        err = rawErr;
+      } else {
+        const sales = (Array.isArray(data.rows) ? data.rows : []).map((r) => ({
+          ...r,
+          doc_kind: String(r.doc_kind || 'S'),
+        }));
+        const returns = (Array.isArray(data.return_rows) ? data.return_rows : []).map((r) => ({
+          ...r,
+          doc_kind: 'R',
+          qty: -(Math.abs(Number(r.qty) || 0)),
+          bonus: -(Math.abs(Number(r.bonus) || 0)),
+          amount: -(Math.abs(Number(r.amount) || 0)),
+        }));
+        let net = sales.concat(returns);
+        net = await enrichCatFromLocal(net);
+        net = net.filter((r) => matchCategory(r, allowCatNames.size ? allowCatNames : null));
+        net = net.filter((r) => matchItem(r, allowItemCodes.size ? allowItemCodes : null));
+        net.sort((a, b) => {
+          const d = String(a.sale_date || '').localeCompare(String(b.sale_date || ''));
+          if (d) return d;
+          return String(a.item_code || '').localeCompare(String(b.item_code || ''));
+        });
+        detailRows = net;
+        summaryRows = buildSummaryRows(net);
+        for (const r of mode === 'detail' ? net : summaryRows) {
+          if (mode === 'detail') {
+            const mv = splitMovement(r);
+            foot.sales += mv.sales;
+            foot.returns += mv.returns;
+            foot.bonus += mv.bonus;
+            foot.amount += mv.amount;
+          } else {
+            foot.sales += Number(r.sales) || 0;
+            foot.returns += Number(r.returns) || 0;
+            foot.bonus += Number(r.bonus) || 0;
+            foot.amount += Number(r.amount) || 0;
+          }
+        }
+        if (!net.length && data.message) err = String(data.message);
+      }
+    }
+
+    const selected = {
+      categories: categoryIds,
+      items: itemCodes,
+    };
+    const categoriesJson = JSON.stringify(pickerCats).replace(/</g, '\\u003c');
+    const itemsJson = JSON.stringify(pickerItems).replace(/</g, '\\u003c');
+    const selectedJson = JSON.stringify(selected).replace(/</g, '\\u003c');
+
+    const summaryHtml =
+      summaryRows
+        .map(
+          (r) => `<tr>
+      <td>${esc(r.cat_name)}</td>
+      <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
+      <td>${esc(r.item_name)}</td>
+      <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
+      <td class="si-num" dir="ltr">${esc(fmtQty(r.sales))}</td>
+      <td class="si-num" dir="ltr">${esc(fmtQty(r.returns))}</td>
+      <td class="si-num" dir="ltr">${r.bonus ? esc(fmtQty(r.bonus)) : ''}</td>
+      <td class="si-num" dir="ltr">${esc(fmtAmt(r.amount))}</td>
+    </tr>`
+        )
+        .join('') || (run && !err ? ui.emptyRow(8, 'لا توجد بيانات') : '');
+
+    const detailHtml =
+      detailRows
+        .map((r) => {
+          const mv = splitMovement(r);
+          const typeLabel = mv.isRet ? 'مرتجع' : 'مبيعات';
+          const dateLabel = String(r.sale_date || r.doc_date || '').slice(0, 10);
+          return `<tr>
+      <td class="si-num" dir="ltr">${esc(dateLabel)}</td>
+      <td>${esc(typeLabel)}</td>
+      <td>${esc(r.cat_name || 'بدون فئة')}</td>
+      <td class="si-num" dir="ltr">${esc(String(r.item_code || '').trim())}</td>
+      <td>${esc(r.item_name || '')}</td>
+      <td class="si-num" dir="ltr">${esc(barcodeOf(r))}</td>
+      <td class="si-num" dir="ltr">${mv.sales ? esc(fmtQty(mv.sales)) : ''}</td>
+      <td class="si-num" dir="ltr">${mv.returns ? esc(fmtQty(mv.returns)) : ''}</td>
+      <td class="si-num" dir="ltr">${mv.bonus ? esc(fmtQty(mv.bonus)) : ''}</td>
+      <td class="si-num" dir="ltr">${esc(fmtAmt(mv.amount))}</td>
+    </tr>`;
+        })
+        .join('') || (run && !err ? ui.emptyRow(10, 'لا توجد بيانات') : '');
+
+    const tableHtml =
+      mode === 'detail'
+        ? `
+        <div class="si-table-wrap">
+          <table class="si-table ora-imv-table">
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>النوع</th>
+                <th>الفئة</th>
+                <th>رقم المادة</th>
+                <th>اسم المادة</th>
+                <th>الباركود</th>
+                <th>المبيعات</th>
+                <th>المرتجعات</th>
+                <th>إضافي</th>
+                <th>المبلغ</th>
+              </tr>
+            </thead>
+            <tbody>${detailHtml}</tbody>
+            <tfoot>
+              <tr class="si-total">
+                <th colspan="6">الإجمالي</th>
+                <th class="si-num" dir="ltr">${esc(fmtQty(foot.sales))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtQty(foot.returns))}</th>
+                <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>`
+        : `
+        <div class="si-table-wrap">
+          <table class="si-table ora-imv-table">
+            <thead>
+              <tr>
+                <th>الفئة</th>
+                <th>رقم المادة</th>
+                <th>اسم المادة</th>
+                <th>الباركود</th>
+                <th>المبيعات</th>
+                <th>المرتجعات</th>
+                <th>إضافي</th>
+                <th>المبلغ</th>
+              </tr>
+            </thead>
+            <tbody>${summaryHtml}</tbody>
+            <tfoot>
+              <tr class="si-total">
+                <th colspan="4">الإجمالي</th>
+                <th class="si-num" dir="ltr">${esc(fmtQty(foot.sales))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtQty(foot.returns))}</th>
+                <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>`;
+
+    const errHtml = err
+      ? `<p class="si-alert si-alert--warn no-print" role="alert">${esc(err)}</p>`
+      : '';
+
+    const bodyHtml = `
+    <p class="si-lead" style="margin:.25rem 1rem .5rem;font-size:.88rem">فترة ${esc(
+      range.from
+    )} → ${esc(range.to)} · مستودع ${esc(store)} · Oracle (قراءة فقط)</p>
+    ${errHtml}
+    <div class="si-print-area">${run ? tableHtml : ''}</div>`;
+
+    const filterForm = `
+      <form method="post" action="${BASE}" class="ora-imv-filter" id="ora-imv-filter" autocomplete="off">
+        <label class="ora-imv-f">من
+          <input class="si-field" type="date" name="from" value="${esc(range.from)}">
+        </label>
+        <label class="ora-imv-f">إلى
+          <input class="si-field" type="date" name="to" value="${esc(range.to)}">
+        </label>
+        <label class="ora-imv-f">المستودع
+          <input class="si-field si-field--mono" type="number" name="store" min="1" value="${esc(store)}" dir="ltr">
+        </label>
+        <div class="ora-imv-f">
+          <span class="ora-imv-lab">الفئة</span>
+          <div class="ora-multi" id="ora-imv-cat-multi" data-ora-name="category_id" data-ora-empty="كل الفئات">
+            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الفئات</button>
+            <div class="ora-multi-panel" data-ora-multi-panel hidden>
+              <div class="ora-multi-actions">
+                <button type="button" data-ora-all>تحديد الكل</button>
+                <button type="button" data-ora-none>إلغاء الكل</button>
+              </div>
+              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن فئة…" autocomplete="off">
+              <div class="ora-multi-list" data-ora-multi-list></div>
+            </div>
+          </div>
+        </div>
+        <div class="ora-imv-f">
+          <span class="ora-imv-lab">المادة</span>
+          <div class="ora-multi" id="ora-imv-item-multi" data-ora-name="item_code" data-ora-empty="كل المواد">
+            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل المواد</button>
+            <div class="ora-multi-panel" data-ora-multi-panel hidden>
+              <div class="ora-multi-actions">
+                <button type="button" data-ora-all>تحديد الكل</button>
+                <button type="button" data-ora-none>إلغاء الكل</button>
+              </div>
+              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث بالاسم أو الرمز…" autocomplete="off">
+              <div class="ora-multi-list" data-ora-multi-list></div>
+            </div>
+          </div>
+        </div>
+        <label class="ora-imv-f">العرض
+          <select class="si-field" name="mode">
+            <option value="summary"${mode === 'summary' ? ' selected' : ''}>ملخص</option>
+            <option value="detail"${mode === 'detail' ? ' selected' : ''}>تفصيلي</option>
+          </select>
+        </label>
+        <div class="ora-imv-f ora-imv-f--actions">
+          <button type="submit" class="si-btn si-btn--primary">عرض</button>
+        </div>
+      </form>`;
+
+
+    const pageHtml = `
+    <div class="si-stage si-report-page report-sales-page" data-report-route="${PERM}">
+      <header class="si-hero no-print">
+        <div class="si-brand-lockup">
+          <div class="si-brand-text">
+            <p class="si-kicker">Hypex Sales · Oracle</p>
+            <h1>كشف حركات مادة (Oracle)</h1>
+            <p class="si-sub">مبيعات ومرتجعات مادة من Oracle حسب الفترة والفلاتر</p>
+          </div>
+        </div>
+        <div class="si-hero-actions no-print">
+          ${ui.siPrintBtnHtml('طباعة')}
+          <a class="si-btn" href="/sales">لوحة المبيعات</a>
+        </div>
+      </header>
+      <section class="si-surface no-print ora-imv-chrome">
+        ${filterForm}
+      </section>
+      ${bodyHtml}
+    </div>
+    <style>
+      .ora-imv-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem 0.75rem;
+        align-items: flex-end;
+        padding: 0.85rem 1rem 1rem;
+      }
+      .ora-imv-f {
+        display: grid;
+        gap: 0.28rem;
+        min-width: 8.5rem;
+        flex: 1 1 9rem;
+        max-width: 14rem;
+      }
+      .ora-imv-f--actions { flex: 0 0 auto; max-width: none; align-self: flex-end; }
+      .ora-imv-lab { font-size: 0.78rem; font-weight: 700; color: #5c6578; }
+      .ora-multi { position: relative; min-width: 0; }
+      .ora-multi-btn { width: 100%; text-align: right; cursor: pointer; }
+      .ora-multi-panel {
+        background: #fff;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+        padding: 0.45rem;
+        max-height: 18rem;
+      }
+      .ora-multi-panel[hidden] { display: none !important; }
+      .ora-multi-actions { display: flex; gap: 0.35rem; margin-bottom: 0.35rem; flex-wrap: wrap; }
+      .ora-multi-actions button {
+        font-size: 0.72rem;
+        padding: 0.2rem 0.45rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #f8fafc;
+        cursor: pointer;
+      }
+      .ora-multi-q { width: 100%; margin-bottom: 0.35rem; }
+      .ora-multi-list { overflow: auto; max-height: 14rem; }
+      .ora-multi-item {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.35rem 0.4rem;
+        cursor: pointer;
+        border-radius: 6px;
+      }
+      .ora-multi-item:hover { background: #f1f5f9; }
+      .ora-multi-name { flex: 1; text-align: right; min-width: 0; }
+      .ora-multi-code { font-size: 0.75rem; color: #64748b; direction: ltr; }
+      .ora-imv-table th, .ora-imv-table td { font-size: 0.82rem; }
+    </style>
+    <script type="application/json" id="ora-imv-categories-json">${categoriesJson}</script>
+    <script type="application/json" id="ora-imv-items-json">${itemsJson}</script>
+    <script type="application/json" id="ora-imv-filter-selected">${selectedJson}</script>
+    <script>
+    function initOraMulti(root, items, selected) {
+      if (!root) return null;
+      var btn = root.querySelector('[data-ora-multi-btn]');
+      var panel = root.querySelector('[data-ora-multi-panel]');
+      var q = root.querySelector('[data-ora-multi-q]');
+      var list = root.querySelector('[data-ora-multi-list]');
+      var name = root.getAttribute('data-ora-name');
+      var emptyLabel = root.getAttribute('data-ora-empty') || 'الكل';
+      var allItems = Array.isArray(items) ? items.slice() : [];
+      var visible = allItems.slice();
+      var sel = {};
+      (selected || []).forEach(function (id) { sel[String(id)] = true; });
+      function selectedIds() { return Object.keys(sel).filter(function (k) { return sel[k]; }); }
+      function labelOf() {
+        var ids = selectedIds();
+        if (!ids.length) return emptyLabel;
+        if (ids.length === 1) {
+          var one = allItems.find(function (it) { return String(it.id) === ids[0]; });
+          return one ? one.label : ids[0];
+        }
+        return ids.length + ' محدد';
+      }
+      function syncHidden() {
+        root.querySelectorAll('input[data-ora-hidden]').forEach(function (n) { n.remove(); });
+        selectedIds().forEach(function (id) {
+          var input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = name;
+          input.value = id;
+          input.setAttribute('data-ora-hidden', '1');
+          root.appendChild(input);
+        });
+        btn.textContent = labelOf();
+        try {
+          root.dispatchEvent(new CustomEvent('ora-multi-change', { bubbles: true }));
+        } catch (eS) {}
+      }
+      function render() {
+        var needle = String(q.value || '').trim().toLowerCase();
+        list.innerHTML = '';
+        visible.forEach(function (it) {
+          var hay = (String(it.label || '') + ' ' + String(it.code || '')).toLowerCase();
+          if (needle && hay.indexOf(needle) < 0) return;
+          var row = document.createElement('div');
+          row.className = 'ora-multi-item';
+          var cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = !!sel[String(it.id)];
+          cb.addEventListener('change', function () {
+            if (cb.checked) sel[String(it.id)] = true;
+            else delete sel[String(it.id)];
+            syncHidden();
+          });
+          var span = document.createElement('span');
+          span.className = 'ora-multi-name';
+          span.textContent = it.label || it.id;
+          row.appendChild(cb);
+          row.appendChild(span);
+          if (it.code) {
+            var codeEl = document.createElement('span');
+            codeEl.className = 'ora-multi-code';
+            codeEl.textContent = it.code;
+            row.appendChild(codeEl);
+          }
+          row.addEventListener('click', function (ev) {
+            if (ev.target === cb) return;
+            cb.checked = !cb.checked;
+            cb.dispatchEvent(new Event('change'));
+          });
+          list.appendChild(row);
+        });
+      }
+      function place() {
+        var rect = btn.getBoundingClientRect();
+        if (panel.parentElement !== document.body) document.body.appendChild(panel);
+        var width = Math.max(rect.width, 280);
+        panel.style.position = 'fixed';
+        panel.style.top = Math.round(rect.bottom + 4) + 'px';
+        panel.style.left = Math.round(Math.max(8, rect.left)) + 'px';
+        panel.style.width = Math.round(width) + 'px';
+        panel.style.zIndex = '100600';
+      }
+      function setVisible(next) {
+        visible = Array.isArray(next) ? next.slice() : [];
+        var allowed = {};
+        visible.forEach(function (it) { allowed[String(it.id)] = true; });
+        Object.keys(sel).forEach(function (id) {
+          if (!allowed[id]) delete sel[id];
+        });
+        syncHidden();
+        if (!panel.hidden) render();
+      }
+      root.querySelectorAll('[data-ora-all]').forEach(function (b) {
+        b.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          sel = {};
+          visible.forEach(function (it) { sel[String(it.id)] = true; });
+          syncHidden();
+          render();
+        });
+      });
+      root.querySelectorAll('[data-ora-none]').forEach(function (b) {
+        b.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          sel = {};
+          syncHidden();
+          render();
+        });
+      });
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var open = panel.hidden;
+        document.querySelectorAll('[data-ora-multi-panel]').forEach(function (p) { p.hidden = true; });
+        panel.hidden = !open;
+        if (!panel.hidden) { place(); render(); q.focus(); }
+      });
+      q.addEventListener('input', render);
+      document.addEventListener('click', function (ev) {
+        if (!root.contains(ev.target) && !panel.contains(ev.target)) panel.hidden = true;
+      });
+      syncHidden();
+      return { setVisible: setVisible, selectedIds: function () { return selectedIds(); } };
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      var selected = { categories: [], items: [] };
+      try {
+        selected = JSON.parse(document.getElementById('ora-imv-filter-selected').textContent || '{}');
+      } catch (e0) {}
+      var catItems = [];
+      var itemItems = [];
+      try { catItems = JSON.parse(document.getElementById('ora-imv-categories-json').textContent || '[]'); } catch (e1) {}
+      try { itemItems = JSON.parse(document.getElementById('ora-imv-items-json').textContent || '[]'); } catch (e2) {}
+      var itemMulti = initOraMulti(
+        document.getElementById('ora-imv-item-multi'),
+        itemItems,
+        selected.items || []
+      );
+      initOraMulti(document.getElementById('ora-imv-cat-multi'), catItems, selected.categories || []);
+      function applyCatFilter() {
+        if (!itemMulti) return;
+        var root = document.getElementById('ora-imv-cat-multi');
+        var ids = [];
+        if (root) {
+          root.querySelectorAll('input[data-ora-hidden][name="category_id"]').forEach(function (inp) {
+            var v = String(inp.value || '').trim();
+            if (v) ids.push(v);
+          });
+        }
+        if (!ids.length) {
+          itemMulti.setVisible(itemItems);
+          return;
+        }
+        var allow = {};
+        ids.forEach(function (id) { allow[String(id)] = true; });
+        itemMulti.setVisible(itemItems.filter(function (it) {
+          return allow[String(it.category_id)] || allow[String(Number(it.category_id))];
+        }));
+      }
+      var catRoot = document.getElementById('ora-imv-cat-multi');
+      if (catRoot) catRoot.addEventListener('ora-multi-change', applyCatFilter);
+      applyCatFilter();
+    });
+    </script>`;
+
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.send(
+      ui.salesPage({
+        user: req.session.user,
+        title: 'كشف حركات مادة (Oracle)',
+        activePath: BASE,
+        css: ['/assets/css/report-sales.css'],
+        js: ['/assets/js/sales-print.js'],
+        bodyHtml: pageHtml,
+      })
+    );
+  } catch (e) {
+    console.error('oracle-item-moves', e);
+    res.status(500).send(
+      ui.salesPage({
+        user: req.session.user,
+        title: 'خطأ',
+        bodyHtml: `<div class="si-stage"><p class="si-alert si-alert--warn">${esc(
+          e.message || 'تعذر عرض التقرير'
+        )}</p></div>`,
+      })
+    );
+  }
+};
+
+router.get(BASE, guard(PERM), handler);
+router.post(BASE, guard(PERM), handler);
+
+module.exports = router;
