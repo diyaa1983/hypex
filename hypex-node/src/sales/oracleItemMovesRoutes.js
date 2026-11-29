@@ -516,9 +516,11 @@ const handler = async (req, res) => {
           const mv = splitMovement(r);
           const typeLabel = mv.isRet ? 'مرتجع' : 'مبيعات';
           const dateLabel = String(r.sale_date || r.doc_date || '').slice(0, 10);
+          const custName = String(r.customer_name || '').trim() || String(r.customer_acc || '').trim() || '—';
           return `<tr>
       <td class="si-num" dir="ltr">${esc(dateLabel)}</td>
       <td>${esc(typeLabel)}</td>
+      <td>${esc(custName)}</td>
       <td class="si-num" dir="ltr">${esc(String(r.item_code || '').trim())}</td>
       <td class="si-num" dir="ltr">${esc(barcodeOf(r))}</td>
       <td>${esc(r.item_name || '')}</td>
@@ -528,20 +530,21 @@ const handler = async (req, res) => {
       <td class="si-num" dir="ltr">${esc(fmtAmt(mv.amount))}</td>
     </tr>`;
         })
-        .join('') || (run && !err ? ui.emptyRow(9, 'لا توجد بيانات') : '');
+        .join('') || (run && !err ? ui.emptyRow(10, 'لا توجد بيانات') : '');
 
     const tableHtml =
       mode === 'detail'
         ? `
         <div class="si-table-wrap">
-          <table class="si-table ora-imv-table">
+          <table class="si-table ora-imv-table" id="ora-imv-result-table">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="9">${esc(catHeadLabel)}</th>
+                <th colspan="10">${esc(catHeadLabel)}</th>
               </tr>
               <tr>
                 <th>التاريخ</th>
                 <th>النوع</th>
+                <th>العميل</th>
                 <th>رقم المادة</th>
                 <th>الباركود</th>
                 <th>اسم المادة</th>
@@ -554,7 +557,7 @@ const handler = async (req, res) => {
             <tbody>${detailHtml}</tbody>
             <tfoot>
               <tr class="si-total">
-                <th colspan="5">الإجمالي</th>
+                <th colspan="6">الإجمالي</th>
                 <th class="si-num" dir="ltr">${esc(fmtQty(foot.sales))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtQty(foot.returns))}</th>
                 <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
@@ -565,7 +568,7 @@ const handler = async (req, res) => {
         </div>`
         : `
         <div class="si-table-wrap">
-          <table class="si-table ora-imv-table">
+          <table class="si-table ora-imv-table" id="ora-imv-result-table">
             <thead>
               <tr class="ora-imv-cat-banner">
                 <th colspan="7">${esc(catHeadLabel)}</th>
@@ -666,6 +669,7 @@ const handler = async (req, res) => {
           </div>
         </div>
         <div class="si-hero-actions no-print">
+          <button type="button" class="si-btn" id="ora-imv-excel-btn"${run ? '' : ' disabled'}>Excel</button>
           ${ui.siPrintBtnHtml('طباعة')}
           <a class="si-btn" href="/sales">لوحة المبيعات</a>
         </div>
@@ -924,6 +928,23 @@ const handler = async (req, res) => {
       // إن كانت لوحة المادة مفتوحة بعد تغيير الفئة أعد الرسم فوراً
       if (catMulti && itemMulti) {
         /* catMulti kept for future hooks */
+      }
+      var excelBtn = document.getElementById('ora-imv-excel-btn');
+      if (excelBtn) {
+        excelBtn.addEventListener('click', function () {
+          var table = document.getElementById('ora-imv-result-table');
+          if (!table) return;
+          var clone = table.cloneNode(true);
+          var html = '<html><head><meta charset="UTF-8"></head><body dir="rtl">' + clone.outerHTML + '</body></html>';
+          var blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'كشف-حركات-مادة.xls';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 200);
+        });
       }
     });
     </script>`;
