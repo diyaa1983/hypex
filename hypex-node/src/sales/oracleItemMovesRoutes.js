@@ -729,7 +729,49 @@ const handler = async (req, res) => {
       .ora-multi-item:hover { background: #f1f5f9; }
       .ora-multi-name { flex: 1; text-align: right; min-width: 0; }
       .ora-multi-code { font-size: 0.75rem; color: #64748b; direction: ltr; }
-      .ora-imv-table th, .ora-imv-table td { font-size: 0.82rem; }
+      .si-print-area .si-table-wrap {
+        overflow: auto;
+        border: 1px solid #94a3b8;
+        background: #fff;
+      }
+      .ora-imv-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: auto;
+        background: #fff;
+      }
+      .ora-imv-table th,
+      .ora-imv-table td {
+        font-size: 0.82rem;
+        border: 1px solid #94a3b8;
+        padding: 0.38rem 0.5rem;
+        vertical-align: middle;
+        background: #fff;
+      }
+      .ora-imv-table thead tr:not(.ora-imv-cat-banner) th {
+        background: #e8eef5;
+        color: #0f172a;
+        font-weight: 800;
+        text-align: center;
+        white-space: nowrap;
+      }
+      .ora-imv-table tbody td {
+        text-align: right;
+      }
+      .ora-imv-table tbody td.si-num,
+      .ora-imv-table tfoot th.si-num {
+        text-align: left;
+        font-variant-numeric: tabular-nums;
+        direction: ltr;
+      }
+      .ora-imv-table tbody tr:nth-child(even) td {
+        background: #f8fafc;
+      }
+      .ora-imv-table tfoot tr.si-total th {
+        background: #eef2f7;
+        font-weight: 800;
+        border: 1px solid #64748b;
+      }
       .ora-imv-table thead tr.ora-imv-cat-banner th {
         background: #1e3a5f;
         color: #fff;
@@ -738,6 +780,25 @@ const handler = async (req, res) => {
         font-weight: 800;
         letter-spacing: 0.02em;
         padding: 0.55rem 0.75rem;
+        border: 1px solid #1e3a5f;
+      }
+      @media print {
+        .si-print-area .si-table-wrap { border-color: #000; overflow: visible; }
+        .ora-imv-table th,
+        .ora-imv-table td {
+          border: 1px solid #000 !important;
+          background: #fff !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .ora-imv-table thead tr:not(.ora-imv-cat-banner) th,
+        .ora-imv-table tfoot tr.si-total th {
+          background: #e8eef5 !important;
+        }
+        .ora-imv-table thead tr.ora-imv-cat-banner th {
+          background: #1e3a5f !important;
+          color: #fff !important;
+        }
       }
     </style>
     <script type="application/json" id="ora-imv-categories-json">${categoriesJson}</script>
