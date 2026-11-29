@@ -645,9 +645,6 @@ async function renderForm(req, res, orderId) {
       </section>
 
       <section class="si-surface oracle-rec-block">
-        <div class="si-surface-head oracle-rec-block-caption">
-          <h2>بنود الطلب</h2>
-        </div>
         <div class="si-lines-wrap oracle-rec-grid-wrap">
           <table class="si-lines si-lines--co oracle-rec-grid" id="co-lines">
             ${coLinesColgroup()}
