@@ -16,8 +16,8 @@ const NODE_PUBLIC = path.join(__dirname, '..', '..', 'public');
 const DEFAULT_BINS = [
   process.env.WKHTMLTOPDF_PATH,
   config.wkhtmltopdfPath,
-  'C:\\\\Program Files\\\\wkhtmltopdf\\\\bin\\\\wkhtmltopdf.exe',
-  'C:\\\\Program Files (x86)\\\\wkhtmltopdf\\\\bin\\\\wkhtmltopdf.exe',
+  'C:\\Program Files\\wkhtmltopdf\\bin\\wkhtmltopdf.exe',
+  'C:\\Program Files (x86)\\wkhtmltopdf\\bin\\wkhtmltopdf.exe',
   '/usr/local/bin/wkhtmltopdf',
   '/usr/bin/wkhtmltopdf',
   'wkhtmltopdf',
@@ -127,13 +127,14 @@ function prepareHtmlForPdf(html) {
   return out;
 }
 
-function runWk(bin, args, timeoutMs = 60000) {
+function runWk(bin, args, timeoutMs = 120000) {
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, {
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stderr = '';
+    let stdout = '';
     const timer = setTimeout(() => {
       try {
         child.kill();
@@ -145,14 +146,18 @@ function runWk(bin, args, timeoutMs = 60000) {
     child.stderr.on('data', (d) => {
       stderr += String(d || '');
     });
+    child.stdout.on('data', (d) => {
+      stdout += String(d || '');
+    });
     child.on('error', (err) => {
       clearTimeout(timer);
       reject(err);
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      if (code === 0) resolve();
-      else reject(new Error((stderr || 'wkhtmltopdf failed').trim().slice(0, 500)));
+      // wkhtmltopdf غالبا يرجع 1 عند تحذير تحميل صورة/مورد مع نجاح الملف
+      if (code === 0 || code === 1) resolve({ code, stderr, stdout });
+      else reject(new Error((stderr || stdout || 'wkhtmltopdf failed code ' + code).trim().slice(0, 500)));
     });
   });
 }
@@ -200,10 +205,13 @@ async function htmlToPdf(html, opts = {}) {
     pdfFile,
   ];
 
+  // تجاهل أخطاء تحميل الموارد البعيدة (شعار/QR) حتى لا يفشل التحويل
+  args.splice(1, 0, '--load-error-handling', 'ignore', '--load-media-error-handling', 'ignore');
+
   try {
-    await runWk(bin, args);
-    if (!fileExists(pdfFile)) {
-      throw new Error('لم يُنشأ ملف PDF');
+    await runWk(bin, args, opts.timeoutMs || 120000);
+    if (!fileExists(pdfFile) || fs.statSync(pdfFile).size < 100) {
+      throw new Error('لم يُنشأ ملف PDF بشكل صحيح');
     }
     return fs.readFileSync(pdfFile);
   } finally {

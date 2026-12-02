@@ -531,13 +531,20 @@
         .then(function (r) {
           var ct = String(r.headers.get('content-type') || '');
           if (!r.ok) {
-            return r.json().catch(function () { return { error: 'تعذر إنشاء PDF' }; }).then(function (j) {
-              throw new Error((j && j.error) || 'تعذر إنشاء PDF');
-            });
+            return r
+              .text()
+              .then(function (t) {
+                var j = null;
+                try { j = JSON.parse(t); } catch (e) { /* ignore */ }
+                var msg = (j && (j.error || j.message)) || (t && String(t).trim().slice(0, 200)) || ('تعذر إنشاء PDF (' + r.status + ')');
+                throw new Error(msg);
+              });
           }
           if (ct.indexOf('application/pdf') < 0) {
-            return r.json().then(function (j) {
-              throw new Error((j && j.error) || 'تعذر إنشاء PDF');
+            return r.text().then(function (t) {
+              var j = null;
+              try { j = JSON.parse(t); } catch (e) { /* ignore */ }
+              throw new Error((j && (j.error || j.message)) || 'تعذر إنشاء PDF — استجابة غير متوقعة');
             });
           }
           return r.blob();
