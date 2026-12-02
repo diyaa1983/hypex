@@ -125,6 +125,39 @@ function toolbarCaps(user, order) {
   };
 }
 
+
+function statusBadgeHtml(caps, locked) {
+  const ico = (d) =>
+    `<svg class="co-doc-status__ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="${d}"/></svg>`;
+  let kind = 'draft';
+  let label = 'مسودة';
+  let title = 'حالة الطلب: مسودة';
+  let icon = ico(
+    'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8 13h8v2H8v-2zm0 4h5v2H8v-2z'
+  );
+  if (caps && caps.oracleVnum > 0) {
+    kind = 'oracle';
+    label = 'مرحّل Oracle';
+    title = `مرحّل إلى Oracle #${caps.oracleVnum}` + (caps.oracleVyear ? ` / ${caps.oracleVyear}` : '');
+    icon = ico(
+      'M12 2a10 10 0 1 0 .001 20.001A10 10 0 0 0 12 2zm0 2.2a7.8 7.8 0 0 1 0 15.6V4.2z'
+    );
+  } else if (locked) {
+    kind = 'approved';
+    label = 'معتمد';
+    title = 'حالة الطلب: معتمد — قراءة فقط';
+    icon = ico(
+      'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1.1 14.3-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z'
+    );
+  }
+  return (
+    `<span class="co-doc-status co-doc-status--${kind}" id="co-doc-status" data-status="${kind}" title="${title}" role="status" aria-live="polite">` +
+    icon +
+    `<span class="co-doc-status__txt">${label}</span>` +
+    `</span>`
+  );
+}
+
 function toolbarHtml(caps, order) {
   const id = order && order.id ? Number(order.id) : 0;
   const locked = !!(order && order.is_approved);
@@ -216,6 +249,7 @@ function toolbarHtml(caps, order) {
         ${b('co-delete', 'حذف', 'si-tb--danger', !caps.canDelete, ' data-hx-delete="1" title="حذف الطلب"', icoDelete)}
       </div>
       <div class="si-tb-group si-tb-group--status">
+        ${statusBadgeHtml(caps, locked)}
         <span class="si-msg" id="co-msg"></span>
       </div>
       <div class="si-tb-group si-tb-group--export" role="group" aria-label="طباعة وتصدير">
@@ -619,9 +653,6 @@ async function renderForm(req, res, orderId) {
       .join('');
 
   const docCls = locked ? 'is-approved' : initial.order_no || (order && order.id) ? 'is-saved' : '';
-  const badge = locked
-    ? '<span class="si-pill si-pill--lock">معتمد — قراءة فقط</span>'
-    : '<span class="si-pill si-pill--wait">مسودة</span>';
   const titleKeys =
     '<span class="co-title-keys" role="group" aria-label="اختصارات لوحة المفاتيح">' +
     '<span class="si-key-hint" title="سطر بند جديد"><kbd class="si-field-key">F2</kbd><span class="si-key-desc">سطر</span></span>' +
@@ -630,7 +661,7 @@ async function renderForm(req, res, orderId) {
     '<span class="si-key-hint" title="حفظ"><kbd class="si-field-key">F10</kbd><span class="si-key-desc">حفظ</span></span>' +
     '<span class="si-key-hint" title="بحث عميل"><kbd class="si-field-key">F7</kbd><span class="si-key-desc">عميل</span></span>' +
     '</span>';
-  const titleMetaHtml = '<span class="co-title-status-pill">' + badge + '</span>' + titleKeys;
+  const titleMetaHtml = titleKeys;
 
   const bodyHtml = `
     <div class="si-stage si-stage--toolbar-first co-ora-skin co-inv-layout" id="co-ora-root">

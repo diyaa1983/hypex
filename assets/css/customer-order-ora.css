@@ -2804,6 +2804,88 @@ body.co-ora-body .co-ora-canvas--body {
 }
 
 
+
+
+/* ===== شارة الحالة وسط شريط الأدوات ===== */
+body.co-ora-body #co-doc-bar .si-tb-group--status,
+.co-ora-skin #co-doc-bar .si-tb-group--status {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: relative !important;
+  min-width: 8rem !important;
+  gap: 0.5rem !important;
+  margin: 0 !important;
+  border: 0 !important;
+  padding: 0 0.5rem !important;
+}
+
+body.co-ora-body #co-doc-bar .co-doc-status,
+.co-ora-skin #co-doc-bar .co-doc-status {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.45rem !important;
+  padding: 0.35rem 1rem 0.35rem 0.75rem !important;
+  border-radius: 999px !important;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid transparent !important;
+  user-select: none !important;
+}
+
+body.co-ora-body #co-doc-bar .co-doc-status__ico,
+.co-ora-skin #co-doc-bar .co-doc-status__ico {
+  flex: none !important;
+  width: 16px !important;
+  height: 16px !important;
+  opacity: 0.95 !important;
+}
+
+body.co-ora-body #co-doc-bar .co-doc-status__txt,
+.co-ora-skin #co-doc-bar .co-doc-status__txt {
+  display: inline-block !important;
+}
+
+body.co-ora-body #co-doc-bar .co-doc-status--draft,
+.co-ora-skin #co-doc-bar .co-doc-status--draft {
+  color: #92400e !important;
+  background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%) !important;
+  border-color: #fdba74 !important;
+}
+
+body.co-ora-body #co-doc-bar .co-doc-status--approved,
+.co-ora-skin #co-doc-bar .co-doc-status--approved {
+  color: #14532d !important;
+  background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%) !important;
+  border-color: #6ee7b7 !important;
+}
+
+body.co-ora-body #co-doc-bar .co-doc-status--oracle,
+.co-ora-skin #co-doc-bar .co-doc-status--oracle {
+  color: #1e3a8a !important;
+  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%) !important;
+  border-color: #93c5fd !important;
+}
+
+body.co-ora-body #co-doc-bar .si-tb-group--status .si-msg,
+.co-ora-skin #co-doc-bar .si-tb-group--status .si-msg {
+  position: absolute !important;
+  inset-inline-start: 0.35rem !important;
+  max-width: 28% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 11px !important;
+  color: #64748b !important;
+  pointer-events: none !important;
+}
+
 /* ---- toolbar text + export icons ---- */
 body.co-ora-body #co-doc-bar.si-cmd.co-unified-bar,
 .co-ora-skin #co-doc-bar.si-cmd.co-unified-bar,
