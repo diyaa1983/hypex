@@ -145,17 +145,22 @@ function prepareHtmlForPdf(html) {
   let out = String(html || '');
   out = rewriteOracleQrUrls(out);
   out = out.replace(/<div class="hx-doc-bar[\s\S]*?<\/div>/i, '');
+  // wkhtmltopdf يتجاهل opacity/min() — الشعار المائي يغطي الجداول
+  out = out.replace(/<div class="hx-logo-wm[\s\S]*?<\/div>/gi, '');
   out = out.replace(/<script\b[\s\S]*?<\/script>/gi, '');
   out = out.replace(/\sdata-hx-auto-print="1"/gi, '');
   out = rewriteHtmlAssets(out);
   const pdfGuard =
     '<style>' +
     'html,body{background:#fff!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0;padding:0}' +
-    '.hx-print-doc,.hx-doc-sheet,.si-print-area{height:auto!important;min-height:0!important;page-break-after:avoid!important}' +
-    '.hx-logo-wm{position:absolute!important;inset:auto!important;top:40%;left:0;right:0;height:0;overflow:visible;opacity:.05;z-index:0}' +
+    '.hx-print-doc,.hx-doc-sheet,.si-print-area{height:auto!important;min-height:0!important;page-break-after:avoid!important;position:relative;z-index:1}' +
+    '.hx-logo-wm{display:none!important}' +
     'img{max-width:100%;page-break-inside:avoid}' +
+    'img.hx-print-logo{width:96px!important;max-width:110px!important;max-height:96px!important;height:auto!important}' +
+    '.hx-print-head{position:relative;z-index:2;page-break-after:avoid}' +
     '.ora-doc-qr img{width:112px!important;height:112px!important;object-fit:contain}' +
     '.hx-print-foot{page-break-before:avoid!important;page-break-after:avoid!important;margin:4px 0 0!important}.hx-print-doc>*:last-child{page-break-after:avoid!important}' +
+    'table,th,td{background-color:#fff}' +
     '</style>';
   if (/<\/head>/i.test(out)) {
     out = out.replace(/<\/head>/i, pdfGuard + '</head>');

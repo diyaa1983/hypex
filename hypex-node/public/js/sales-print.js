@@ -368,7 +368,7 @@
       /* absolute وليس fixed — fixed+inset:0 يسبب صفحة فارغة أولى في Chromium */
       '.hx-logo-wm{display:flex!important;position:absolute;top:35%;left:0;right:0;align-items:center;justify-content:center;' +
       'pointer-events:none;z-index:0;opacity:.05;height:0;overflow:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      '.hx-logo-wm img{width:min(58%,380px)!important;max-width:380px!important;max-height:380px!important;height:auto!important;object-fit:contain}' +
+      '.hx-logo-wm img{width:320px!important;max-width:55%!important;max-height:320px!important;height:auto!important}' +
       '.hx-print-doc{padding-bottom:2mm;margin:0;position:relative;z-index:1;page-break-before:auto;break-before:auto}' +
       '.hx-print-head{page-break-after:avoid;break-after:avoid;page-break-inside:avoid;position:relative;z-index:1;margin:0 0 8px}' +
       '.si-hero,.sidebar,.no-print,.si-rail,.ora-filters,.si-btn{display:none!important}' +
@@ -569,7 +569,7 @@
       return;
     }
     fetchBrandThen(function (b) {
-      var html = buildHtml(content, b);
+      var html = buildHtml(content, Object.assign({}, b, { watermarkEnabled: false }));
       var landscape = wantsLandscapePrint(content);
       var title = (b && b.title) || document.title || 'report';
       var safeName = String(title).replace(/[^\w\u0600-\u06FF.-]+/g, '_').slice(0, 80) || 'report';
