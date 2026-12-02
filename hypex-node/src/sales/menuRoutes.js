@@ -4372,8 +4372,9 @@ const oracleRepItemsHandler = async (req, res) => {
     const emptyNet = '<p class="muted">لا توجد حركة في الفترة المحددة.</p>';
     const lazyHint = (label) =>
       `<p class="muted no-print ora-view-lazy">العرض «${label}» يُحمَّل عند الطلب لتسريع التقرير — اضغط الزر مرة أخرى.</p>`;
-    const defaultView =
-      oraMode === 'all_oracle'
+    const defaultView = isCatTotalsStandalone
+      ? 'cat-totals'
+      : oraMode === 'all_oracle'
         ? 'all-reps'
         : ['cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'summary'].includes(oraView)
           ? oraView
@@ -4420,8 +4421,9 @@ const oracleRepItemsHandler = async (req, res) => {
     rowsHtml = '<p class="muted">لا توجد مبيعات في الفترة المحددة.</p>';
   }
 
-  const defaultViewOpen =
-    oraMode === 'all_oracle'
+  const defaultViewOpen = isCatTotalsStandalone
+    ? 'cat-totals'
+    : oraMode === 'all_oracle'
       ? 'all-reps'
       : ['cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'summary'].includes(oraView)
         ? oraView
@@ -4525,7 +4527,7 @@ const oracleRepItemsHandler = async (req, res) => {
     }))
   ).replace(/</g, '\\u003c');
   const body = `
-    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome" data-report-route="${REPORT_ROUTE}" data-hx-print-landscape="1">
+    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome" data-report-route="${REPORT_ROUTE}" data-hx-print-landscape="1"${isCatTotalsStandalone ? ' data-ora-standalone="cat-totals"' : ''}>
       <div class="ora-report-sticky-chrome">
       ${ui.hero({
         mark: isCatTotalsStandalone ? '∑' : '📦',
@@ -6822,7 +6824,11 @@ const oracleRepItemsHandler = async (req, res) => {
         refreshOraCustPick(block);
       });
 
-      var ORA_UI_STATE_KEY = 'hypex:ora-rep-items-ui';
+      var ORA_STANDALONE = !!(document.querySelector('.si-report-page[data-ora-standalone="cat-totals"]'));
+      var ORA_UI_STATE_KEY = ORA_STANDALONE ? 'hypex:ora-cat-totals-ui' : 'hypex:ora-rep-items-ui';
+      function oraDefaultView() {
+        return ORA_STANDALONE ? 'cat-totals' : 'summary';
+      }
       function oraScrollEl() {
         return document.querySelector('.si-print-area.report-sales-result');
       }
@@ -6832,7 +6838,9 @@ const oracleRepItemsHandler = async (req, res) => {
           var qEl = document.getElementById('ora-cust-quick-q');
           var sc = oraScrollEl();
           var payload = {
-            view: btn ? (btn.getAttribute('data-ora-view') || 'summary') : 'summary',
+            view: ORA_STANDALONE
+              ? 'cat-totals'
+              : (btn ? (btn.getAttribute('data-ora-view') || 'summary') : 'summary'),
             q: qEl ? String(qEl.value || '') : '',
             scroll: sc ? sc.scrollTop : 0,
             ts: Date.now()
@@ -6896,9 +6904,16 @@ const oracleRepItemsHandler = async (req, res) => {
         });
       }
       function switchOraView(which) {
-        if (!which) which = 'summary';
+        if (ORA_STANDALONE) which = 'cat-totals';
+        if (!which) which = oraDefaultView();
         if (which === 'detail' || which === 'invoice') which = 'summary';
         if (which === 'invoice-net') which = 'invoice-sum';
+        var target = document.querySelector('.ora-view[data-ora-view-panel="' + which + '"]');
+        if (!target) {
+          var first = document.querySelector('.ora-view[data-ora-view-panel]');
+          if (first) which = first.getAttribute('data-ora-view-panel') || oraDefaultView();
+          else which = oraDefaultView();
+        }
         document.querySelectorAll('[data-ora-view]').forEach(function (btn) {
           if (btn.getAttribute('data-ora-view') === which) btn.classList.add('si-btn--primary');
           else btn.classList.remove('si-btn--primary');
@@ -6913,6 +6928,10 @@ const oracleRepItemsHandler = async (req, res) => {
         saveOraUiState();
       }
       function restoreOraUiState() {
+        if (ORA_STANDALONE) {
+          switchOraView('cat-totals');
+          return;
+        }
         var st = readOraUiState();
         if (!st) {
           applyOraCustQuickFilter();
@@ -6925,6 +6944,9 @@ const oracleRepItemsHandler = async (req, res) => {
           var panel = document.querySelector('.ora-view[data-ora-view-panel="' + wantView + '"]');
           var hasBody = panel && panel.querySelector('.ora-summary-block, .ora-cust-block, table, .ora-cat-qty-box');
           if (!hasBody && wantView !== 'summary') wantView = 'summary';
+          if (!document.querySelector('.ora-view[data-ora-view-panel="' + wantView + '"]')) {
+            wantView = oraDefaultView();
+          }
           switchOraView(wantView);
         } else {
           applyOraCustQuickFilter();
