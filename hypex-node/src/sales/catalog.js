@@ -70,6 +70,7 @@ const salesCatalog = [
       { r: 'report_oracle_rep_net_sales', label: 'صافي مبيعات المندوب Oracle', icon: '📊', path: '/sales/reports/oracle-rep-net-sales', kind: 'report' },
       { r: 'report_oracle_rep_item_sales', label: 'مبيعات المندوب حسب المادة والفئة Oracle', icon: '📦', path: '/sales/reports/oracle-rep-items', kind: 'report' },
       { r: 'report_oracle_rep_cat_totals', label: 'مجاميع الفئات Oracle', icon: '∑', path: '/sales/reports/oracle-cat-totals', kind: 'report' },
+      { r: 'report_oracle_all_reps', label: 'مبيعات جميع المندوبين Oracle', icon: '👥', path: '/sales/reports/oracle-all-reps', kind: 'report' },
       { r: 'report_oracle_item_moves', label: 'كشف حركات مادة Oracle', icon: '📋', path: '/sales/reports/oracle-item-moves', kind: 'report' },
       { r: 'report_sales_detailed', label: 'تقرير المبيعات وطلبات الشراء', icon: '📋', path: '/sales/reports/detailed', kind: 'report' },
       { r: 'report_sales_qty_extra', label: 'تقرير الكميات الإضافية', icon: '➕', path: '/sales/reports/qty-extra', kind: 'report' },

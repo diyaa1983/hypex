@@ -137,6 +137,7 @@ function node_desktop_screen_path_map(): array
         'report_oracle_rep_net_sales' => '/sales/reports/oracle-rep-net-sales',
         'report_oracle_rep_item_sales' => '/sales/reports/oracle-rep-items',
         'report_oracle_rep_cat_totals' => '/sales/reports/oracle-cat-totals',
+        'report_oracle_all_reps' => '/sales/reports/oracle-all-reps',
         'report_oracle_item_moves' => '/sales/reports/oracle-item-moves',
     ];
 }

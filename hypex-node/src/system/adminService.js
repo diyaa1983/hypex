@@ -358,6 +358,39 @@ async function ensureOracleRepCatTotalsScreen() {
   return true;
 }
 
+
+async function ensureOracleAllRepsScreen() {
+  const code = 'report_oracle_all_reps';
+  const nameAr = 'مبيعات جميع المندوبين Oracle';
+  let rows = await q(`SELECT id FROM sys_screen WHERE code = ? LIMIT 1`, [code]);
+  let screenId = Number(rows[0]?.id || 0);
+  if (!screenId) {
+    const maxRows = await q(`SELECT IFNULL(MAX(sort_order), 0) AS m FROM sys_screen`);
+    const nextOrder = Math.max(Number(maxRows[0]?.m || 0) + 10, 256);
+    await q(
+      `INSERT INTO sys_screen (code, name_ar, screen_type, sort_order) VALUES (?, ?, 'report', ?)`,
+      [code, nameAr, nextOrder]
+    );
+    rows = await q(`SELECT id FROM sys_screen WHERE code = ? LIMIT 1`, [code]);
+    screenId = Number(rows[0]?.id || 0);
+  }
+  if (!screenId) return false;
+  await q(
+    `INSERT IGNORE INTO sys_group_permission (group_id, screen_id, allowed)
+     SELECT gp.group_id, ?, 1
+     FROM sys_screen s_old
+     INNER JOIN sys_group_permission gp ON gp.screen_id = s_old.id AND gp.allowed = 1
+     WHERE s_old.code = 'report_oracle_rep_item_sales'`,
+    [screenId]
+  );
+  await q(
+    `INSERT IGNORE INTO sys_group_permission (group_id, screen_id, allowed)
+     SELECT g.id, ?, 1 FROM sys_group g WHERE g.code IN ('ADMINS', 'administrators', 'admin')`,
+    [screenId]
+  );
+  return true;
+}
+
 async function ensureOracleRepCollectionsScreen() {
   const code = 'report_oracle_rep_collections';
   const nameAr = 'كشف تحصيلات المندوب خلال فترة Oracle';
@@ -529,6 +562,11 @@ async function listPermissionsMatrix(groupId = 0, opts = {}) {
     await ensureOracleRepCatTotalsScreen();
   } catch (e) {
     console.error('ensureOracleRepCatTotalsScreen', e.message || e);
+  }
+  try {
+    await ensureOracleAllRepsScreen();
+  } catch (e) {
+    console.error('ensureOracleAllRepsScreen', e.message || e);
   }
   try {
     await ensureReportSalesRepCustomersScreen();

@@ -132,6 +132,7 @@ return [
                         ['r' => 'report_oracle_rep_net_sales', 'label' => 'صافي مبيعات المندوب Oracle', 'icon' => '📊'],
                         ['r' => 'report_oracle_rep_item_sales', 'label' => 'مبيعات المندوب حسب المادة والفئة Oracle', 'icon' => '📦'],
                         ['r' => 'report_oracle_rep_cat_totals', 'label' => 'مجاميع الفئات Oracle', 'icon' => '∑'],
+                        ['r' => 'report_oracle_all_reps', 'label' => 'مبيعات جميع المندوبين Oracle', 'icon' => '👥'],
                         ['r' => 'report_oracle_item_moves', 'label' => 'كشف حركات مادة Oracle', 'icon' => '📋'],
                         ['r' => 'report_sales_detailed', 'label' => 'تقرير المبيعات التفصيلي', 'icon' => '📋'],
                         ['r' => 'report_sales_qty_extra', 'label' => 'تقرير الكميات الإضافية على الفواتير', 'icon' => '➕'],
