@@ -498,8 +498,8 @@
   }
 
   function runPrint() {
-    /* الطباعة = نفس محرك PDF لضمان التطابق */
-    runPdfExport({ autoPrint: true });
+    if (isSheetMode()) printCurrentSheet();
+    else runStandalonePrint();
   }
 
 
