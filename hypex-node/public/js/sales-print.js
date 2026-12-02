@@ -508,6 +508,60 @@
     else runStandalonePrint();
   }
 
+
+  function escapeRegExp(s) {
+    return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  /** تضمين الصور (QR/شعار) كـ data URL قبل إرسال HTML لـ wkhtmltopdf */
+  function inlineImagesForPdf(html) {
+    var srcs = [];
+    String(html || '').replace(/\ssrc=(["'])([^"']+)\1/gi, function (_m, _q, url) {
+      if (!url || /^data:/i.test(url) || /^blob:/i.test(url)) return;
+      if (srcs.indexOf(url) < 0) srcs.push(url);
+    });
+    if (!srcs.length) return Promise.resolve(String(html || ''));
+
+    return Promise.all(
+      srcs.map(function (url) {
+        var abs = url;
+        try {
+          abs = new URL(url, window.location.href).href;
+        } catch (e) {
+          /* keep relative */
+        }
+        return fetch(abs, { credentials: 'same-origin', cache: 'force-cache' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('img ' + r.status);
+            return r.blob();
+          })
+          .then(function (blob) {
+            return new Promise(function (resolve) {
+              var fr = new FileReader();
+              fr.onload = function () {
+                resolve({ url: url, data: fr.result });
+              };
+              fr.onerror = function () {
+                resolve(null);
+              };
+              fr.readAsDataURL(blob);
+            });
+          })
+          .catch(function () {
+            return null;
+          });
+      })
+    ).then(function (items) {
+      var out = String(html || '');
+      items.forEach(function (it) {
+        if (!it || !it.data) return;
+        var re = new RegExp('(\\ssrc=["\'])' + escapeRegExp(it.url) + '(["\'])', 'gi');
+        out = out.replace(re, '$1' + it.data + '$2');
+      });
+      return out;
+    });
+  }
+
   function runPdfExport() {
     var content = getContentHtml();
     if (!content || !String(content).replace(/\s+/g, '')) {
@@ -525,11 +579,16 @@
         btn.setAttribute('aria-busy', '1');
         btn.disabled = true;
       }
+      inlineImagesForPdf(html)
+        .catch(function () {
+          return html;
+        })
+        .then(function (readyHtml) {
       fetch(baseUrl('/api/print/pdf'), {
         method: 'POST',
         credentials: 'same-origin',
         headers: { Accept: 'application/pdf, application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ html: html, landscape: landscape, filename: safeName + '.pdf' }),
+        body: JSON.stringify({ html: readyHtml, landscape: landscape, filename: safeName + '.pdf' }),
       })
         .then(function (r) {
           var ct = String(r.headers.get('content-type') || '');
@@ -568,6 +627,7 @@
             if (prev == null) btn.removeAttribute('aria-busy');
             else btn.setAttribute('aria-busy', prev);
           }
+        });
         });
     });
   }

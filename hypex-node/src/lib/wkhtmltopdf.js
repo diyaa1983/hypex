@@ -112,17 +112,55 @@ function rewriteHtmlAssets(html) {
   return out;
 }
 
+
+function rewriteOracleQrUrls(html) {
+  const dir = String(config.oracleInvoiceQrDir || '').trim();
+  if (!dir) return html;
+  return String(html || '').replace(
+    /((?:src|href)=["'])([^"']*oracle-sales-invoice\/qr\?[^"']*)(["'])/gi,
+    (full, pre, url, post) => {
+      try {
+        const q = url.split('?')[1] || '';
+        const params = new URLSearchParams(q);
+        const year = Number(params.get('year') || 0) || 0;
+        const invoiceNo = Number(params.get('invoice_no') || params.get('v_num') || 0) || 0;
+        if (year < 1900 || invoiceNo < 1) return full;
+        const files = fs.readdirSync(dir, { withFileTypes: true });
+        const rx = new RegExp('^' + year + '_[^_]+_' + invoiceNo + '\\.(?:jpe?g|png)$', 'i');
+        const found = files.find((entry) => entry.isFile() && rx.test(entry.name));
+        if (!found) return full;
+        const abs = path.join(dir, found.name);
+        const buf = fs.readFileSync(abs);
+        const ext = path.extname(found.name).toLowerCase();
+        const mime = ext === '.png' ? 'image/png' : 'image/jpeg';
+        return pre + ('data:' + mime + ';base64,' + buf.toString('base64')) + post;
+      } catch {
+        return full;
+      }
+    }
+  );
+}
+
 function prepareHtmlForPdf(html) {
   let out = String(html || '');
+  out = rewriteOracleQrUrls(out);
   out = out.replace(/<div class="hx-doc-bar[\s\S]*?<\/div>/i, '');
   out = out.replace(/<script\b[\s\S]*?<\/script>/gi, '');
   out = out.replace(/\sdata-hx-auto-print="1"/gi, '');
   out = rewriteHtmlAssets(out);
-  if (!/media=["']print["']/i.test(out) && /<\/head>/i.test(out)) {
-    out = out.replace(
-      /<\/head>/i,
-      `<style media="print">html,body{background:#fff!important}</style></head>`
-    );
+  const pdfGuard =
+    '<style>' +
+    'html,body{background:#fff!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0;padding:0}' +
+    '.hx-print-doc,.hx-doc-sheet,.si-print-area{height:auto!important;min-height:0!important;page-break-after:avoid!important}' +
+    '.hx-logo-wm{position:absolute!important;inset:auto!important;top:40%;left:0;right:0;height:0;overflow:visible;opacity:.05;z-index:0}' +
+    'img{max-width:100%;page-break-inside:avoid}' +
+    '.ora-doc-qr img{width:112px!important;height:112px!important;object-fit:contain}' +
+    '.hx-print-foot{page-break-before:avoid!important;page-break-after:avoid!important;margin:4px 0 0!important}.hx-print-doc>*:last-child{page-break-after:avoid!important}' +
+    '</style>';
+  if (/<\/head>/i.test(out)) {
+    out = out.replace(/<\/head>/i, pdfGuard + '</head>');
+  } else {
+    out = pdfGuard + out;
   }
   return out;
 }
