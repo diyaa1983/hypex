@@ -505,12 +505,76 @@
     else runStandalonePrint();
   }
 
+  function runPdfExport() {
+    var content = getContentHtml();
+    if (!content || !String(content).replace(/\s+/g, '')) {
+      window.alert('لا يوجد محتوى للطباعة.');
+      return;
+    }
+    fetchBrandThen(function (b) {
+      var html = buildHtml(content, b);
+      var landscape = wantsLandscapePrint(content);
+      var title = (b && b.title) || document.title || 'report';
+      var safeName = String(title).replace(/[^\w\u0600-\u06FF.-]+/g, '_').slice(0, 80) || 'report';
+      var btn = document.querySelector('.si-btn--pdf, [data-pdf]');
+      var prev = btn ? btn.getAttribute('aria-busy') : null;
+      if (btn) {
+        btn.setAttribute('aria-busy', '1');
+        btn.disabled = true;
+      }
+      fetch(baseUrl('/api/print/pdf'), {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/pdf, application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html: html, landscape: landscape, filename: safeName + '.pdf' }),
+      })
+        .then(function (r) {
+          var ct = String(r.headers.get('content-type') || '');
+          if (!r.ok) {
+            return r.json().catch(function () { return { error: 'تعذر إنشاء PDF' }; }).then(function (j) {
+              throw new Error((j && j.error) || 'تعذر إنشاء PDF');
+            });
+          }
+          if (ct.indexOf('application/pdf') < 0) {
+            return r.json().then(function (j) {
+              throw new Error((j && j.error) || 'تعذر إنشاء PDF');
+            });
+          }
+          return r.blob();
+        })
+        .then(function (blob) {
+          var url = URL.createObjectURL(blob);
+          window.open(url, '_blank');
+          setTimeout(function () {
+            try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
+          }, 60000);
+        })
+        .catch(function (err) {
+          window.alert((err && err.message) || 'تعذر إنشاء PDF');
+        })
+        .finally(function () {
+          if (btn) {
+            btn.disabled = false;
+            if (prev == null) btn.removeAttribute('aria-busy');
+            else btn.setAttribute('aria-busy', prev);
+          }
+        });
+    });
+  }
+
   function bind() {
     document.querySelectorAll('.si-btn--print, [data-print]').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
         runPrint();
+      });
+    });
+    document.querySelectorAll('.si-btn--pdf, [data-pdf]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        runPdfExport();
       });
     });
     // علامة مائية عند العرض (إن مفعّلة في الإعدادات)
@@ -532,5 +596,6 @@
     run: runPrint,
     sheet: printCurrentSheet,
     iframe: runStandalonePrint,
+    pdf: runPdfExport,
   };
 })();

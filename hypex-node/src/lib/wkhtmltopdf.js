@@ -1,0 +1,239 @@
+'use strict';
+
+/**
+ * تحويل HTML → PDF عبر wkhtmltopdf (سنابي / Snappy backend)
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+const config = require('../config');
+const basePath = require('./basePath');
+
+const HYPEX_ROOT = path.join(__dirname, '..', '..', '..');
+const NODE_PUBLIC = path.join(__dirname, '..', '..', 'public');
+
+const DEFAULT_BINS = [
+  process.env.WKHTMLTOPDF_PATH,
+  config.wkhtmltopdfPath,
+  'C:\\\\Program Files\\\\wkhtmltopdf\\\\bin\\\\wkhtmltopdf.exe',
+  'C:\\\\Program Files (x86)\\\\wkhtmltopdf\\\\bin\\\\wkhtmltopdf.exe',
+  '/usr/local/bin/wkhtmltopdf',
+  '/usr/bin/wkhtmltopdf',
+  'wkhtmltopdf',
+].filter(Boolean);
+
+let cachedBin = null;
+
+function fileExists(p) {
+  try {
+    return !!(p && fs.existsSync(p));
+  } catch {
+    return false;
+  }
+}
+
+function resolveBinary() {
+  if (cachedBin && (cachedBin === 'wkhtmltopdf' || fileExists(cachedBin))) return cachedBin;
+  for (const cand of DEFAULT_BINS) {
+    if (cand === 'wkhtmltopdf') {
+      cachedBin = cand;
+      return cand;
+    }
+    if (fileExists(cand)) {
+      cachedBin = cand;
+      return cand;
+    }
+  }
+  return null;
+}
+
+function isAvailable() {
+  return !!resolveBinary();
+}
+
+function pathToFileUrl(absPath) {
+  const normalized = path.resolve(absPath).replace(/\\/g, '/');
+  if (/^[A-Za-z]:\//.test(normalized)) {
+    return 'file:///' + normalized;
+  }
+  return 'file://' + normalized;
+}
+
+/** تحويل مسار ويب /hypex/... إلى ملف محلي إن وُجد */
+function webToLocalFile(webPath) {
+  let p = String(webPath || '').trim();
+  if (!p) return '';
+  if (/^https?:\/\//i.test(p) || /^file:/i.test(p) || /^data:/i.test(p)) return '';
+  try {
+    p = decodeURIComponent(p.split('?')[0].split('#')[0]);
+  } catch {
+    p = p.split('?')[0].split('#')[0];
+  }
+  const bp = basePath.basePath || '';
+  if (bp && (p === bp || p.startsWith(bp + '/'))) {
+    p = p.slice(bp.length) || '/';
+  }
+  p = p.replace(/^\/+/, '').replace(/\\/g, '/');
+  if (!p || p.includes('..')) return '';
+
+  const candidates = [];
+  if (p.startsWith('assets/')) {
+    candidates.push(path.join(HYPEX_ROOT, p));
+    candidates.push(path.join(NODE_PUBLIC, p.replace(/^assets\//, '')));
+  } else if (p.startsWith('uploads/')) {
+    candidates.push(path.join(HYPEX_ROOT, p));
+  } else {
+    candidates.push(path.join(HYPEX_ROOT, p));
+    candidates.push(path.join(HYPEX_ROOT, 'uploads', p));
+    candidates.push(path.join(NODE_PUBLIC, p));
+    candidates.push(path.join(HYPEX_ROOT, 'assets', p));
+  }
+  for (const c of candidates) {
+    if (fileExists(c)) return c;
+  }
+  return '';
+}
+
+function rewriteHtmlAssets(html) {
+  let out = String(html || '');
+  out = out.replace(/\s(?:src|href)=(["'])([^"']+)\1/gi, (full, quote, url) => {
+    const local = webToLocalFile(url);
+    if (!local) return full;
+    const attr = /\shref=/i.test(full) ? 'href' : 'src';
+    return ` ${attr}=${quote}${pathToFileUrl(local)}${quote}`;
+  });
+  out = out.replace(/url\((['"]?)([^)'"]+)\1\)/gi, (full, quote, url) => {
+    const local = webToLocalFile(url);
+    if (!local) return full;
+    const q = quote || '"';
+    return `url(${q}${pathToFileUrl(local)}${q})`;
+  });
+  return out;
+}
+
+function prepareHtmlForPdf(html) {
+  let out = String(html || '');
+  out = out.replace(/<div class="hx-doc-bar[\s\S]*?<\/div>/i, '');
+  out = out.replace(/<script\b[\s\S]*?<\/script>/gi, '');
+  out = out.replace(/\sdata-hx-auto-print="1"/gi, '');
+  out = rewriteHtmlAssets(out);
+  if (!/media=["']print["']/i.test(out) && /<\/head>/i.test(out)) {
+    out = out.replace(
+      /<\/head>/i,
+      `<style media="print">html,body{background:#fff!important}</style></head>`
+    );
+  }
+  return out;
+}
+
+function runWk(bin, args, timeoutMs = 60000) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, args, {
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stderr = '';
+    const timer = setTimeout(() => {
+      try {
+        child.kill();
+      } catch {
+        /* ignore */
+      }
+      reject(new Error('انتهت مهلة تحويل PDF'));
+    }, timeoutMs);
+    child.stderr.on('data', (d) => {
+      stderr += String(d || '');
+    });
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new Error((stderr || 'wkhtmltopdf failed').trim().slice(0, 500)));
+    });
+  });
+}
+
+/**
+ * @param {string} html
+ * @param {{ landscape?: boolean, title?: string, margins?: string }} [opts]
+ * @returns {Promise<Buffer>}
+ */
+async function htmlToPdf(html, opts = {}) {
+  const bin = resolveBinary();
+  if (!bin) {
+    const err = new Error('wkhtmltopdf غير مثبت أو المسار غير مضبوط (WKHTMLTOPDF_PATH)');
+    err.code = 'WKHTML_MISSING';
+    throw err;
+  }
+
+  const id = `hx-pdf-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const htmlFile = path.join(os.tmpdir(), `${id}.html`);
+  const pdfFile = path.join(os.tmpdir(), `${id}.pdf`);
+  const prepared = prepareHtmlForPdf(html);
+  fs.writeFileSync(htmlFile, prepared, 'utf8');
+
+  const margin = opts.margins || '8mm';
+  const args = [
+    '--quiet',
+    '--enable-local-file-access',
+    '--print-media-type',
+    '--encoding',
+    'utf-8',
+    '--page-size',
+    'A4',
+    '--orientation',
+    opts.landscape ? 'Landscape' : 'Portrait',
+    '--margin-top',
+    margin,
+    '--margin-right',
+    margin,
+    '--margin-bottom',
+    margin,
+    '--margin-left',
+    margin,
+    '--disable-smart-shrinking',
+    htmlFile,
+    pdfFile,
+  ];
+
+  try {
+    await runWk(bin, args);
+    if (!fileExists(pdfFile)) {
+      throw new Error('لم يُنشأ ملف PDF');
+    }
+    return fs.readFileSync(pdfFile);
+  } finally {
+    try {
+      fs.unlinkSync(htmlFile);
+    } catch {
+      /* ignore */
+    }
+    try {
+      fs.unlinkSync(pdfFile);
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+function sendPdf(res, buffer, filename) {
+  const safe = String(filename || 'document.pdf').replace(/[^\w.\-]+/g, '_');
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${safe}"`);
+  res.setHeader('Content-Length', Buffer.byteLength(buffer));
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.send(buffer);
+}
+
+module.exports = {
+  resolveBinary,
+  isAvailable,
+  htmlToPdf,
+  sendPdf,
+  prepareHtmlForPdf,
+  HYPEX_ROOT,
+};

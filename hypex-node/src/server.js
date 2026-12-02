@@ -80,7 +80,7 @@ app.use((req, res, next) => {
 
 app.use(cookieParser());
 app.use(express.urlencoded({ extended: false, limit: '4mb' }));
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '12mb' }));
 // جلسة في MySQL — لا تُفقد عند إيقاف/تشغيل Node
 app.use(createSessionMiddleware());
 app.use((req, res, next) => {
@@ -392,6 +392,32 @@ app.get('/app', auth.requireAuth, async (req, res) => {
   } catch (e) {
     console.error('app error', e);
     res.status(500).send(renderError(e.message));
+  }
+});
+
+
+/** HTML → PDF عبر wkhtmltopdf (تقارير الطباعة) */
+app.post('/api/print/pdf', auth.requireAuth, async (req, res) => {
+  try {
+    const wkhtml = require('./lib/wkhtmltopdf');
+    const html = String((req.body && req.body.html) || '');
+    if (!html.trim()) {
+      return res.status(400).json({ ok: false, error: 'لا يوجد محتوى للطباعة' });
+    }
+    if (html.length > 12 * 1024 * 1024) {
+      return res.status(413).json({ ok: false, error: 'محتوى التقرير كبير جداً' });
+    }
+    const landscape = !!(req.body && (req.body.landscape === true || req.body.landscape === 1 || req.body.landscape === '1'));
+    const filename = String((req.body && req.body.filename) || 'report.pdf');
+    const buf = await wkhtml.htmlToPdf(html, { landscape });
+    wkhtml.sendPdf(res, buf, filename);
+  } catch (e) {
+    console.error('api/print/pdf', e);
+    const msg =
+      e && e.code === 'WKHTML_MISSING'
+        ? 'wkhtmltopdf غير مثبت على السيرفر'
+        : e.message || 'تعذر إنشاء PDF';
+    res.status(500).json({ ok: false, error: msg });
   }
 });
 

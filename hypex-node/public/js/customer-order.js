@@ -3165,6 +3165,15 @@
     openPrintNav('/sales/orders/' + state.id + '/print');
   }
 
+  function openPdf() {
+    if (!state.id) {
+      setMsg('احفظ الطلب أولاً.', 'error');
+      return;
+    }
+    var openPrintNav = window.__hypexOpenPrint || function (u) { window.open(u, '_blank'); };
+    openPrintNav('/sales/orders/' + state.id + '/pdf');
+  }
+
   if (tbody && !tbody._hxDelBound) {
     tbody._hxDelBound = true;
     tbody.addEventListener('click', function (e) {
@@ -4301,7 +4310,7 @@
   if (printBtn) printBtn.addEventListener('click', openPrint);
 
   var pdfBtn = document.getElementById('co-pdf');
-  if (pdfBtn) pdfBtn.addEventListener('click', openPrint);
+  if (pdfBtn) pdfBtn.addEventListener('click', openPdf);
 
   var excelBtn = document.getElementById('co-excel');
   if (excelBtn) excelBtn.addEventListener('click', exportExcel);

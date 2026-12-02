@@ -32,6 +32,8 @@ module.exports = {
    * إخفاء مسارات الشاشات في شريط العنوان (/hr/... → /n/رمز).
    * فعّل بـ APP_OBSCURE_ROUTES=1 — لا يغني عن HTTPS.
    */
+  /** مسار wkhtmltopdf.exe — اختياري إن لم يكن في المسار الافتراضي */
+  wkhtmltopdfPath: env('WKHTMLTOPDF_PATH', ''),
   obscureRoutes:
     String(env('APP_OBSCURE_ROUTES', '0')).trim() === '1' ||
     String(env('APP_OBSCURE_ROUTES', '0')).trim().toLowerCase() === 'true',

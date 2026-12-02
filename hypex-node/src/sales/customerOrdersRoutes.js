@@ -7,6 +7,7 @@ const invSvc = require('./invoicesService');
 const { renderApp } = require('../lib/layout');
 const { esc, fmtAmt, isoToDmy, todayIso } = require('../lib/html');
 const { ensurePrintBrand, renderStandalonePrintPage } = require('../lib/printBrand');
+const wkhtml = require('../lib/wkhtmltopdf');
 const { oracleStatementUrl, coLinesColgroup } = require('../lib/salesUi');
 
 const router = express.Router();
@@ -433,11 +434,11 @@ function orderLinesPrintTableHtml(lines) {
   </table>`;
 }
 
-/** طباعة طلب شراء عميل — نفس شكل فاتورة المبيعات مع محتوى الطلب */
-async function renderOrderPrint(req, res, orderId) {
+/** بناء HTML طباعة الطلب (للمعاينة أو PDF) */
+async function buildOrderPrintHtml(req, orderId) {
   await ensurePrintBrand();
   const order = await svc.getOrder(orderId);
-  if (!order) return res.status(404).send('الطلب غير موجود');
+  if (!order) return null;
 
   const custLabel = String(order.customer_name || '').trim() || '—';
   const lines = Array.isArray(order.lines) ? order.lines : [];
@@ -525,18 +526,41 @@ async function renderOrderPrint(req, res, orderId) {
         </div>
       </div>`;
 
-  res.send(
-    await renderStandalonePrintPage({
-      user: req.session.user,
-      documentTitle: 'طلب شراء عميل',
-      backHref: `/sales/orders/${order.id}`,
-      contentHtml,
-      autoPrint: false,
-      printMode: 'sheet',
-      theme: 'invoice-v1',
-      pageSize: 'landscape',
-    })
-  );
+  const html = await renderStandalonePrintPage({
+    user: req.session.user,
+    documentTitle: 'طلب شراء عميل',
+    backHref: `/sales/orders/${order.id}`,
+    contentHtml,
+    autoPrint: false,
+    printMode: 'sheet',
+    theme: 'invoice-v1',
+    pageSize: 'landscape',
+  });
+  return { order, html, landscape: true };
+}
+
+/** طباعة طلب شراء عميل — نفس شكل فاتورة المبيعات مع محتوى الطلب */
+async function renderOrderPrint(req, res, orderId) {
+  const built = await buildOrderPrintHtml(req, orderId);
+  if (!built) return res.status(404).send('الطلب غير موجود');
+  res.send(built.html);
+}
+
+/** PDF عبر wkhtmltopdf */
+async function renderOrderPdf(req, res, orderId) {
+  const built = await buildOrderPrintHtml(req, orderId);
+  if (!built) return res.status(404).send('الطلب غير موجود');
+  try {
+    const buf = await wkhtml.htmlToPdf(built.html, { landscape: !!built.landscape });
+    const no = String((built.order && built.order.order_no) || orderId).replace(/[^\w.-]+/g, '_');
+    wkhtml.sendPdf(res, buf, `order-${no}.pdf`);
+  } catch (e) {
+    console.error('order pdf', e);
+    const msg = e && e.code === 'WKHTML_MISSING'
+      ? 'wkhtmltopdf غير مثبت على السيرفر'
+      : (e.message || 'تعذر إنشاء PDF');
+    res.status(500).send(msg);
+  }
 }
 
 async function renderForm(req, res, orderId) {
@@ -864,6 +888,17 @@ router.get('/sales/orders/:id/print', async (req, res) => {
     const id = Number(req.params.id);
     if (!id) return res.status(404).send('الطلب غير موجود');
     await renderOrderPrint(req, res, id);
+  } catch (e) {
+    console.error(e);
+    res.status(500).send(e.message || 'خطأ');
+  }
+});
+
+router.get('/sales/orders/:id/pdf', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!id) return res.status(404).send('الطلب غير موجود');
+    await renderOrderPdf(req, res, id);
   } catch (e) {
     console.error(e);
     res.status(500).send(e.message || 'خطأ');

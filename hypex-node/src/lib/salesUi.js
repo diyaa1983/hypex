@@ -15,6 +15,7 @@ const {
   PRINT_ICON_SVG,
   backAction,
   printAction,
+  pdfAction,
   backLinkHtml,
   printBtnHtml,
   siPrintBtnHtml,
@@ -94,13 +95,16 @@ function hero(opts) {
   const cleanSubtitle = stripNodeMarketing(subtitle);
   const acts = actions
     .map((a) => {
-      if (a.icon === 'back' || a.icon === 'print') {
+      if (a.icon === 'back' || a.icon === 'print' || a.icon === 'pdf') {
         const cls = a.primary ? 'si-btn si-btn--primary' : a.ghost ? 'si-btn si-btn--ghost' : 'si-btn';
         const iconHtml = heroActionHtml(a, cls);
         if (iconHtml) return iconHtml;
       }
       const cls = a.primary ? 'si-btn si-btn--primary' : a.ghost ? 'si-btn si-btn--ghost' : 'si-btn';
-      if (a.onclick || a.print) {
+      if (a.onclick || a.print || a.pdf) {
+        if (a.pdf) {
+          return `<button type="button" class="${cls} si-btn--pdf no-print" data-pdf="1">${esc(a.label)}</button>`;
+        }
         return `<button type="button" class="${cls} ${a.print ? 'si-btn--print no-print' : 'no-print'}" data-print="1">${esc(a.label)}</button>`;
       }
       // زر إرسال لنموذج في الصفحة (form="…") — يسمح بوضع أزرار الحفظ في الترويسة
@@ -340,6 +344,7 @@ module.exports = {
   PRINT_ICON_SVG,
   backAction,
   printAction,
+  pdfAction,
   backLinkHtml,
   printBtnHtml,
   siPrintBtnHtml,

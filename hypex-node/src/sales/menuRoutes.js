@@ -4512,6 +4512,7 @@ const oracleRepItemsHandler = async (req, res) => {
         subtitle: 'مبيعات عملاء المندوب المربوطين به — بما فيها المبيعات السابقة تحت مندوب آخر',
         actions: [
           ui.printAction(),
+          ui.pdfAction(),
           { label: 'عرض التقرير', submit: true, form: 'ora-rep-filter', primary: true },
           { label: 'لوحة المبيعات', href: '/sales' },
         ],

@@ -8,12 +8,19 @@ const BACK_ICON_SVG =
 const PRINT_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>';
 
+const PDF_ICON_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M10 13h4"/><path d="M10 17h4"/><path d="M10 9h1"/></svg>';
+
 function backAction(href, label = 'عودة') {
   return { icon: 'back', href, label, ghost: true };
 }
 
 function printAction(label = 'طباعة') {
   return { icon: 'print', label, primary: true, print: true };
+}
+
+function pdfAction(label = 'PDF') {
+  return { icon: 'pdf', label, primary: false, pdf: true };
 }
 
 function backLinkHtml(href, label = 'عودة', className = 'hx-doc-btn hx-doc-btn--icon') {
@@ -33,9 +40,12 @@ function siBackLinkHtml(href, label = 'عودة') {
 }
 
 function heroActionHtml(a, cls) {
-  const aria = esc(a.label || (a.icon === 'back' ? 'عودة' : 'طباعة'));
+  const aria = esc(a.label || (a.icon === 'back' ? 'عودة' : a.icon === 'pdf' ? 'PDF' : 'طباعة'));
   if (a.icon === 'print') {
     return `<button type="button" class="${cls} si-btn--icon si-btn--print no-print" data-print="1" aria-label="${aria}" title="${aria}">${PRINT_ICON_SVG}</button>`;
+  }
+  if (a.icon === 'pdf') {
+    return `<button type="button" class="${cls} si-btn--icon si-btn--pdf no-print" data-pdf="1" aria-label="${aria}" title="${aria}">${PDF_ICON_SVG}</button>`;
   }
   if (a.icon === 'back') {
     const target = a.external ? ' target="_blank" rel="noopener"' : '';
@@ -47,8 +57,10 @@ function heroActionHtml(a, cls) {
 module.exports = {
   BACK_ICON_SVG,
   PRINT_ICON_SVG,
+  PDF_ICON_SVG,
   backAction,
   printAction,
+  pdfAction,
   backLinkHtml,
   printBtnHtml,
   siPrintBtnHtml,
