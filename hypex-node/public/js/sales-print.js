@@ -830,34 +830,100 @@
   }
 
 
+  var HX_ICO_PRINT =
+    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 9V3h12v6h2a2 2 0 0 1 2 2v6h-4v4H6v-4H2v-6a2 2 0 0 1 2-2h2zm2 0h8V5H8v4zm-2 4H4v2h2v-2zm12 0v2h2v-2h-2zM8 15v4h8v-4H8z"/></svg>';
+  var HX_ICO_PDF =
+    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8 12h2.2c1.1 0 1.8.6 1.8 1.5S11.3 15 10.2 15H9.2V17H8v-5zm1.2 1v1.2h.9c.4 0 .7-.2.7-.6s-.3-.6-.7-.6h-.9zm4.1-1H16c1.1 0 1.8.7 1.8 1.7V15c0 1-.7 1.7-1.8 1.7h-1.7V12zm1.2 1v2.4h.5c.45 0 .8-.3.8-1.2v-.1c0-.9-.35-1.1-.8-1.1h-.5z"/></svg>';
+  var HX_ICO_EXCEL =
+    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8.2 18l2.1-3.2L8.3 11.5h1.7l1.2 2.1 1.3-2.1h1.6L12.4 14.8 14.6 18h-1.7l-1.4-2.2L10 18H8.2z"/></svg>';
+  var HX_ICO_LIST =
+    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 6h2v2H4V6zm0 5h2v2H4v-2zm0 5h2v2H4v-2zm4-10h12v2H8V6zm0 5h12v2H8v-2zm0 5h12v2H8v-2z"/></svg>';
+
+  function hxExportClass(kind) {
+    return 'si-btn si-btn--icon si-btn--export si-btn--' + kind + ' no-print';
+  }
+
+  function hxUpgradeToExportIcon(el, kind, svg, label) {
+    if (!el || el.dataset.hxExportIcon === '1') return el;
+    el.dataset.hxExportIcon = '1';
+    el.className = hxExportClass(kind);
+    el.setAttribute('title', label);
+    el.setAttribute('aria-label', label);
+    el.innerHTML = svg;
+    return el;
+  }
+
+  function hxEnsureExportBar(host) {
+    if (!host) return null;
+    if (host.classList && host.classList.contains('si-export-bar')) return host;
+    var bar = host.querySelector && host.querySelector(':scope > .si-export-bar');
+    if (bar) return bar;
+    bar = document.createElement('div');
+    bar.className = 'si-export-bar no-print';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'طباعة وتصدير');
+    host.appendChild(bar);
+    return bar;
+  }
+
   function ensureAutoPdfButtons() {
+    // ترقية أزرار Excel النصية إلى أيقونة
+    document.querySelectorAll('#ora-excel-btn, [data-excel="1"], button.si-btn').forEach(function (btn) {
+      if (!btn || btn.dataset.hxExportIcon === '1') return;
+      var id = String(btn.id || '');
+      var txt = String(btn.textContent || '').replace(/\s+/g, ' ').trim();
+      var isExcel = id === 'ora-excel-btn' || btn.getAttribute('data-excel') === '1' || /^Excel$/i.test(txt) || txt === 'تصدير إلى Excel';
+      if (!isExcel) return;
+      hxUpgradeToExportIcon(btn, 'excel', HX_ICO_EXCEL, btn.getAttribute('title') || 'Excel');
+      btn.setAttribute('data-excel', '1');
+    });
+
     document.querySelectorAll('.si-btn--print, [data-print="1"]').forEach(function (printBtn) {
-      if (!printBtn || printBtn.dataset.hxPdfPaired === '1') return;
+      if (!printBtn) return;
+      hxUpgradeToExportIcon(printBtn, 'print', HX_ICO_PRINT, printBtn.getAttribute('title') || 'طباعة');
+      printBtn.setAttribute('data-print', '1');
+
+      if (printBtn.dataset.hxPdfPaired === '1') return;
       printBtn.dataset.hxPdfPaired = '1';
       var host = printBtn.parentNode;
       if (!host) return;
-      if (host.querySelector('.si-btn--pdf, [data-pdf="1"]')) return;
-      var next = printBtn.nextElementSibling;
-      if (next && (next.matches('.si-btn--pdf, [data-pdf="1"]') || next.getAttribute('data-pdf') === '1')) return;
+      var bar = host.classList && host.classList.contains('si-export-bar')
+        ? host
+        : (host.querySelector && host.querySelector('.si-export-bar')) || hxEnsureExportBar(host);
+      if (printBtn.parentNode !== bar) bar.appendChild(printBtn);
+
+      var existingPdf = bar.querySelector('.si-btn--pdf, [data-pdf="1"]');
+      if (existingPdf) {
+        hxUpgradeToExportIcon(existingPdf, 'pdf', HX_ICO_PDF, existingPdf.getAttribute('title') || 'PDF');
+        existingPdf.setAttribute('data-pdf', '1');
+        return;
+      }
       var pdf = document.createElement('button');
       pdf.type = 'button';
-      pdf.className = String(printBtn.className || 'si-btn')
-        .replace(/si-btn--print/g, 'si-btn--pdf')
-        .replace(/si-btn--primary/g, '')
-        .trim();
-      if (pdf.className.indexOf('si-btn--pdf') < 0) pdf.className += ' si-btn--pdf';
-      if (pdf.className.indexOf('no-print') < 0) pdf.className += ' no-print';
+      pdf.className = hxExportClass('pdf');
       pdf.setAttribute('data-pdf', '1');
       pdf.setAttribute('title', 'PDF');
       pdf.setAttribute('aria-label', 'PDF');
-      if (printBtn.classList.contains('si-btn--icon') || printBtn.getAttribute('aria-label')) {
-        pdf.innerHTML =
-          '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M10 13h4"/><path d="M10 17h4"/><path d="M10 9h1"/></svg>';
-      } else {
-        pdf.textContent = 'PDF';
-      }
-      if (printBtn.nextSibling) host.insertBefore(pdf, printBtn.nextSibling);
-      else host.appendChild(pdf);
+      pdf.dataset.hxExportIcon = '1';
+      pdf.innerHTML = HX_ICO_PDF;
+      // ترتيب RTL المرئي: قائمة · طباعة · Excel · PDF  — نضع PDF بعد Excel إن وُجد
+      var excelBtn = bar.querySelector('#ora-excel-btn, .si-btn--excel, [data-excel="1"]');
+      if (excelBtn && excelBtn.parentNode === bar) {
+        if (excelBtn.nextSibling) bar.insertBefore(pdf, excelBtn.nextSibling);
+        else bar.appendChild(pdf);
+      } else if (printBtn.nextSibling) bar.insertBefore(pdf, printBtn.nextSibling);
+      else bar.appendChild(pdf);
+    });
+
+    // انقل Excel إلى شريط التصدير إن كان منفصلاً بجانب الطباعة
+    document.querySelectorAll('#ora-excel-btn, .si-btn--excel, [data-excel="1"]').forEach(function (ex) {
+      var bar = document.querySelector('.si-hero-actions .si-export-bar, .si-export-bar');
+      if (!bar || !ex || ex.parentNode === bar) return;
+      // فقط إن كان في نفس صفحة التقرير وبجوار أدوات العرض أو الترويسة
+      if (!ex.closest('.si-hero-actions, .ora-tools, .si-rail, .si-stage')) return;
+      var printInBar = bar.querySelector('.si-btn--print, [data-print="1"]');
+      if (printInBar && printInBar.nextSibling) bar.insertBefore(ex, printInBar.nextSibling);
+      else bar.appendChild(ex);
     });
   }
 

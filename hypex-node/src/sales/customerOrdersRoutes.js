@@ -6,6 +6,7 @@ const svc = require('./customerOrdersService');
 const invSvc = require('./invoicesService');
 const { renderApp } = require('../lib/layout');
 const { esc, fmtAmt, isoToDmy, todayIso } = require('../lib/html');
+const { PRINT_ICON_SVG, PDF_ICON_SVG, EXCEL_ICON_SVG, LIST_ICON_SVG } = require('../lib/toolbarIcons');
 const { ensurePrintBrand, renderStandalonePrintPage } = require('../lib/printBrand');
 const wkhtml = require('../lib/wkhtmltopdf');
 const { oracleStatementUrl, coLinesColgroup } = require('../lib/salesUi');
@@ -174,14 +175,10 @@ function toolbarHtml(caps, order) {
       disabled ? 'disabled' : ''
     } title="${esc(title)}" aria-label="${esc(title)}">${svg}</button>`;
   };
-  const icoPrint =
-    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 9V3h12v6h2a2 2 0 0 1 2 2v6h-4v4H6v-4H2v-6a2 2 0 0 1 2-2h2zm2 0h8V5H8v4zm-2 4H4v2h2v-2zm12 0v2h2v-2h-2zM8 15v4h8v-4H8z"/></svg>';
-  const icoExcel =
-    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8.2 18l2.1-3.2L8.3 11.5h1.7l1.2 2.1 1.3-2.1h1.6L12.4 14.8 14.6 18h-1.7l-1.4-2.2L10 18H8.2z"/></svg>';
-  const icoPdf =
-    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8 12h2.2c1.1 0 1.8.6 1.8 1.5S11.3 15 10.2 15H9.2V17H8v-5zm1.2 1v1.2h.9c.4 0 .7-.2.7-.6s-.3-.6-.7-.6h-.9zm4.1-1H16c1.1 0 1.8.7 1.8 1.7V15c0 1-.7 1.7-1.8 1.7h-1.7V12zm1.2 1v2.4h.5c.45 0 .8-.3.8-1.2v-.1c0-.9-.35-1.1-.8-1.1h-.5z"/></svg>';
-  const icoList =
-    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 6h2v2H4V6zm0 5h2v2H4v-2zm0 5h2v2H4v-2zm4-10h12v2H8V6zm0 5h12v2H8v-2zm0 5h12v2H8v-2z"/></svg>';
+  const icoPrint = PRINT_ICON_SVG;
+  const icoExcel = EXCEL_ICON_SVG;
+  const icoPdf = PDF_ICON_SVG;
+  const icoList = LIST_ICON_SVG;
 
   const icoNew = svgIco(
     '<path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>'

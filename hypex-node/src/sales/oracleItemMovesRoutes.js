@@ -874,9 +874,12 @@ const handler = async (req, res) => {
           </div>
         </div>
         <div class="si-hero-actions no-print">
-          <button type="button" class="si-btn" id="ora-imv-excel-btn"${run ? '' : ' disabled'}>Excel</button>
-          ${ui.siPrintBtnHtml('طباعة')}
-          <a class="si-btn" href="/sales">لوحة المبيعات</a>
+          <div class="si-export-bar no-print" role="group" aria-label="طباعة وتصدير">
+            ${ui.siListLinkHtml('/sales', 'لوحة المبيعات')}
+            ${ui.siPrintBtnHtml('طباعة')}
+            <button type="button" class="si-btn si-btn--icon si-btn--export si-btn--excel no-print" id="ora-imv-excel-btn" data-excel="1" aria-label="Excel" title="Excel"${run ? '' : ' disabled'}>${ui.EXCEL_ICON_SVG}</button>
+            ${ui.siPdfBtnHtml('PDF')}
+          </div>
         </div>
       </header>
       <section class="si-surface no-print ora-imv-chrome">

@@ -13,13 +13,22 @@ const SALES_CSS = [
 const {
   BACK_ICON_SVG,
   PRINT_ICON_SVG,
+  PDF_ICON_SVG,
+  EXCEL_ICON_SVG,
+  LIST_ICON_SVG,
   backAction,
   printAction,
   pdfAction,
+  excelAction,
+  listAction,
   backLinkHtml,
   printBtnHtml,
   siPrintBtnHtml,
+  siPdfBtnHtml,
+  siExcelBtnHtml,
+  siListLinkHtml,
   siBackLinkHtml,
+  siExportBarHtml,
   heroActionHtml,
 } = require('./toolbarIcons');
 
@@ -82,18 +91,36 @@ function salesPage({
 }
 
 
-/** اي شاشة فيها طباعة تحصل تلقائيا على زر PDF (تقارير جديدة ايضا) */
+/** اي شاشة فيها طباعة تحصل تلقائيا على زر PDF — ترتيب الشريط: قائمة · طباعة · Excel · PDF */
 function withAutoPdfActions(actions) {
   const list = Array.isArray(actions) ? actions.filter(Boolean) : [];
-  const hasPrint = list.some((a) => a && (a.icon === 'print' || a.print));
-  const hasPdf = list.some((a) => a && (a.icon === 'pdf' || a.pdf));
-  if (!hasPrint || hasPdf) return list;
-  const out = [];
-  list.forEach((a) => {
-    out.push(a);
-    if (a && (a.icon === 'print' || a.print)) out.push(pdfAction());
+  const isExport = (a) =>
+    a &&
+    (a.icon === 'list' ||
+      a.icon === 'print' ||
+      a.icon === 'excel' ||
+      a.icon === 'pdf' ||
+      a.print ||
+      a.pdf ||
+      a.excel);
+  const exports = list.filter(isExport);
+  const others = list.filter((a) => !isExport(a));
+  const pick = (pred) => exports.find(pred);
+  const ordered = [];
+  const listAct = pick((a) => a.icon === 'list');
+  const printAct = pick((a) => a.icon === 'print' || a.print);
+  const excelAct = pick((a) => a.icon === 'excel' || a.excel);
+  let pdfAct = pick((a) => a.icon === 'pdf' || a.pdf);
+  if (printAct && !pdfAct) pdfAct = pdfAction();
+  if (listAct) ordered.push(listAct);
+  if (printAct) ordered.push(printAct);
+  if (excelAct) ordered.push(excelAct);
+  if (pdfAct) ordered.push(pdfAct);
+  // أي أيقونات تصدير أخرى غير المصنّفة
+  exports.forEach((a) => {
+    if (!ordered.includes(a) && a !== pdfAct) ordered.push(a);
   });
-  return out;
+  return [...others, ...ordered];
 }
 
 function hero(opts) {
@@ -110,17 +137,23 @@ function hero(opts) {
   const cleanSubtitle = stripNodeMarketing(subtitle);
   const acts = withAutoPdfActions(actions)
     .map((a) => {
-      if (a.icon === 'back' || a.icon === 'print' || a.icon === 'pdf') {
+      if (a.icon === 'back' || a.icon === 'print' || a.icon === 'pdf' || a.icon === 'excel' || a.icon === 'list') {
         const cls = a.primary ? 'si-btn si-btn--primary' : a.ghost ? 'si-btn si-btn--ghost' : 'si-btn';
         const iconHtml = heroActionHtml(a, cls);
         if (iconHtml) return iconHtml;
       }
       const cls = a.primary ? 'si-btn si-btn--primary' : a.ghost ? 'si-btn si-btn--ghost' : 'si-btn';
-      if (a.onclick || a.print || a.pdf) {
+      if (a.onclick || a.print || a.pdf || a.excel) {
         if (a.pdf) {
-          return `<button type="button" class="${cls} si-btn--pdf no-print" data-pdf="1">${esc(a.label)}</button>`;
+          return heroActionHtml({ icon: 'pdf', label: a.label || 'PDF' }, cls);
         }
-        return `<button type="button" class="${cls} ${a.print ? 'si-btn--print no-print' : 'no-print'}" data-print="1">${esc(a.label)}</button>`;
+        if (a.excel) {
+          return heroActionHtml({ icon: 'excel', label: a.label || 'Excel', id: a.id }, cls);
+        }
+        if (a.print) {
+          return heroActionHtml({ icon: 'print', label: a.label || 'طباعة' }, cls);
+        }
+        return `<button type="button" class="${cls} no-print" data-print="1">${esc(a.label)}</button>`;
       }
       // زر إرسال لنموذج في الصفحة (form="…") — يسمح بوضع أزرار الحفظ في الترويسة
       if (a.submit) {
@@ -145,6 +178,19 @@ function hero(opts) {
     : '';
   const kickerHtml = cleanKicker ? `<p class="si-kicker">${esc(cleanKicker)}</p>` : '';
   // العناوين فقط — بدون نصوص تسويقية/إرشادية افتراضية
+  // اجمع أيقونات التصدير في شريط واحد بنفس شكل شاشات الطباعة
+  const exportRe = /class="[^"]*si-btn--export[^"]*"/;
+  const actParts = acts ? acts.split(/(?=<button|<a )/).filter(Boolean) : [];
+  const exportParts = [];
+  const otherParts = [];
+  actParts.forEach((chunk) => {
+    if (exportRe.test(chunk)) exportParts.push(chunk);
+    else otherParts.push(chunk);
+  });
+  const exportBar = exportParts.length
+    ? `<div class="si-export-bar no-print" role="group" aria-label="طباعة وتصدير">${exportParts.join('')}</div>`
+    : '';
+  const actsHtml = `${otherParts.join('')}${exportBar}`;
   return `
     <header class="si-hero">
       <div class="si-brand-lockup">
@@ -155,7 +201,7 @@ function hero(opts) {
           ${cleanSubtitle ? `<p class="si-hero-sub">${esc(cleanSubtitle)}</p>` : ''}
         </div>
       </div>
-      <div class="si-hero-actions">${acts}</div>
+      <div class="si-hero-actions">${actsHtml}</div>
     </header>`;
 }
 
@@ -187,7 +233,10 @@ function dateFilters(action, from, to, extra = '') {
         </label>
         ${extra}
         <button class="si-btn si-btn--primary" type="submit">عرض</button>
-        ${siPrintBtnHtml('طباعة')}
+        <div class="si-export-bar no-print" role="group" aria-label="طباعة وتصدير">
+          ${siPrintBtnHtml('طباعة')}
+          ${siPdfBtnHtml('PDF')}
+        </div>
       </form>
     </div>
     <div class="si-print-meta print-only">
@@ -357,11 +406,20 @@ module.exports = {
   SALES_CSS,
   BACK_ICON_SVG,
   PRINT_ICON_SVG,
+  PDF_ICON_SVG,
+  EXCEL_ICON_SVG,
+  LIST_ICON_SVG,
   backAction,
   printAction,
   pdfAction,
+  excelAction,
+  listAction,
   backLinkHtml,
   printBtnHtml,
   siPrintBtnHtml,
+  siPdfBtnHtml,
+  siExcelBtnHtml,
+  siListLinkHtml,
   siBackLinkHtml,
+  siExportBarHtml,
 };

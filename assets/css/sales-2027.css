@@ -379,6 +379,54 @@ body.si-2027 .si-main::before {
   justify-content: flex-end;
 }
 
+/* شريط تصدير موحّد: قائمة · طباعة · Excel · PDF */
+.si-export-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-inline-start: 0.15rem;
+}
+.si-btn.si-btn--export,
+.si-btn.si-btn--icon.si-btn--export {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: #1a4480;
+}
+.si-btn.si-btn--export:hover:not(:disabled),
+.si-btn.si-btn--icon.si-btn--export:hover:not(:disabled) {
+  background: rgba(26, 68, 128, 0.08);
+  box-shadow: none;
+  transform: none;
+  color: #0b3d6e;
+}
+.si-btn.si-btn--export.si-btn--excel {
+  color: #1f6b3a;
+}
+.si-btn.si-btn--export.si-btn--excel:hover:not(:disabled) {
+  background: rgba(31, 107, 58, 0.1);
+  color: #145229;
+}
+.si-btn.si-btn--export.si-btn--pdf {
+  color: #1a4480;
+}
+.si-btn.si-btn--export .si-tb-ico,
+.si-btn.si-btn--icon .si-tb-ico {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.si-hero-actions .si-export-bar {
+  order: 99;
+}
+
+
 /* Command buttons */
 .si-btn {
   --_bg: rgba(255, 252, 247, 0.9);

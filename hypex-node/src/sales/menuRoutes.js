@@ -2133,7 +2133,7 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
         kicker: 'تقارير المبيعات',
         title: 'صافي فواتير مبيعات المندوب (Oracle)',
         subtitle: '',
-        actions: [ui.printAction(), { label: 'لوحة المبيعات', href: '/sales' }],
+        actions: [ui.listAction('/sales', 'لوحة المبيعات'), ui.printAction()],
       })}
       ${mapWarn}
       ${mismatchWarn}
@@ -4437,7 +4437,6 @@ const oracleRepItemsHandler = async (req, res) => {
       `<button type="button" class="si-btn${defaultView === id ? ' si-btn--primary' : ''}" data-ora-view="${id}">${label}</button>`;
     const toolsHtml = isInvoicesStandalone
       ? `<div class="ora-tools no-print">
-        <button type="button" class="si-btn" id="ora-excel-btn">Excel</button>
         ${viewBtn('invoice-sum', 'إجمالي')}
         ${viewBtn('invoice', 'تفصيلي')}
         <label class="ora-cust-quick no-print" title="فلتر إضافي على اسم العميل في العرض الحالي">
@@ -4445,11 +4444,8 @@ const oracleRepItemsHandler = async (req, res) => {
         </label>
       </div>`
       : isStandalone
-      ? `<div class="ora-tools no-print">
-        <button type="button" class="si-btn" id="ora-excel-btn">Excel</button>
-      </div>`
+      ? `<div class="ora-tools no-print" hidden></div>`
       : `<div class="ora-tools no-print">
-        <button type="button" class="si-btn" id="ora-excel-btn">Excel</button>
         ${viewBtn('summary', 'ملخص')}
         ${viewBtn('cat-amt-qty', 'تفاصيل المبالغ والكراتين للفئات')}
         ${viewBtn('invoice-sum', 'فواتير إجمالي')}
@@ -4501,7 +4497,6 @@ const oracleRepItemsHandler = async (req, res) => {
   const oraViewBtn = (id, label) =>
     `<button type="button" class="si-btn${defaultViewOpen === id ? ' si-btn--primary' : ''}" data-ora-view="${id}">${label}</button>`;
   const fullOraToolsHtml = `<div class="ora-tools no-print">
-        <button type="button" class="si-btn" id="ora-excel-btn">Excel</button>
         ${oraViewBtn('summary', 'ملخص')}
         ${oraViewBtn('cat-amt-qty', 'تفاصيل المبالغ والكراتين للفئات')}
         ${oraViewBtn('invoice-sum', 'فواتير إجمالي')}
@@ -4531,7 +4526,6 @@ const oracleRepItemsHandler = async (req, res) => {
   // دائماً كبسات العرض ظاهرة عند فتح التقرير (قبل وبعد التشغيل)
   stickyToolsHtml = isInvoicesStandalone
     ? `<div class="ora-tools no-print">
-        <button type="button" class="si-btn" id="ora-excel-btn">Excel</button>
         ${oraViewBtn('invoice-sum', 'إجمالي')}
         ${oraViewBtn('invoice', 'تفصيلي')}
         <label class="ora-cust-quick no-print" title="فلتر إضافي على اسم العميل في العرض الحالي">
@@ -4539,7 +4533,7 @@ const oracleRepItemsHandler = async (req, res) => {
         </label>
       </div>`
     : isStandalone
-    ? `<div class="ora-tools no-print"><button type="button" class="si-btn" id="ora-excel-btn">Excel</button></div>`
+    ? `<div class="ora-tools no-print" hidden></div>`
     : fullOraToolsHtml;
 
   const repsJson = JSON.stringify(reps).replace(/</g, '\\u003c');
@@ -4626,9 +4620,10 @@ const oracleRepItemsHandler = async (req, res) => {
               ? 'عرض إجمالي لكل فاتورة أو تفصيلي ببنود الفاتورة — مع جميع الفلاتر'
               : 'مبيعات عملاء المندوب المربوطين به — بما فيها المبيعات السابقة تحت مندوب آخر',
         actions: [
+          ui.listAction('/sales', 'لوحة المبيعات'),
           ui.printAction(),
+          ui.excelAction(),
           { label: 'عرض التقرير', submit: true, form: 'ora-rep-filter', primary: true },
-          { label: 'لوحة المبيعات', href: '/sales' },
         ],
       })}
       <p class="muted no-print ora-report-sticky-note">${
