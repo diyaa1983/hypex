@@ -22,9 +22,12 @@
       typeof window.__HYPEX_BASE__ === 'string' && window.__HYPEX_BASE__
         ? window.__HYPEX_BASE__
         : '';
+    if (b === '/') b = '';
     if (b && b.charAt(b.length - 1) === '/') b = b.slice(0, -1);
     if (!path || path.charAt(0) !== '/') path = '/' + (path || '');
-    return b + path;
+    // لا تضاعف /hypex إذا كان rewriteJs أو المتصفح سبق وأضافه
+    if (b && (path === b || path.indexOf(b + '/') === 0)) return path;
+    return (b || '') + path;
   }
 
   function brandFromDom() {
