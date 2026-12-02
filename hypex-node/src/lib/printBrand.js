@@ -490,7 +490,7 @@ async function renderStandalonePrintPage({
         page-break-after:avoid!important;break-after:avoid-page!important
       }
       body[data-hx-page="landscape"] .hx-doc-sheet{min-height:0!important}
-      @page{size:A4 ${pageSize === 'landscape' ? 'landscape' : 'portrait'};margin:8mm 7mm 14mm 7mm;@bottom-center{content:counter(page) "/" counter(pages);font:700 8pt Arial,Helvetica,sans-serif;color:#475569}}
+      @page{size:A4 ${pageSize === 'landscape' ? 'landscape' : 'portrait'};margin:8mm 7mm 14mm 7mm;@bottom-center{content:counter(page) "/" counter(pages);font-family:Arial,Helvetica,sans-serif;font-size:9pt;font-weight:700;color:#0f172a}}
     }
   </style>
 </head>

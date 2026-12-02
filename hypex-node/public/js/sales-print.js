@@ -296,9 +296,8 @@
       '@page{size:A4 ' +
       (landscape ? 'landscape' : 'portrait') +
       ';margin:' +
-      (landscape ? '6mm 5mm 12mm 5mm' : '10mm 8mm 14mm 8mm') +
-      ';@bottom-center{content:counter(page) "/" counter(pages);font:700 8pt Arial,Helvetica,sans-serif;color:#475569}}' +
-      '@page{@bottom-left{content:""}@page{@bottom-right{content:""}';
+      (landscape ? '6mm 5mm 10mm 5mm' : '10mm 8mm 12mm 8mm') +
+      ';@bottom-center{content:counter(page) "/" counter(pages);font-family:Arial,Helvetica,sans-serif;font-size:9pt;font-weight:700;color:#0f172a}}';
     var repTable =
       landscape
         ? 'table{width:100%;border-collapse:collapse;font-size:7.5pt;table-layout:auto}' +
