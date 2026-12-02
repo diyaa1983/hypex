@@ -8,6 +8,7 @@ const path = require('path');
 const db = require('../db');
 const basePath = require('./basePath');
 const { backLinkHtml, printBtnHtml } = require('./toolbarIcons');
+const wkhtml = require('./wkhtmltopdf');
 
 const DEFAULT = {
   companyName: 'Hypex',
@@ -604,6 +605,15 @@ function invoiceV1LinesTableHtml(lines, fmtAmtFn, escFn) {
         </table>`;
 }
 
+
+async function sendStandalonePdf(res, opts = {}, filename = 'document.pdf') {
+  const html = await renderStandalonePrintPage(opts);
+  const landscape = String(opts.pageSize || '').toLowerCase() === 'landscape';
+  const buf = await wkhtml.htmlToPdf(html, { landscape });
+  wkhtml.sendPdf(res, buf, filename);
+  return buf;
+}
+
 module.exports = {
   getPrintBrand,
   warmPrintBrand,
@@ -614,6 +624,7 @@ module.exports = {
   printDataAttrs,
   bodyPrintDataHtml,
   renderStandalonePrintPage,
+  sendStandalonePdf,
   invoiceV1LinesTableHtml,
   watermarkCss,
   watermarkMarkup,

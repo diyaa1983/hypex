@@ -7,7 +7,7 @@ const { renderApp, phpUrl, embedUrl } = require('../lib/layout');
 const { esc, fmtAmt, isoToDmy, todayIso } = require('../lib/html');
 const ui = require('../lib/salesUi');
 const config = require('../config');
-const { ensurePrintBrand, renderStandalonePrintPage, invoiceV1LinesTableHtml } = require('../lib/printBrand');
+const { ensurePrintBrand, renderStandalonePrintPage, sendStandalonePdf, invoiceV1LinesTableHtml } = require('../lib/printBrand');
 
 const router = express.Router();
 
@@ -256,22 +256,33 @@ router.get('/sales/invoices/:id/print', async (req, res) => {
 
     const autoPrint = false;
 
-    res.send(
-      await renderStandalonePrintPage({
-        user: req.session.user,
-        documentTitle: 'فاتورة مبيعات',
-        backHref: `/sales/invoices/${inv.id}`,
-        contentHtml,
-        autoPrint,
-        printMode: 'sheet',
-        theme: 'invoice-v1',
-        pageSize: 'landscape',
-      })
-    );
+    const printOpts = {
+      user: req.session.user,
+      documentTitle: 'فاتورة مبيعات',
+      backHref: `/sales/invoices/${inv.id}`,
+      contentHtml,
+      autoPrint,
+      printMode: 'sheet',
+      theme: 'invoice-v1',
+      pageSize: 'landscape',
+    };
+    const wantPdf =
+      String(req.query.pdf || '') === '1' ||
+      String(req.query.format || '').toLowerCase() === 'pdf';
+    if (wantPdf) {
+      const no = String(inv.invoice_no || inv.id || 'invoice').replace(/[^\w.-]+/g, '_');
+      await sendStandalonePdf(res, printOpts, `invoice-${no}.pdf`);
+      return;
+    }
+    res.send(await renderStandalonePrintPage(printOpts));
   } catch (e) {
     console.error(e);
     res.status(500).send(e.message || 'خطأ');
   }
+});
+
+router.get('/sales/invoices/:id/pdf', (req, res) => {
+  res.redirect(302, `/sales/invoices/${encodeURIComponent(req.params.id)}/print?pdf=1`);
 });
 
 /** نموذج جديد / تعديل */

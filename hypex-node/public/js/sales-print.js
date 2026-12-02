@@ -562,8 +562,43 @@
     });
   }
 
+
+  function ensureAutoPdfButtons() {
+    document.querySelectorAll('.si-btn--print, [data-print="1"]').forEach(function (printBtn) {
+      if (!printBtn || printBtn.dataset.hxPdfPaired === '1') return;
+      printBtn.dataset.hxPdfPaired = '1';
+      var host = printBtn.parentNode;
+      if (!host) return;
+      if (host.querySelector('.si-btn--pdf, [data-pdf="1"]')) return;
+      var next = printBtn.nextElementSibling;
+      if (next && (next.matches('.si-btn--pdf, [data-pdf="1"]') || next.getAttribute('data-pdf') === '1')) return;
+      var pdf = document.createElement('button');
+      pdf.type = 'button';
+      pdf.className = String(printBtn.className || 'si-btn')
+        .replace(/si-btn--print/g, 'si-btn--pdf')
+        .replace(/si-btn--primary/g, '')
+        .trim();
+      if (pdf.className.indexOf('si-btn--pdf') < 0) pdf.className += ' si-btn--pdf';
+      if (pdf.className.indexOf('no-print') < 0) pdf.className += ' no-print';
+      pdf.setAttribute('data-pdf', '1');
+      pdf.setAttribute('title', 'PDF');
+      pdf.setAttribute('aria-label', 'PDF');
+      if (printBtn.classList.contains('si-btn--icon') || printBtn.getAttribute('aria-label')) {
+        pdf.innerHTML =
+          '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M10 13h4"/><path d="M10 17h4"/><path d="M10 9h1"/></svg>';
+      } else {
+        pdf.textContent = 'PDF';
+      }
+      if (printBtn.nextSibling) host.insertBefore(pdf, printBtn.nextSibling);
+      else host.appendChild(pdf);
+    });
+  }
+
   function bind() {
+    ensureAutoPdfButtons();
     document.querySelectorAll('.si-btn--print, [data-print]').forEach(function (btn) {
+      if (btn.dataset.hxPrintBound === '1') return;
+      btn.dataset.hxPrintBound = '1';
       btn.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
@@ -571,6 +606,8 @@
       });
     });
     document.querySelectorAll('.si-btn--pdf, [data-pdf]').forEach(function (btn) {
+      if (btn.dataset.hxPdfBound === '1') return;
+      btn.dataset.hxPdfBound = '1';
       btn.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();

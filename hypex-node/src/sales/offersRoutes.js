@@ -8,7 +8,7 @@ const svc = require('./offersService');
 const offerApply = require('./offerApply');
 const ui = require('../lib/salesUi');
 const { esc } = require('../lib/html');
-const { renderStandalonePrintPage } = require('../lib/printBrand');
+const { renderStandalonePrintPage, sendStandalonePdf } = require('../lib/printBrand');
 
 const router = express.Router();
 const KICKER = 'Hypex Sales · Node';
@@ -484,17 +484,21 @@ async function renderOfferPrint(req, res, offerId) {
         </div>
       </div>`;
 
-  res.send(
-    await renderStandalonePrintPage({
-      user: req.session.user,
-      documentTitle: 'عرض ترويجي',
-      backHref: `/sales/offers/${doc.id}`,
-      contentHtml,
-      autoPrint: false,
-      printMode: 'sheet',
-      theme: 'invoice-v1',
-    })
-  );
+  const printOpts = {
+    user: req.session.user,
+    documentTitle: 'عرض ترويجي',
+    backHref: `/sales/offers/${doc.id}`,
+    contentHtml,
+    autoPrint: false,
+    printMode: 'sheet',
+    theme: 'invoice-v1',
+  };
+  if (String(req.query.pdf || '') === '1' || String(req.query.format || '').toLowerCase() === 'pdf') {
+    const no = String(doc.offer_no || doc.id || 'offer').replace(/[^\w.-]+/g, '_');
+    await sendStandalonePdf(res, printOpts, `offer-${no}.pdf`);
+    return;
+  }
+  res.send(await renderStandalonePrintPage(printOpts));
 }
 
 router.get('/sales/offers/new', (req, res) => renderForm(req, res, 0));
@@ -508,6 +512,10 @@ router.get('/sales/offers/:id/print', async (req, res) => {
     console.error(e);
     res.status(500).send(e.message || 'خطأ');
   }
+});
+
+router.get('/sales/offers/:id/pdf', (req, res) => {
+  res.redirect(302, `/sales/offers/${encodeURIComponent(req.params.id)}/print?pdf=1`);
 });
 router.get('/sales/offers/:id', async (req, res) => {
   const id = Number(req.params.id);

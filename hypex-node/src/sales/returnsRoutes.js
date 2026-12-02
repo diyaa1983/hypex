@@ -5,7 +5,7 @@ const auth = require('../auth');
 const svc = require('./returnsService');
 const { renderApp, embedUrl } = require('../lib/layout');
 const { esc, fmtAmt, isoToDmy, todayIso } = require('../lib/html');
-const { ensurePrintBrand, renderStandalonePrintPage } = require('../lib/printBrand');
+const { ensurePrintBrand, renderStandalonePrintPage, sendStandalonePdf } = require('../lib/printBrand');
 
 const router = express.Router();
 
@@ -407,21 +407,31 @@ router.get('/sales/returns/:id/print', async (req, res) => {
         </div>
       </div>`;
 
-    const autoPrint =
-      String(req.query.pdf || '') === '1' || String(req.query.auto || '') === '1';
+    const wantPdf =
+      String(req.query.pdf || '') === '1' ||
+      String(req.query.format || '').toLowerCase() === 'pdf';
+    const autoPrint = !wantPdf && String(req.query.auto || '') === '1';
 
-    res.send(
-      await renderStandalonePrintPage({
-        user: req.session.user,
-        documentTitle: `مرتجع مبيعات ${doc.return_no || doc.id}`,
-        backHref: `/sales/returns/form/${doc.id}`,
-        contentHtml,
-        autoPrint,
-      })
-    );
+    const printOpts = {
+      user: req.session.user,
+      documentTitle: `مرتجع مبيعات ${doc.return_no || doc.id}`,
+      backHref: `/sales/returns/form/${doc.id}`,
+      contentHtml,
+      autoPrint,
+    };
+    if (wantPdf) {
+      const no = String(doc.return_no || doc.id || 'return').replace(/[^\w.-]+/g, '_');
+      await sendStandalonePdf(res, printOpts, `return-${no}.pdf`);
+      return;
+    }
+    res.send(await renderStandalonePrintPage(printOpts));
   } catch (e) {
     res.status(500).send(e.message);
   }
+});
+
+router.get('/sales/returns/:id/pdf', (req, res) => {
+  res.redirect(302, `/sales/returns/${encodeURIComponent(req.params.id)}/print?pdf=1`);
 });
 
 /* APIs */

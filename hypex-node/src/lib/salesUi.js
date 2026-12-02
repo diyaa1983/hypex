@@ -81,6 +81,21 @@ function salesPage({
   });
 }
 
+
+/** اي شاشة فيها طباعة تحصل تلقائيا على زر PDF (تقارير جديدة ايضا) */
+function withAutoPdfActions(actions) {
+  const list = Array.isArray(actions) ? actions.filter(Boolean) : [];
+  const hasPrint = list.some((a) => a && (a.icon === 'print' || a.print));
+  const hasPdf = list.some((a) => a && (a.icon === 'pdf' || a.pdf));
+  if (!hasPrint || hasPdf) return list;
+  const out = [];
+  list.forEach((a) => {
+    out.push(a);
+    if (a && (a.icon === 'print' || a.print)) out.push(pdfAction());
+  });
+  return out;
+}
+
 function hero(opts) {
   const {
     mark = '',
@@ -93,7 +108,7 @@ function hero(opts) {
   const cleanKicker =
     /\bNode(\.js)?\b/i.test(kicker) && /^Hypex\b/i.test(cleanKickerRaw) ? '' : cleanKickerRaw;
   const cleanSubtitle = stripNodeMarketing(subtitle);
-  const acts = actions
+  const acts = withAutoPdfActions(actions)
     .map((a) => {
       if (a.icon === 'back' || a.icon === 'print' || a.icon === 'pdf') {
         const cls = a.primary ? 'si-btn si-btn--primary' : a.ghost ? 'si-btn si-btn--ghost' : 'si-btn';

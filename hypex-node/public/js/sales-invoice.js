@@ -1954,14 +1954,22 @@
     setMsg('تم تصدير Excel (CSV).', 'ok');
   }
 
-  function openPrint(pdf) {
+  function openPrint() {
     if (!state.id) {
       setMsg('احفظ الفاتورة أولاً.', 'error');
       return;
     }
-    // معاينة الطباعة في نفس التبويب — حوار النظام بعد الضغط على «طباعة» في صفحة المعاينة
     var openPrintNav = window.__hypexOpenPrint || function (u) { window.location.assign(u); };
     openPrintNav('/sales/invoices/' + state.id + '/print');
+  }
+
+  function openPdf() {
+    if (!state.id) {
+      setMsg('احفظ الفاتورة أولاً.', 'error');
+      return;
+    }
+    var openPrintNav = window.__hypexOpenPrint || function (u) { window.open(u, '_blank'); };
+    openPrintNav('/sales/invoices/' + state.id + '/pdf');
   }
 
   // toolbar bindings
@@ -2001,12 +2009,12 @@
 
   var printBtn = document.getElementById('si-print');
   if (printBtn) printBtn.addEventListener('click', function () {
-    openPrint(false);
+    openPrint();
   });
 
   var pdfBtn = document.getElementById('si-pdf');
   if (pdfBtn) pdfBtn.addEventListener('click', function () {
-    openPrint(true);
+    openPdf();
   });
 
   var excelBtn = document.getElementById('si-excel');
