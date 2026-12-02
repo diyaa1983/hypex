@@ -169,7 +169,7 @@ function prepareHtmlForPdf(html) {
     '.ora-doc-qr{display:table-cell!important;width:110px!important;vertical-align:top;padding:4px!important;border:1px solid #94a3b8!important;text-align:center;background:#fff}' +
     '.ora-doc-qr img{width:96px!important;height:96px!important;object-fit:contain}' +
     '.ora-doc-foot{display:table!important;width:100%;table-layout:fixed}' +
-    '.ora-doc-note{display:table-cell!important;vertical-align:top}' +
+    '.ora-doc-note{display:none!important}' +
     '.ora-doc-totals{border-collapse:collapse!important;border:1px solid #cfd7e3!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.ora-doc-totals th{background:#eef1f6!important}' +
     '.ora-doc-totals__grand th,.ora-doc-totals__grand td{background:#e3e9fb!important}' +

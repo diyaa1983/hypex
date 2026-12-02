@@ -179,7 +179,7 @@
       .querySelectorAll(
         '.no-print, .si-rail, .ora-filters, script, style, .si-hero, .sidebar, .hx-doc-bar, .hx-doc-head, .hx-logo-wm,' +
           '.ora-report-chrome-spacer, .ora-report-sticky-chrome, .ora-tools, .ora-pick-bar, .ora-pick-foot,' +
-          '.ora-year-note, .ora-cat-diff-toggle, .ora-report-sticky-note, .ora-legend-note, .ora-cat-qty-head .muted'
+          '.ora-year-note, .ora-cat-diff-toggle, .ora-report-sticky-note, .ora-legend-note, .ora-cat-qty-head .muted, .ora-doc-note'
       )
       .forEach(function (el) {
         el.remove();
@@ -375,10 +375,10 @@
       '.ora-doc-qr{display:table-cell!important;width:110px!important;vertical-align:top;padding:4px!important;border:1px solid #94a3b8!important;background:#fff;text-align:center}' +
       '.ora-doc-qr img{width:96px!important;height:96px!important;display:block;margin:0 auto}' +
       '.ora-doc-qr figcaption{font-size:6.5pt!important;margin-top:2px!important;color:#64748b}' +
-      '.ora-doc-foot{display:table!important;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:12px 0;padding:8px 10px;box-sizing:border-box}' +
-      '.ora-doc-note{display:table-cell!important;vertical-align:top;width:55%}' +
-      '.ora-doc-note__head{display:block;font-size:7pt;font-weight:800;color:#5c6578}' +
-      '.ora-doc-note p{margin:4px 0 0;font-size:8pt;color:#7b8494;line-height:1.4}' +
+      '.ora-doc-foot{display:block!important;width:100%;padding:8px 10px;box-sizing:border-box;text-align:left}' +
+      '.ora-doc-note{display:none!important}' +
+      '.ora-doc-note__head{display:none!important}' +
+      
       '.ora-doc-totals{display:table!important;border-collapse:collapse;font-size:9pt;min-width:17rem;float:none;margin:0 0 0 auto;border:1px solid #cfd7e3!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.ora-doc-foot .ora-doc-totals{display:table!important}' +
       '.ora-doc-totals th,.ora-doc-totals td{border:1px solid #dfe4ec!important;padding:3px 8px}' +

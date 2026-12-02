@@ -7340,7 +7340,7 @@ router.get('/sales/reports/oracle-sales-invoice', guard('report_oracle_sales_inv
           </table>
         </div>
         <div class="ora-doc-foot">
-          <div class="ora-doc-note">
+          <div class="ora-doc-note no-print">
             <span class="ora-doc-note__head">بيانات النظام القديم</span>
             <p>فاتورة بيع من Oracle Forms 6i · جدول MAS.DAILY · النوع 9 · للعرض والطباعة فقط.</p>
           </div>
