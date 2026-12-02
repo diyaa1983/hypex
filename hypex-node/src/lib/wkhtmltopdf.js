@@ -225,6 +225,7 @@ async function htmlToPdf(html, opts = {}) {
   fs.writeFileSync(htmlFile, prepared, 'utf8');
 
   const margin = opts.margins || '8mm';
+  const marginBottom = opts.marginBottom || '12mm';
   const args = [
     '--quiet',
     '--enable-local-file-access',
@@ -240,9 +241,17 @@ async function htmlToPdf(html, opts = {}) {
     '--margin-right',
     margin,
     '--margin-bottom',
-    margin,
+    marginBottom,
     '--margin-left',
     margin,
+    '--footer-center',
+    '[page]/[topage]',
+    '--footer-font-size',
+    '8',
+    '--footer-font-name',
+    'Arial',
+    '--footer-spacing',
+    '2',
     '--disable-smart-shrinking',
     htmlFile,
     pdfFile,

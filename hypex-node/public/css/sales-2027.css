@@ -3151,7 +3151,12 @@ body.si-2027 .si-tile-kind {
 @media print {
   @page {
     size: A4;
-    margin: 12mm 10mm;
+    margin: 12mm 10mm 16mm 10mm;
+    @bottom-center {
+      content: counter(page) "/" counter(pages);
+      font: 700 8pt Arial, Helvetica, sans-serif;
+      color: #475569;
+    }
   }
 
   html, body.app-body.si-2027 {

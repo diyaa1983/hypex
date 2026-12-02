@@ -296,8 +296,9 @@
       '@page{size:A4 ' +
       (landscape ? 'landscape' : 'portrait') +
       ';margin:' +
-      (landscape ? '6mm 5mm 8mm 5mm' : '10mm 8mm 12mm 8mm') +
-      '}';
+      (landscape ? '6mm 5mm 12mm 5mm' : '10mm 8mm 14mm 8mm') +
+      ';@bottom-center{content:counter(page) "/" counter(pages);font:700 8pt Arial,Helvetica,sans-serif;color:#475569}}' +
+      '@page{@bottom-left{content:""}@page{@bottom-right{content:""}';
     var repTable =
       landscape
         ? 'table{width:100%;border-collapse:collapse;font-size:7.5pt;table-layout:auto}' +
