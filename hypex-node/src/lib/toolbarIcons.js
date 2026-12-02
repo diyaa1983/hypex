@@ -7,16 +7,16 @@ const BACK_ICON_SVG =
 
 /* أيقونات التصدير بنفس شكل شريط طلبات العملاء (مملوءة) */
 const PRINT_ICON_SVG =
-  '<svg class="si-tb-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 9V3h12v6h2a2 2 0 0 1 2 2v6h-4v4H6v-4H2v-6a2 2 0 0 1 2-2h2zm2 0h8V5H8v4zm-2 4H4v2h2v-2zm12 0v2h2v-2h-2zM8 15v4h8v-4H8z"/></svg>';
+  '<svg class="si-tb-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#1a4480" d="M6 9V3h12v6h2a2 2 0 0 1 2 2v6h-4v4H6v-4H2v-6a2 2 0 0 1 2-2h2zm2 0h8V5H8v4zm0 6h8v4H8v-4z"/><path fill="#fff" d="M8 15h8v4H8z"/><path fill="#1a4480" d="M4 11h2v2H4zm14 0h2v2h-2z"/></svg>';
 
 const EXCEL_ICON_SVG =
-  '<svg class="si-tb-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8.2 18l2.1-3.2L8.3 11.5h1.7l1.2 2.1 1.3-2.1h1.6L12.4 14.8 14.6 18h-1.7l-1.4-2.2L10 18H8.2z"/></svg>';
+  '<svg class="si-tb-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#1f6b3a" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><path fill="#145229" d="M14 2v6h6"/><path fill="#fff" d="M8.15 17.85 10.4 14.4 8.2 11h1.75l1.25 2.15L12.5 11H14.2l-2.15 3.35L14.35 17.85h-1.8l-1.35-2.25-1.35 2.25z"/></svg>';
 
 const PDF_ICON_SVG =
-  '<svg class="si-tb-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8 12h2.2c1.1 0 1.8.6 1.8 1.5S11.3 15 10.2 15H9.2V17H8v-5zm1.2 1v1.2h.9c.4 0 .7-.2.7-.6s-.3-.6-.7-.6h-.9zm4.1-1H16c1.1 0 1.8.7 1.8 1.7V15c0 1-.7 1.7-1.8 1.7h-1.7V12zm1.2 1v2.4h.5c.45 0 .8-.3.8-1.2v-.1c0-.9-.35-1.1-.8-1.1h-.5z"/></svg>';
+  '<svg class="si-tb-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#1a4480" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><path fill="#0b3d6e" d="M14 2v6h6"/><text x="12" y="17.2" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="5.2" font-weight="800">PDF</text></svg>';
 
 const LIST_ICON_SVG =
-  '<svg class="si-tb-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 6h2v2H4V6zm0 5h2v2H4v-2zm0 5h2v2H4v-2zm4-10h12v2H8V6zm0 5h12v2H8v-2zm0 5h12v2H8v-2z"/></svg>';
+  '<svg class="si-tb-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="#1a4480" d="M4 6h2v2H4V6zm0 5h2v2H4v-2zm0 5h2v2H4v-2zm4-10h12v2H8V6zm0 5h12v2H8v-2zm0 5h12v2H8v-2z"/></svg>';
 
 function backAction(href, label = 'عودة') {
   return { icon: 'back', href, label, ghost: true };

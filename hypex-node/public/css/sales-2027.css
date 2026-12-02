@@ -395,26 +395,26 @@ body.si-2027 .si-main::before {
   padding: 0;
   border: 0;
   border-radius: 6px;
-  background: transparent;
-  box-shadow: none;
-  color: #1a4480;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #1a4480 !important;
 }
 .si-btn.si-btn--export:hover:not(:disabled),
 .si-btn.si-btn--icon.si-btn--export:hover:not(:disabled) {
-  background: rgba(26, 68, 128, 0.08);
-  box-shadow: none;
+  background: rgba(26, 68, 128, 0.08) !important;
+  box-shadow: none !important;
   transform: none;
-  color: #0b3d6e;
+  color: #0b3d6e !important;
 }
 .si-btn.si-btn--export.si-btn--excel {
-  color: #1f6b3a;
+  color: #1f6b3a !important;
 }
 .si-btn.si-btn--export.si-btn--excel:hover:not(:disabled) {
-  background: rgba(31, 107, 58, 0.1);
-  color: #145229;
+  background: rgba(31, 107, 58, 0.1) !important;
+  color: #145229 !important;
 }
 .si-btn.si-btn--export.si-btn--pdf {
-  color: #1a4480;
+  color: #1a4480 !important;
 }
 .si-btn.si-btn--export .si-tb-ico,
 .si-btn.si-btn--icon .si-tb-ico {
@@ -3195,6 +3195,41 @@ body.si-2027 .si-tile-kind {
 
 /* -- ????? ???????? -- */
 .print-only { display: none !important; }
+
+
+/* ألوان أيقونات التصدير — تتجاوز color:!important في .si-btn */
+.si-btn.si-btn--export,
+.si-btn.si-btn--icon.si-btn--export,
+.si-btn.si-btn--export.si-btn--print,
+.si-btn.si-btn--export.si-btn--pdf,
+.si-btn.si-btn--export.si-btn--list {
+  color: #1a4480 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.si-btn.si-btn--export.si-btn--excel {
+  color: #1f6b3a !important;
+}
+.si-btn.si-btn--export:hover:not(:disabled),
+.si-btn.si-btn--export.si-btn--print:hover:not(:disabled),
+.si-btn.si-btn--export.si-btn--pdf:hover:not(:disabled),
+.si-btn.si-btn--export.si-btn--list:hover:not(:disabled) {
+  background: rgba(26, 68, 128, 0.1) !important;
+  color: #0b3d6e !important;
+}
+.si-btn.si-btn--export.si-btn--excel:hover:not(:disabled) {
+  background: rgba(31, 107, 58, 0.12) !important;
+  color: #145229 !important;
+}
+.si-tb.si-tb--icon.si-tb--print,
+.si-tb.si-tb--icon.si-tb--pdf,
+.si-tb.si-tb--icon.si-tb--list {
+  color: #1a4480 !important;
+}
+.si-tb.si-tb--icon.si-tb--excel {
+  color: #1f6b3a !important;
+}
 
 @media print {
   @page {

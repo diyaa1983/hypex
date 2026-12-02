@@ -3043,14 +3043,23 @@ body.co-ora-body #co-doc-bar .si-tb-ico,
   height: 24px !important;
 }
 
-body.co-ora-body #co-doc-bar .si-tb.si-tb--excel {
+body.co-ora-body #co-doc-bar .si-tb.si-tb--excel,
+.co-ora-skin #co-doc-bar .si-tb.si-tb--excel {
   color: #1f6b3a !important;
 }
 body.co-ora-body .oracle-rec-block-caption #co-doc-bar .si-tb.si-tb--excel {
   color: #b7f7c8 !important;
 }
-body.co-ora-body #co-doc-bar .si-tb.si-tb--print {
+body.co-ora-body #co-doc-bar .si-tb.si-tb--print,
+body.co-ora-body #co-doc-bar .si-tb.si-tb--pdf,
+body.co-ora-body #co-doc-bar .si-tb.si-tb--list,
+.co-ora-skin #co-doc-bar .si-tb.si-tb--print,
+.co-ora-skin #co-doc-bar .si-tb.si-tb--pdf,
+.co-ora-skin #co-doc-bar .si-tb.si-tb--list {
   color: #1a4480 !important;
+}
+body.co-ora-body #co-doc-bar .si-tb.si-tb--icon .si-tb-ico path[fill="currentColor"] {
+  fill: currentColor;
 }
 
 
