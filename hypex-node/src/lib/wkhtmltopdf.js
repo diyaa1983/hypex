@@ -159,7 +159,10 @@ function prepareHtmlForPdf(html) {
     'img.hx-print-logo{width:96px!important;max-width:110px!important;max-height:96px!important;height:auto!important}' +
     '.hx-print-head{position:relative;z-index:2;page-break-after:avoid}' +
     '.ora-doc-qr img{width:112px!important;height:112px!important;object-fit:contain}' +
-    '.hx-print-foot{page-break-before:avoid!important;page-break-after:avoid!important;margin:4px 0 0!important}.hx-print-doc>*:last-child{page-break-after:avoid!important}' +
+    '.hx-print-foot{page-break-before:avoid!important;page-break-after:avoid!important;margin:2px 0 0!important;padding:0!important;border:0!important}' +
+    '.hx-print-doc,.hx-print-doc>*{page-break-after:auto!important}' +
+    '.hx-print-doc>*:last-child,.hx-print-foot{page-break-after:avoid!important}' +
+    'tr{page-break-inside:auto}' +
     'table,th,td{background-color:#fff}' +
     '</style>';
   if (/<\/head>/i.test(out)) {
@@ -225,7 +228,7 @@ async function htmlToPdf(html, opts = {}) {
   fs.writeFileSync(htmlFile, prepared, 'utf8');
 
   const margin = opts.margins || '8mm';
-  const marginBottom = opts.marginBottom || '12mm';
+  const marginBottom = opts.marginBottom || '10mm';
   const args = [
     '--quiet',
     '--enable-local-file-access',
@@ -251,7 +254,7 @@ async function htmlToPdf(html, opts = {}) {
     '--footer-font-name',
     'Arial',
     '--footer-spacing',
-    '2',
+    '1',
     '--disable-smart-shrinking',
     htmlFile,
     pdfFile,

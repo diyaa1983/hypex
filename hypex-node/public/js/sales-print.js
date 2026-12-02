@@ -498,8 +498,8 @@
   }
 
   function runPrint() {
-    if (isSheetMode()) printCurrentSheet();
-    else runStandalonePrint();
+    /* الطباعة = نفس محرك PDF لضمان التطابق */
+    runPdfExport({ autoPrint: true });
   }
 
 
@@ -556,7 +556,8 @@
     });
   }
 
-  function runPdfExport() {
+  function runPdfExport(opts) {
+    opts = opts || {};
     var content = getContentHtml();
     if (!content || !String(content).replace(/\s+/g, '')) {
       window.alert('لا يوجد محتوى للطباعة.');
@@ -567,7 +568,7 @@
       var landscape = wantsLandscapePrint(content);
       var title = (b && b.title) || document.title || 'report';
       var safeName = String(title).replace(/[^\w\u0600-\u06FF.-]+/g, '_').slice(0, 80) || 'report';
-      var btn = document.querySelector('.si-btn--pdf, [data-pdf]');
+      var btn = document.querySelector(opts.autoPrint ? '.si-btn--print, [data-print]' : '.si-btn--pdf, [data-pdf]') || document.querySelector('.si-btn--pdf, [data-pdf], .si-btn--print, [data-print]');
       var prev = btn ? btn.getAttribute('aria-busy') : null;
       if (btn) {
         btn.setAttribute('aria-busy', '1');
@@ -607,12 +608,41 @@
         })
         .then(function (blob) {
           var url = URL.createObjectURL(blob);
-          window.open(url, '_blank');
+          var w = window.open(url, '_blank');
+          if (opts.autoPrint && w) {
+            var tries = 0;
+            var timer = setInterval(function () {
+              tries += 1;
+              try {
+                if (w.closed) {
+                  clearInterval(timer);
+                  return;
+                }
+                // PDF viewer جاهز غالباً بعد التحميل
+                if (tries >= 2) {
+                  clearInterval(timer);
+                  try {
+                    w.focus();
+                    w.print();
+                  } catch (e1) { /* ignore */ }
+                }
+              } catch (e2) {
+                clearInterval(timer);
+              }
+            }, 600);
+          }
           setTimeout(function () {
             try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
-          }, 60000);
+          }, 120000);
         })
         .catch(function (err) {
+          if (opts.autoPrint) {
+            try {
+              if (isSheetMode()) printCurrentSheet();
+              else runStandalonePrint();
+              return;
+            } catch (e2) { /* fall through */ }
+          }
           window.alert((err && err.message) || 'تعذر إنشاء PDF');
         })
         .finally(function () {
