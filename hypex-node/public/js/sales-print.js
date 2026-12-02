@@ -179,7 +179,7 @@
       .querySelectorAll(
         '.no-print, .si-rail, .ora-filters, script, style, .si-hero, .sidebar, .hx-doc-bar, .hx-doc-head, .hx-logo-wm,' +
           '.ora-report-chrome-spacer, .ora-report-sticky-chrome, .ora-tools, .ora-pick-bar, .ora-pick-foot,' +
-          '.ora-year-note, .ora-cat-diff-toggle, .ora-report-sticky-note'
+          '.ora-year-note, .ora-cat-diff-toggle, .ora-report-sticky-note, .ora-legend-note, .ora-cat-qty-head .muted'
       )
       .forEach(function (el) {
         el.remove();
@@ -258,7 +258,7 @@
       '.si-table-wrap,.ora-portrait-wrap,.ora-rep-body{page-break-inside:auto;break-inside:auto}' +
       '.ora-cust-head{margin:0 0 3px;padding:0;border:0;background:transparent;page-break-after:avoid;break-after:avoid}' +
       '.ora-rep{font:800 10pt Arial,Helvetica,sans-serif;margin:0 0 2px;color:#000}' +
-      '.ora-year-note,.ora-cat-diff-toggle,.ora-pick-bar,.ora-pick-foot,.ora-tools,' +
+      '.ora-year-note,.ora-legend-note,.ora-cat-qty-head .muted,.ora-cat-diff-toggle,.ora-pick-bar,.ora-pick-foot,.ora-tools,' +
       '.ora-cust-pick-lab,.ora-rep-pick-lab,.ora-rep-toggle,.ora-rep-cust-hint,' +
       'tr.ora-pick-sum,.ora-report-sticky-note,.ora-report-chrome-spacer{display:none!important}' +
       '.ora-summary-block.is-collapsed .ora-rep-body{display:block!important}' +

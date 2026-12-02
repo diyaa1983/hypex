@@ -3921,7 +3921,7 @@ const oracleRepItemsHandler = async (req, res) => {
         <div class="ora-cat-qty-head">
           <strong>مجاميع كميات الفئات</strong>
           <span class="ora-cat-qty-scope muted">كل عملاء المندوب</span>
-          <span class="muted">كراتين = الكمية · إضافي = البونص · المبلغ = مبلغ الفئة · بجانب الفئات: الإجمالي · الخصم · الصافي</span>
+          <span class="muted no-print ora-legend-note">كراتين = الكمية · إضافي = البونص · المبلغ = مبلغ الفئة · بجانب الفئات: الإجمالي · الخصم · الصافي</span>
         </div>
         <div class="si-table-wrap ora-cat-qty-wrap">
           <table class="si-table ora-cat-qty-table ora-cat-qty-table--wide">
@@ -3968,11 +3968,11 @@ const oracleRepItemsHandler = async (req, res) => {
         </div>
       </div>`;
       const yearNoteSummary = yearCompare
-        ? `<div class="ora-year-note muted">مقارنة السنوات: ${esc(compareYears.join(' و '))} — الفئات بالإجمالي، وفي النهاية: الإجمالي · الخصم · الصافي. فعّل «إظهار فرق الفئات» لعرض فرق كل فئة.</div>`
-        : `<div class="ora-year-note muted">الفئات تعرض المبالغ (إجمالي الفئة قبل خصم الفاتورة)، والإجمالي/الخصم/الصافي في الأعمدة الأخيرة. الخصم = نصيب الفئات الظاهرة من خصم الفاتورة (VOU_DISC) · الصافي = الإجمالي − الخصم.</div>`;
+        ? `<div class="ora-year-note muted no-print">مقارنة السنوات: ${esc(compareYears.join(' و '))} — الفئات بالإجمالي، وفي النهاية: الإجمالي · الخصم · الصافي. فعّل «إظهار فرق الفئات» لعرض فرق كل فئة.</div>`
+        : `<div class="ora-year-note muted no-print">الفئات تعرض المبالغ (إجمالي الفئة قبل خصم الفاتورة)، والإجمالي/الخصم/الصافي في الأعمدة الأخيرة. الخصم = نصيب الفئات الظاهرة من خصم الفاتورة (VOU_DISC) · الصافي = الإجمالي − الخصم.</div>`;
       const yearNoteCatQtyAmt = yearCompare
         ? yearNoteSummary
-        : `<div class="ora-year-note muted">الفئات: كمية · إضافي · المبلغ — والإجمالي/الخصم/الصافي في النهاية. الخصم = نصيب الفئات الظاهرة من خصم الفاتورة (VOU_DISC) · الصافي = الإجمالي − الخصم.</div>`;
+        : `<div class="ora-year-note muted no-print">الفئات: كمية · إضافي · المبلغ — والإجمالي/الخصم/الصافي في النهاية. الخصم = نصيب الفئات الظاهرة من خصم الفاتورة (VOU_DISC) · الصافي = الإجمالي − الخصم.</div>`;
       const catDiffToggle = yearCompare
         ? `<label class="ora-cat-diff-toggle no-print"><input type="checkbox" class="ora-show-cat-diff"> إظهار فرق الفئات</label>`
         : '';
