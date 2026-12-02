@@ -556,6 +556,106 @@
     });
   }
 
+
+  var _hxPdfObjectUrl = null;
+
+  function closePdfViewer() {
+    var ov = document.getElementById('hx-pdf-viewer');
+    if (ov) ov.remove();
+    if (_hxPdfObjectUrl) {
+      try { URL.revokeObjectURL(_hxPdfObjectUrl); } catch (e) { /* ignore */ }
+      _hxPdfObjectUrl = null;
+    }
+  }
+
+  /** عرض PDF في نفس التبويب مع طباعة / إغلاق */
+  function showPdfInPage(blob, fileName, autoPrint) {
+    closePdfViewer();
+    var url = URL.createObjectURL(blob);
+    _hxPdfObjectUrl = url;
+    var ov = document.createElement('div');
+    ov.id = 'hx-pdf-viewer';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-label', 'معاينة PDF');
+    ov.style.cssText =
+      'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;flex-direction:column;' +
+      'font-family:Arial,Helvetica,sans-serif';
+    var bar = document.createElement('div');
+    bar.className = 'no-print';
+    bar.style.cssText =
+      'flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;' +
+      'padding:10px 14px;background:#0f172a;color:#fff;direction:rtl';
+    var title = document.createElement('div');
+    title.textContent = fileName || 'document.pdf';
+    title.style.cssText = 'font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    var actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:8px;flex:0 0 auto';
+    function mkBtn(label, primary) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.style.cssText =
+        'cursor:pointer;border:0;border-radius:8px;padding:8px 14px;font-weight:800;font-size:13px;' +
+        (primary ? 'background:#0ea5e9;color:#fff;' : 'background:#334155;color:#fff;');
+      return b;
+    }
+    var btnPrint = mkBtn('طباعة', true);
+    var btnClose = mkBtn('إغلاق', false);
+    var btnDl = mkBtn('تنزيل', false);
+    btnPrint.addEventListener('click', function () {
+      var frame = document.getElementById('hx-pdf-frame');
+      try {
+        if (frame && frame.contentWindow) {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+          return;
+        }
+      } catch (e) { /* ignore */ }
+      // بعض المتصفحات تمنع print عبر iframe للـ blob — نفتح مؤقتاً
+      var w = window.open(url, '_blank');
+      if (w) {
+        setTimeout(function () {
+          try { w.focus(); w.print(); } catch (e2) { /* ignore */ }
+        }, 700);
+      }
+    });
+    btnClose.addEventListener('click', closePdfViewer);
+    btnDl.addEventListener('click', function () {
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = fileName || 'document.pdf';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+    actions.appendChild(btnPrint);
+    actions.appendChild(btnDl);
+    actions.appendChild(btnClose);
+    bar.appendChild(title);
+    bar.appendChild(actions);
+    var frame = document.createElement('iframe');
+    frame.id = 'hx-pdf-frame';
+    frame.title = 'PDF';
+    frame.src = url;
+    frame.style.cssText = 'flex:1 1 auto;width:100%;border:0;background:#525659';
+    ov.appendChild(bar);
+    ov.appendChild(frame);
+    document.body.appendChild(ov);
+    document.addEventListener('keydown', function onEsc(ev) {
+      if (ev.key === 'Escape') {
+        document.removeEventListener('keydown', onEsc);
+        closePdfViewer();
+      }
+    });
+    if (autoPrint) {
+      setTimeout(function () {
+        try { btnPrint.click(); } catch (e) { /* ignore */ }
+      }, 900);
+    }
+  }
+
   function runPdfExport(opts) {
     opts = opts || {};
     var content = getContentHtml();
@@ -607,33 +707,7 @@
           return r.blob();
         })
         .then(function (blob) {
-          var url = URL.createObjectURL(blob);
-          var w = window.open(url, '_blank');
-          if (opts.autoPrint && w) {
-            var tries = 0;
-            var timer = setInterval(function () {
-              tries += 1;
-              try {
-                if (w.closed) {
-                  clearInterval(timer);
-                  return;
-                }
-                // PDF viewer جاهز غالباً بعد التحميل
-                if (tries >= 2) {
-                  clearInterval(timer);
-                  try {
-                    w.focus();
-                    w.print();
-                  } catch (e1) { /* ignore */ }
-                }
-              } catch (e2) {
-                clearInterval(timer);
-              }
-            }, 600);
-          }
-          setTimeout(function () {
-            try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
-          }, 120000);
+          showPdfInPage(blob, safeName + '.pdf', !!opts.autoPrint);
         })
         .catch(function (err) {
           if (opts.autoPrint) {
