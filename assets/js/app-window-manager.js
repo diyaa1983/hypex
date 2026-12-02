@@ -1204,6 +1204,7 @@
     });
     host.hidden = false;
     host.setAttribute('aria-hidden', 'false');
+    host.style.zIndex = '1160';
     activeOverlayId = win.id;
     win.overlayLive = true;
     win.minimized = false;
@@ -1212,9 +1213,11 @@
     if (!document.body.classList.contains('app-mdi-page-parked')) {
       document.body.classList.add('app-mdi-page-parked');
     }
+    // القائمة تبقى خلف الشاشة فقط (للعودة عند التصغير) — لا تغطي الشاشة
     if (hubOverlayEl) {
       hubOverlayEl.hidden = false;
       hubOverlayEl.setAttribute('aria-hidden', 'false');
+      hubOverlayEl.style.zIndex = '1150';
     }
     var needLoad = !!forceReload || !frame.getAttribute('src');
     if (!needLoad) {
@@ -1322,7 +1325,8 @@
       unparkLiveWindow(parked);
       return;
     }
-    // Leaving parked page for another screen: save keepView, then normal navigation
+    // Leaving parked page for another screen: save keepView, then full-page navigation
+    // (لا نستخدم overlay هنا — كان يغطي الشاشة بالقائمة وتبدو الشاشات معطّلة)
     if (parked) {
       parked.keepView = pageHasReportResults() || !!parked.keepView;
       capturePageState(parked);
@@ -2728,10 +2732,10 @@
           if (samePagePath(abs.href, global.location.href) && abs.search === global.location.search) {
             return;
           }
-          // مغادرة شاشة/تقرير: صغّر الحالي حيّاً ثم افتح الهدف
+          // منع تنبيه Leave site: اسمح بالتفريغ ثم انتقل بالكامل (بدون overlay)
           e.preventDefault();
           e.stopPropagation();
-          parkVisiblePageIfNeeded();
+          global.__managerAllowUnload = true;
           navigateFromHubParent(abs.href);
         } catch (err) {
           /* ignore */
@@ -2749,6 +2753,7 @@
     tryRestorePendingFilters();
     global.addEventListener('message', handleHubParentMessage);
     bindMinimizeButton(ensureMinimizeButton());
+    bindTopnavParkIntercept();
   }
 
   if (document.readyState === 'loading') {

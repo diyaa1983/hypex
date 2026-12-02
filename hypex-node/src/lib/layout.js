@@ -119,7 +119,7 @@ function renderFavoriteToggleButton() {
     </button>`;
 }
 
-function wrapScreenChrome(title, bodyHtml, activePath) {
+function wrapScreenChrome(title, bodyHtml, activePath, titleMeta = '') {
   const path = normalizeAppPath(currentRequestPath || activePath);
   if (isDashboardPath(path)) return bodyHtml;
   const href = screenExitHref(activePath) || '/app';
@@ -127,9 +127,13 @@ function wrapScreenChrome(title, bodyHtml, activePath) {
     ? ''
     : `<button type="button" class="ora12-title-bar__btn ora12-title-bar__minimize" id="app-mdi-minimize-screen" title="تصغير" aria-label="تصغير"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 16h12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>`;
   const favBtn = renderFavoriteToggleButton();
+  const metaHtml = titleMeta
+    ? `<span class="dashboard-ora-screen-title__meta sales-inv-status-badges hx-ora-title-status" id="co-screen-badge">${titleMeta}</span>`
+    : '';
   return `<div class="hx-ora-screen">
       <header class="hx-ora-screen-title dashboard-ora-screen-title no-print" role="banner">
         <h1 class="dashboard-ora-screen-title__text">${esc(title || '')}</h1>
+        ${metaHtml}
         ${favBtn}
         <div class="ora12-title-bar__controls no-print">
           ${minimizeBtn}
@@ -263,6 +267,8 @@ function renderApp({
   mainClass = 'main main--wide',
   activePath = '',
   screenCode = '',
+  /** شارة حالة بجانب أزرار شريط العنوان (مسودة / معتمد…) */
+  titleMeta = '',
   /** ترويسة/تذييل الطباعة عبر iframe (افتراضي مفعّل) */
   printChrome = true,
   printTitle = '',
@@ -426,7 +432,7 @@ function renderApp({
     ? `${mainClass || 'main main--wide'} app-embed-main`.replace(/\s+/g, ' ').trim()
     : mainClass || 'main main--wide';
   const printed = printChrome && user ? wrapPrintShell(bodyHtml) : bodyHtml;
-  const mainBody = user ? wrapScreenChrome(title, printed, activePath) : printed;
+  const mainBody = user ? wrapScreenChrome(title, printed, activePath, titleMeta) : printed;
   const printAttrs =
     printChrome && user
       ? bodyPrintDataHtml({ user, documentTitle: printTitle || title })

@@ -23,10 +23,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($name === '') {
                 throw new RuntimeException('اسم المستودع مطلوب.');
             }
-            if ($code === '') {
-                $n = (int) $pdo->query('SELECT IFNULL(MAX(id), 0) FROM inv_warehouse')->fetchColumn();
-                $code = 'WH-' . str_pad((string) ($n + 1), 4, '0', STR_PAD_LEFT);
+            if ($code !== '' && !preg_match('/^[0-9]+$/', $code)) {
+                throw new RuntimeException('رقم المستودع يجب أن يكون رقماً فقط (مثال: 1).');
             }
+            if ($code === '') {
+                try {
+                    $n = (int) $pdo->query(
+                        "SELECT IFNULL(MAX(CAST(code AS UNSIGNED)), 0) FROM inv_warehouse WHERE code REGEXP '^[0-9]+$'"
+                    )->fetchColumn();
+                } catch (Throwable $e) {
+                    $n = (int) $pdo->query('SELECT IFNULL(MAX(id), 0) FROM inv_warehouse')->fetchColumn();
+                }
+                $code = (string) ($n + 1);
+            }
+            $code = (string) ((int) $code);
 
             if ($id > 0) {
                 $chk = $pdo->prepare('SELECT id FROM inv_warehouse WHERE code = ? AND id <> ? LIMIT 1');
@@ -36,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $chk->execute([$code]);
             }
             if ($chk->fetch()) {
-                throw new RuntimeException('رمز المستودع مستخدم مسبقًا.');
+                throw new RuntimeException('رقم المستودع مستخدم مسبقاً.');
             }
 
             if ($id > 0) {
@@ -112,12 +122,12 @@ if ($action === 'add' || $action === 'edit') {
 
             <div class="form-row">
                 <label class="field">
-                    <span class="field-label">الرمز (فارغ = تلقائي)</span>
-                    <input class="input" name="code" value="<?= esc((string) $row['code']) ?>">
+                    <span class="field-label">رقم المستودع</span>
+                    <input class="input" name="code" inputmode="numeric" pattern="[0-9]*" value="<?= esc((string) $row['code']) ?>" dir="ltr" placeholder="مثال: 1" title="أرقام فقط — فارغ = تلقائي">
                 </label>
                 <label class="field">
                     <span class="field-label">اسم المستودع *</span>
-                    <input class="input" name="name_ar" required value="<?= esc((string) $row['name_ar']) ?>">
+                    <input class="input" name="name_ar" required value="<?= esc((string) $row['name_ar']) ?>" placeholder="اسم المستودع">
                 </label>
             </div>
             <div>
@@ -160,15 +170,14 @@ $rows = $stList->fetchAll() ?: [];
         <table class="data-table">
             <thead>
             <tr>
-                <th>#</th>
-                <th>الرمز</th>
-                <th>الاسم</th>
+                <th>رقم المستودع</th>
+                <th>اسم المستودع</th>
                 <th>إجراءات</th>
             </tr>
             </thead>
             <tbody>
             <?php if (!$rows): ?>
-                <tr><td colspan="4" class="muted" style="text-align:center;">لا توجد مستودعات بعد.</td></tr>
+                <tr><td colspan="3" class="muted" style="text-align:center;">لا توجد مستودعات بعد.</td></tr>
             <?php endif; ?>
             <?php foreach ($rows as $w):
                 $itemCount = (int) ($w['item_count'] ?? 0);
@@ -176,7 +185,7 @@ $rows = $stList->fetchAll() ?: [];
                 $blocked = $itemCount > 0 || $moveCount > 0;
                 $whName = (string) $w['name_ar'];
                 $whCode = (string) $w['code'];
-                $deleteConfirm = 'حذف المستودع «' . $whName . '» (الرمز ' . $whCode . ') نهائياً من النظام؟';
+                $deleteConfirm = 'حذف المستودع «' . $whName . '» (رقم ' . $whCode . ') نهائياً من النظام؟';
                 $blockTitle = 'تعذر الحذف: ';
                 if ($itemCount > 0) {
                     $blockTitle .= $itemCount . ' مادة مرتبطة';
@@ -186,8 +195,7 @@ $rows = $stList->fetchAll() ?: [];
                 }
                 ?>
                 <tr>
-                    <td><?= (int) $w['id'] ?></td>
-                    <td><code><?= esc($whCode) ?></code></td>
+                    <td dir="ltr"><code><?= esc($whCode) ?></code></td>
                     <td><?= esc($whName) ?></td>
                     <td>
                         <div class="row-actions">

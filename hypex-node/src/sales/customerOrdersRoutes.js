@@ -125,39 +125,78 @@ function toolbarCaps(user, order) {
   };
 }
 
-function toolbarHtml(caps, order, badgeHtml = '') {
+function toolbarHtml(caps, order) {
   const id = order && order.id ? Number(order.id) : 0;
   const locked = !!(order && order.is_approved);
-  const orderNo = order && order.order_no ? String(order.order_no) : '';
-  const b = (idAttr, label, cls, disabled, extra = '', key = '', keyDesc = '') => {
-    const keyHtml = key
-      ? `<span class="si-tb-keywrap" title="${esc(keyDesc || key)}"><kbd class="si-tb-key">${esc(key)}</kbd>${
-          keyDesc ? `<span class="si-tb-keydesc">${esc(keyDesc)}</span>` : ''
-        }</span>`
-      : '';
-    return `<button type="button" class="si-tb ${cls || ''}" id="${idAttr}" ${
+  const svgIco = (paths, view = '0 0 24 24') =>
+    `<svg class="si-tb-act-ico" viewBox="${view}" width="16" height="16" aria-hidden="true" focusable="false">${paths}</svg>`;
+  const b = (idAttr, label, cls, disabled, extra = '', ico = '') => {
+    return `<button type="button" class="si-tb si-tb--text ${cls || ''}" id="${idAttr}" ${
       disabled ? 'disabled' : ''
-    }${extra}><span class="si-tb-lbl">${esc(label)}</span>${keyHtml}</button>`;
+    }${extra}>${ico}<span class="si-tb-lbl">${esc(label)}</span></button>`;
   };
+  const iconBtn = (idAttr, title, cls, disabled, svg) => {
+    return `<button type="button" class="si-tb si-tb--icon ${cls || ''}" id="${idAttr}" ${
+      disabled ? 'disabled' : ''
+    } title="${esc(title)}" aria-label="${esc(title)}">${svg}</button>`;
+  };
+  const icoPrint =
+    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 9V3h12v6h2a2 2 0 0 1 2 2v6h-4v4H6v-4H2v-6a2 2 0 0 1 2-2h2zm2 0h8V5H8v4zm-2 4H4v2h2v-2zm12 0v2h2v-2h-2zM8 15v4h8v-4H8z"/></svg>';
+  const icoExcel =
+    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8.2 18l2.1-3.2L8.3 11.5h1.7l1.2 2.1 1.3-2.1h1.6L12.4 14.8 14.6 18h-1.7l-1.4-2.2L10 18H8.2z"/></svg>';
+  const icoPdf =
+    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8 12h2.2c1.1 0 1.8.6 1.8 1.5S11.3 15 10.2 15H9.2V17H8v-5zm1.2 1v1.2h.9c.4 0 .7-.2.7-.6s-.3-.6-.7-.6h-.9zm4.1-1H16c1.1 0 1.8.7 1.8 1.7V15c0 1-.7 1.7-1.8 1.7h-1.7V12zm1.2 1v2.4h.5c.45 0 .8-.3.8-1.2v-.1c0-.9-.35-1.1-.8-1.1h-.5z"/></svg>';
+  const icoList =
+    '<svg class="si-tb-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 6h2v2H4V6zm0 5h2v2H4v-2zm0 5h2v2H4v-2zm4-10h12v2H8V6zm0 5h12v2H8v-2zm0 5h12v2H8v-2z"/></svg>';
+
+  const icoNew = svgIco(
+    '<path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>'
+  );
+  const icoSave = svgIco(
+    '<path fill="currentColor" d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/>'
+  );
+  const icoApprove = svgIco(
+    '<path fill="currentColor" d="M9.2 16.6 4.8 12.2l1.4-1.4 3 3 8.6-8.6 1.4 1.4-10 10z"/>'
+  );
+  const icoOracle = svgIco(
+    '<path fill="currentColor" d="M12 2a10 10 0 1 0 .001 20.001A10 10 0 0 0 12 2zm0 2.2a7.8 7.8 0 0 1 0 15.6V4.2z"/>'
+  );
+  const icoUnpost = svgIco(
+    '<path fill="currentColor" d="M12 5v2.2a4.8 4.8 0 1 1-3.4 1.4L6.5 6.5A7.5 7.5 0 1 0 12 4.5V2l4 3.5L12 9V5z"/>'
+  );
+  const icoUnapprove = svgIco(
+    '<path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.3 13.9-1.4 1.4L12 13.4l-2.9 2.9-1.4-1.4 2.9-2.9-2.9-2.9 1.4-1.4L12 10.6l2.9-2.9 1.4 1.4-2.9 2.9 2.9 2.9z"/>'
+  );
+  const icoDelete = svgIco(
+    '<path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>'
+  );
+
+  const oracleLabel = caps.oracleVnum > 0 ? 'Oracle #' + caps.oracleVnum : 'ترحيل Oracle';
+  const oracleTitle = caps.oracleVnum > 0
+    ? `فاتورة Oracle ${caps.oracleVnum} / ${caps.oracleVyear}`
+    : locked
+      ? 'ترحيل إلى Oracle — تحويل الطلب المعتمد إلى فاتورة بيع'
+      : 'ترحيل إلى Oracle — فعّال بعد اعتماد الطلب';
+  const unpostTitle = caps.oracleVnum > 0
+    ? `إلغاء ترحيل Oracle — حذف مسودة #${caps.oracleVnum} لإعادة الترحيل`
+    : 'لا يوجد ترحيل Oracle لإلغائه';
 
   return `
-    <div class="si-cmd si-doc-toolbar co-unified-bar" id="co-doc-bar" role="toolbar" aria-label="إجراءات طلب الشراء"
+    <div class="si-cmd si-doc-toolbar co-unified-bar" id="co-doc-bar" role="toolbar" aria-label="إجراءات الطلب"
          data-order-id="${id}" data-approved="${locked ? '1' : '0'}">
-      <div class="si-tb-group si-tb-group--core" role="group" aria-label="إجراءات أساسية">
-        ${b('co-save', 'حفظ', 'si-tb--save', !caps.canSave, ' data-hx-save="1" title="حفظ — F10"', 'F10')}
-        ${b('co-approve', 'اعتماد', 'si-tb--post', !caps.canApprove, ' title="اعتماد الطلب"')}
+      <div class="si-tb-group si-tb-group--actions" role="group" aria-label="إجراءات الطلب">
+        ${b('co-new', 'طلب جديد', 'si-tb--new', false, ' title="طلب جديد"', icoNew)}
+        ${b('co-save', 'حفظ', 'si-tb--save', !caps.canSave, ' data-hx-save="1" title="حفظ — F10"', icoSave)}
+        ${b('co-approve', 'اعتماد', 'si-tb--approve', !caps.canApprove, ' title="اعتماد الطلب"', icoApprove)}
         ${
           caps.allowPostOracle || caps.oracleVnum > 0
             ? b(
                 'co-oracle',
-                caps.oracleVnum > 0 ? 'Oracle #' + caps.oracleVnum : 'ترحيل Oracle',
-                'si-tb--post',
+                oracleLabel,
+                'si-tb--oracle',
                 !caps.canPostOracle && !(caps.oracleVnum > 0),
-                caps.oracleVnum > 0
-                  ? ` title="فاتورة Oracle ${caps.oracleVnum} / ${caps.oracleVyear}"`
-                  : locked
-                    ? ' title="ترحيل إلى Oracle — تحويل الطلب المعتمد إلى فاتورة بيع"'
-                    : ' title="ترحيل إلى Oracle — فعّال بعد اعتماد الطلب"'
+                ` title="${esc(oracleTitle)}"`,
+                icoOracle
               )
             : ''
         }
@@ -165,46 +204,30 @@ function toolbarHtml(caps, order, badgeHtml = '') {
           caps.allowUnpostOracle || caps.oracleVnum > 0
             ? b(
                 'co-oracle-unpost',
-                'إلغاء ترحيل',
-                'si-tb--ghost',
+                'إلغاء الترحيل',
+                'si-tb--unpost',
                 !caps.canUnpostOracle,
-                caps.oracleVnum > 0
-                  ? ` title="إلغاء ترحيل Oracle — حذف مسودة #${caps.oracleVnum} لإعادة الترحيل"`
-                  : ' title="لا يوجد ترحيل Oracle لإلغائه"'
+                ` title="${esc(unpostTitle)}"`,
+                icoUnpost
               )
             : ''
         }
-      </div>
-      <div class="si-tb-group si-tb-group--nav" role="group" aria-label="تنقل ومستندات">
-        ${b('co-search', 'القائمة', 'si-tb--ghost', false, ' title="قائمة الطلبات"')}
-        ${b('co-new', 'جديد', 'si-tb--ghost', false, ' title="طلب جديد"')}
-        ${b('co-pdf', 'PDF', '', !caps.canPdf)}
-        ${b('co-print', 'طباعة', '', !caps.canPrint)}
-        ${b('co-excel', 'Excel', '', !caps.canExcel)}
-      </div>
-      <div class="si-tb-group si-tb-group--risk" role="group" aria-label="إجراءات حساسة">
-        ${b('co-unapprove', 'فك الاعتماد', '', !caps.canUnapprove)}
-        ${b(
-          'co-delete',
-          'حذف',
-          'si-tb--danger',
-          !caps.canDelete,
-          ' data-hx-delete="1" title="حذف الطلب"'
-        )}
-      </div>
-      <div class="si-tb-group si-tb-group--keys" role="group" aria-label="اختصارات لوحة المفاتيح">
-        <span class="si-key-hint" title="سطر بند جديد — F2"><kbd class="si-field-key">F2</kbd><span class="si-key-desc">سطر</span></span>
-        <span class="si-key-hint" title="قائمة المواد — F3"><kbd class="si-field-key">F3</kbd><span class="si-key-desc">مواد</span></span>
-        <span class="si-key-hint" title="حذف بند المادة — F4"><kbd class="si-field-key">F4</kbd><span class="si-key-desc">حذف</span></span>
-      </div>
-      <div class="si-tb-group si-tb-group--identity">
-        <div class="si-doc-screen-badge">${badgeHtml}</div>
+        ${b('co-unapprove', 'فك الاعتماد', 'si-tb--unapprove', !caps.canUnapprove, ' title="فك الاعتماد"', icoUnapprove)}
+        ${b('co-delete', 'حذف', 'si-tb--danger', !caps.canDelete, ' data-hx-delete="1" title="حذف الطلب"', icoDelete)}
       </div>
       <div class="si-tb-group si-tb-group--status">
         <span class="si-msg" id="co-msg"></span>
       </div>
+      <div class="si-tb-group si-tb-group--export" role="group" aria-label="طباعة وتصدير">
+        ${iconBtn('co-search', 'قائمة الطلبات', 'si-tb--list', false, icoList)}
+        ${iconBtn('co-print', 'طباعة', 'si-tb--print', !caps.canPrint, icoPrint)}
+        ${iconBtn('co-excel', 'تصدير إلى Excel', 'si-tb--excel', !caps.canExcel, icoExcel)}
+        ${iconBtn('co-pdf', 'PDF', 'si-tb--pdf', !caps.canPdf, icoPdf)}
+      </div>
     </div>`;
 }
+
+
 
 function printQtyText(n) {
   const v = Number(n) || 0;
@@ -561,89 +584,116 @@ async function renderForm(req, res, orderId) {
     can_unpost_oracle: !!caps.allowUnpostOracle,
   };
 
-  const whOpts = (lookups.warehouses || [])
-    .map(
-      (w) =>
-        `<option value="${w.id}"${Number(initial.warehouse_id) === Number(w.id) ? ' selected' : ''}>${esc(w.name_ar)}</option>`
-    )
-    .join('');
+  const whOpts =
+    `<option value="">— اختر المستودع —</option>` +
+    (lookups.warehouses || [])
+      .map((w) => {
+        // رقم/رمز المستودع + الاسم فقط (من شاشة المستودعات)
+        const code = String(w.code || '').trim();
+        const name = String(w.name_ar || '').trim();
+        const full = code && name ? `${code} — ${name}` : name || code || String(w.id || '');
+        const short = name || code || full;
+        const selected = Number(initial.warehouse_id) === Number(w.id);
+        const shown = selected ? short : full;
+        return `<option value="${w.id}" data-label-full="${esc(full)}" data-label-short="${esc(short)}"${
+          selected ? ' selected' : ''
+        }>${esc(shown)}</option>`;
+      })
+      .join('');
 
   const repOpts =
     `<option value="">— اختر المندوب —</option>` +
     (lookups.sales_reps || [])
       .map((r) => {
         const code = String(r.code || '').trim();
-        const label = code ? `${code} — ${r.name_ar || ''}` : r.name_ar || '';
-        return `<option value="${r.id}"${Number(initial.sales_rep_id) === Number(r.id) ? ' selected' : ''}>${esc(label)}</option>`;
+        const name = String(r.name_ar || '').trim();
+        const full = code ? `${code} — ${name}` : name;
+        const short = name || full;
+        const selected = Number(initial.sales_rep_id) === Number(r.id);
+        // عند الاختيار نعرض الاسم فقط؛ عند فتح القائمة الرقم + الاسم
+        const shown = selected ? short : full;
+        return `<option value="${r.id}" data-label-full="${esc(full)}" data-label-short="${esc(short)}"${
+          selected ? ' selected' : ''
+        }>${esc(shown)}</option>`;
       })
       .join('');
 
+  const docCls = locked ? 'is-approved' : initial.order_no || (order && order.id) ? 'is-saved' : '';
   const badge = locked
     ? '<span class="si-pill si-pill--lock">معتمد — قراءة فقط</span>'
     : '<span class="si-pill si-pill--wait">مسودة</span>';
+  const titleKeys =
+    '<span class="co-title-keys" role="group" aria-label="اختصارات لوحة المفاتيح">' +
+    '<span class="si-key-hint" title="سطر بند جديد"><kbd class="si-field-key">F2</kbd><span class="si-key-desc">سطر</span></span>' +
+    '<span class="si-key-hint" title="قائمة المواد"><kbd class="si-field-key">F3</kbd><span class="si-key-desc">مواد</span></span>' +
+    '<span class="si-key-hint" title="حذف بند المادة"><kbd class="si-field-key">F4</kbd><span class="si-key-desc">حذف</span></span>' +
+    '<span class="si-key-hint" title="حفظ"><kbd class="si-field-key">F10</kbd><span class="si-key-desc">حفظ</span></span>' +
+    '<span class="si-key-hint" title="بحث عميل"><kbd class="si-field-key">F7</kbd><span class="si-key-desc">عميل</span></span>' +
+    '</span>';
+  const titleMetaHtml = '<span class="co-title-status-pill">' + badge + '</span>' + titleKeys;
 
   const bodyHtml = `
-    <div class="si-stage si-stage--toolbar-first co-ora-skin" id="co-ora-root">
-      ${toolbarHtml(caps, initial, badge)}
+    <div class="si-stage si-stage--toolbar-first co-ora-skin co-inv-layout" id="co-ora-root">
+      <div class="co-sticky-chrome" id="co-sticky-chrome">
+      ${toolbarHtml(caps, initial)}
 
-      <div class="oracle-rec-canvas co-ora-canvas">
-      <section class="si-surface oracle-rec-block">
+      <div class="oracle-rec-canvas co-ora-canvas co-ora-canvas--head">
+      <section class="si-surface oracle-rec-block co-meta-sticky-block">
         <div class="si-surface-head oracle-rec-block-caption">
-          <h2>بيانات المستند</h2>
+          <h2>بيانات الطلب</h2>
         </div>
         <div class="si-meta si-meta--invoice si-meta--order oracle-rec-fields">
           <label class="si-f si-f--docno si-f--docno-meta">
-            <span class="si-f-head">رقم الطلب</span>
-            <div class="co-docno-chip" dir="ltr">
-              <button type="button" class="co-docno-nav" id="co_first" title="أول طلب" aria-label="أول طلب">«</button>
-              <button type="button" class="co-docno-nav co-docno-nav--step" id="co_prev" title="السابق — ↑ / ←" aria-label="السابق">‹</button>
-              <input class="co-docno-val ${
-                locked ? 'is-approved' : initial.order_no || initial.id ? 'is-saved' : ''
-              }" id="co_no" type="text" value="${esc(initial.order_no || '')}" readonly placeholder="" dir="ltr"
-                     title="↑/← سابق · ↓/→ تالٍ · Home أول · End آخر · اكتب الرقم ثم Enter للبحث">
-              <button type="button" class="co-docno-nav co-docno-nav--step" id="co_next" title="التالي — ↓ / →" aria-label="التالي">›</button>
-              <button type="button" class="co-docno-nav" id="co_last" title="آخر طلب" aria-label="آخر طلب">»</button>
+            <span class="si-f-head">رقم السند</span>
+            <div class="si-docno-row co-docno-highlight" dir="ltr">
+              <button type="button" class="si-btn si-docno-btn" id="co_prev" title="السابق — ↑ / ←">‹</button>
+              <input class="si-field si-field--mono si-docno-input ${docCls}" id="co_no" type="text" value="${esc(
+    initial.order_no || ''
+  )}" readonly placeholder="" dir="ltr"
+                     title="↑/← السابق · ↓/→ التالي · اكتب الرقم ثم Enter للبحث">
+              <button type="button" class="si-btn si-docno-btn" id="co_next" title="التالي — ↓ / →">›</button>
             </div>
           </label>
           <label class="si-f si-f--date">
             <span class="si-f-head">التاريخ</span>
             <input class="si-field si-field--mono" id="co_date" type="date" value="${esc(initial.order_date)}" ${locked ? 'readonly' : ''} data-nav="1">
           </label>
-          <label class="si-f si-f--pay">
-            <span class="si-f-head">النوع</span>
-            <select class="si-field" id="co_pay" ${locked ? 'disabled' : ''} data-nav="1">
-              <option value="credit"${initial.payment_type === 'credit' ? ' selected' : ''}>ذمم</option>
-              <option value="cash"${initial.payment_type === 'cash' ? ' selected' : ''}>نقدي</option>
-            </select>
-          </label>
           <label class="si-f si-f--rep">
             <span class="si-f-head">المندوب *</span>
             <select class="si-field" id="co_rep" ${locked ? 'disabled' : ''} required data-nav="1">${repOpts}</select>
-          </label>
-          <label class="si-f si-f--wh">
-            <span class="si-f-head">المستودع</span>
-            <select class="si-field" id="co_wh" ${locked ? 'disabled' : ''} data-nav="1">
-              <option value="">—</option>
-              ${whOpts}
-            </select>
           </label>
           <label class="si-f si-f--cust">
             <span class="si-f-head">
               العميل
               <span class="si-key-hint" title="اختيار عميل"><kbd class="si-field-key">F7</kbd><span class="si-key-desc">بحث عميل</span></span>
-              <span id="co_price_mode_hint" class="si-price-mode" hidden></span>
             </span>
             <div class="si-cust-wrap">
               <input type="hidden" id="co_customer_id" value="${initial.customer_id || ''}">
-              <input class="si-field" id="co_customer" type="search" placeholder="اختر المندوب أولاً ثم ابحث عن العميل…"
+              <input class="si-field" id="co_customer" type="search" placeholder="ابحث بالاسم أو الرمز…"
                      value="${esc(initial.customer_label)}" autocomplete="off" ${locked ? 'readonly' : ''} data-nav="1"
                      data-hx-require-rep="1" title="يظهر فقط العملاء المربوطون بالمندوب المختار">
               <div class="si-suggest" id="cust_suggest" hidden></div>
             </div>
           </label>
+          <label class="si-f si-f--wh">
+            <span class="si-f-head">المستودع</span>
+            <select class="si-field" id="co_wh" ${locked ? 'disabled' : ''} data-nav="1">
+              ${whOpts}
+            </select>
+          </label>
+          <label class="si-f si-f--pay">
+            <span class="si-f-head">النوع</span>
+            <select class="si-field" id="co_pay" ${locked ? 'disabled' : ''} data-nav="1">
+              <option value="credit" data-label-full="1 — ذمم" data-label-short="ذمم"${initial.payment_type === 'credit' ? ' selected' : ''}>${initial.payment_type === 'credit' ? 'ذمم' : '1 — ذمم'}</option>
+              <option value="cash" data-label-full="2 — نقدي" data-label-short="نقدي"${initial.payment_type === 'cash' ? ' selected' : ''}>${initial.payment_type === 'cash' ? 'نقدي' : '2 — نقدي'}</option>
+            </select>
+          </label>
         </div>
       </section>
+      </div><!-- /.co-ora-canvas--head -->
+      </div><!-- /#co-sticky-chrome -->
 
+      <div class="oracle-rec-canvas co-ora-canvas co-ora-canvas--body">
       <section class="si-surface oracle-rec-block">
         <div class="si-lines-wrap oracle-rec-grid-wrap">
           <table class="si-lines si-lines--co oracle-rec-grid" id="co-lines">
@@ -678,12 +728,12 @@ async function renderForm(req, res, orderId) {
         </div>
         <div class="si-doc-foot oracle-rec-fields oracle-rec-fields-second">
           <div class="si-totals">
-            <label>خصم مستوى الطلب
+            <label>خصم الطلب
               <input class="si-field" id="co_discount" type="text" value="${esc(initial.invoice_discount)}"
-                     placeholder="" ${locked ? 'readonly' : ''}>
+                     placeholder="10 أو 10%" ${locked ? 'readonly' : ''}>
             </label>
-            <div class="si-tot-row"><span>بدون ضريبة</span><strong id="sum_sub" dir="ltr">0.000</strong></div>
-            <div class="si-tot-row"><span>الضريبة</span><strong id="sum_tax" dir="ltr">0.000</strong></div>
+            <div class="si-tot-row"><span>المجموع بدون ضريبة</span><strong id="sum_sub" dir="ltr">0.000</strong></div>
+            <div class="si-tot-row"><span>مجموع الضريبة</span><strong id="sum_tax" dir="ltr">0.000</strong></div>
             <div class="si-tot-row si-tot-grand"><span>الإجمالي</span><strong id="sum_grand" dir="ltr">0.000</strong></div>
           </div>
           <div class="si-notes" style="display:flex;flex-direction:column;gap:.55rem">
@@ -692,67 +742,12 @@ async function renderForm(req, res, orderId) {
                      value="${esc(initial.delivery_date || '')}" dir="ltr" ${locked ? 'readonly' : ''}>
             </label>
             <label>ملاحظات
-              <textarea id="co_notes" rows="3" ${locked ? 'readonly' : ''} placeholder="اختياري…">${esc(initial.notes)}</textarea>
+              <textarea id="co_notes" rows="2" ${locked ? 'readonly' : ''} placeholder="اختياري…">${esc(initial.notes)}</textarea>
             </label>
           </div>
         </div>
       </section>
-
-      <section class="si-surface oracle-rec-block co-ora-ar-panel" id="co-ora-ar-panel" ${
-        initial.customer_id ? '' : 'hidden'
-      }>
-        <div class="si-surface-head oracle-rec-block-caption">
-          <h2>رصيد العميل والشيكات</h2>
-          <span class="si-count" id="co-ora-ar-name">—</span>
-        </div>
-        <p class="co-ora-ar-status muted" id="co-ora-ar-status">
-          اختر عميلاً لعرض الرصيد (مدين / دائن) والشيكات قيد التحصيل.
-        </p>
-        <div class="co-ora-ar-summary" id="co-ora-ar-summary" hidden>
-          <div class="co-ora-ar-kpis">
-            <div class="co-ora-ar-kpi co-ora-ar-kpi--debit">
-              <span>مجموع المدين</span>
-              <strong id="co-ora-ar-debit" dir="ltr">0</strong>
-            </div>
-            <div class="co-ora-ar-kpi co-ora-ar-kpi--credit">
-              <span>مجموع الدائن</span>
-              <strong id="co-ora-ar-credit" dir="ltr">0</strong>
-            </div>
-            <div class="co-ora-ar-kpi co-ora-ar-kpi--due">
-              <span>الرصيد المستحق</span>
-              <strong id="co-ora-ar-balance" dir="ltr">0</strong>
-            </div>
-          </div>
-          <p class="co-ora-ar-meta muted" id="co-ora-ar-meta"></p>
-          <div class="co-ora-ar-chq-wrap">
-            <h3 class="co-ora-ar-chq-title">الشيكات قيد التحصيل</h3>
-            <div class="co-ora-ar-table-wrap">
-              <table class="co-ora-ar-table">
-                <thead>
-                  <tr>
-                    <th>الشيك</th>
-                    <th>التاريخ</th>
-                    <th>قيمة الشيك</th>
-                    <th>تاريخ القبض</th>
-                  </tr>
-                </thead>
-                <tbody id="co-ora-ar-chq-body">
-                  <tr><td colspan="4" class="muted">—</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="co-ora-ar-chq-total">
-              <span>مجموع الشيكات قيد التحصيل</span>
-              <strong id="co-ora-ar-chq-total" dir="ltr">0</strong>
-            </div>
-          </div>
-          <p class="co-ora-ar-actions">
-            <a class="si-btn" id="co-ora-ar-full-link" href="#" target="_blank" rel="noopener" hidden>فتح الكشف التفصيلي</a>
-            <button type="button" class="si-btn" id="co-ora-ar-refresh">تحديث</button>
-          </p>
-        </div>
-      </section>
-      </div><!-- /.co-ora-canvas -->
+      </div><!-- /.co-ora-canvas--body -->
 
       ${
         caps.allowPostOracle
@@ -793,6 +788,7 @@ async function renderForm(req, res, orderId) {
     <script type="application/json" id="co-initial">${JSON.stringify(initial).replace(/</g, '\\u003c')}</script>
   `;
 
+
   res.send(
     renderApp({
       user,
@@ -802,6 +798,7 @@ async function renderForm(req, res, orderId) {
       mainClass: 'main si-main',
       activePath: isNew ? '/sales/orders/new' : '/sales/orders/' + Number(initial.id || 0),
       screenCode: 'sales_customer_orders',
+      titleMeta: titleMetaHtml,
       /* للرجوع: احذف customer-order-ora.css واسترجع customerOrdersRoutes.js.bak */
       css: [
         '/assets/css/sales-2027.css',

@@ -611,6 +611,111 @@ body.co-ora-body .si-stage .si-table-wrap.cust-list-scroll thead th {
 }
 
 /* زر المفضلة على شريط عنوان الشاشة */
+
+/* حالة المستند بجانب المفضلة وأزرار الشريط */
+.hx-ora-screen-title .hx-ora-title-status,
+.dashboard-ora-screen-title .hx-ora-title-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  margin-inline-end: 0.25rem;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+.hx-ora-screen-title .co-title-status-pill,
+.dashboard-ora-screen-title .co-title-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.55rem;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+}
+
+.hx-ora-screen-title .co-title-keys,
+.dashboard-ora-screen-title .co-title-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-wrap: nowrap;
+}
+
+.hx-ora-screen-title .co-title-keys .si-key-hint,
+.dashboard-ora-screen-title .co-title-keys .si-key-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: default;
+}
+
+.hx-ora-screen-title .co-title-keys .si-field-key,
+.dashboard-ora-screen-title .co-title-keys .si-field-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.15rem;
+  padding: 0 0.22rem;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.2);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: none;
+}
+
+.hx-ora-screen-title .co-title-keys .si-key-desc,
+.dashboard-ora-screen-title .co-title-keys .si-key-desc {
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.hx-ora-screen-title:has(.hx-ora-title-status) .ora12-title-bar__controls {
+  margin-inline-start: 0;
+}
+
+.hx-ora-screen-title:has(.hx-ora-title-status) .app-screen-fav-btn {
+  margin-inline-start: 0;
+}
+
+.hx-ora-screen-title .hx-ora-title-status .si-pill,
+.dashboard-ora-screen-title .hx-ora-title-status .si-pill {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  box-shadow: none;
+}
+
+.hx-ora-screen-title .hx-ora-title-status .si-pill--wait,
+.dashboard-ora-screen-title .hx-ora-title-status .si-pill--wait {
+  color: #ffe08a;
+}
+
+.hx-ora-screen-title .hx-ora-title-status .si-pill--lock,
+.dashboard-ora-screen-title .hx-ora-title-status .si-pill--lock {
+  color: #b7f7c8;
+}
+
 .hx-ora-screen-title .app-screen-fav-btn,
 .dashboard-ora-screen-title .app-screen-fav-btn,
 .app-screen-fav-btn--on-blue {
@@ -707,3 +812,38 @@ body.co-ora-body .si-stage .si-table-wrap.cust-list-scroll thead th {
     display: none !important;
   }
 }
+
+/* طلب العميل: ملء ارتفاع الشاشة بدون فراغ أزرق أسفل المجاميع */
+body.co-ora-body .hx-ora-screen,
+body.co-ora-body .hx-ora-screen-body,
+body.co-ora-body .hx-ora-screen-body > .hx-print-content {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  background: #fff !important;
+}
+body.co-ora-body .hx-ora-screen-body #co-ora-root,
+body.co-ora-body .hx-print-content > #co-ora-root {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  background: #fff !important;
+}
+
+/* اسم الشركة بنفس خط القوائم */
+body.has-topnav .hx-topnav__title,
+.hx-topnav .hx-topnav__title {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  color: #e8ebf2 !important;
+  text-shadow: none !important;
+  letter-spacing: normal !important;
+}
+

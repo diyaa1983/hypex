@@ -743,9 +743,13 @@ body.has-topnav .hx-topnav.sidebar {
 
 body.has-topnav .hx-topnav__title {
   padding: 6px 16px 4px;
-  font-size: 14px;
-  font-weight: 800;
-  color: #fff;
+  font-family: var(--font, Arial, Helvetica, sans-serif) !important;
+  font-size: 15px;
+  font-weight: 700;
+  color: #e8ebf2;
+  letter-spacing: normal;
+  text-shadow: none;
+  -webkit-font-smoothing: antialiased;
 }
 
 body.has-topnav .hx-topnav__menu {

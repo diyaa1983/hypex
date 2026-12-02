@@ -50,15 +50,32 @@ async function saveWarehouse(payload, userId = null) {
   const name = String(payload.name_ar || '').trim();
   if (!name) return { ok: false, error: 'اسم المستودع مطلوب.' };
 
-  if (!code) {
-    const max = await safeQuery(`SELECT IFNULL(MAX(id), 0) AS m FROM inv_warehouse`);
-    code = 'WH-' + String(Number(max[0]?.m || 0) + 1).padStart(4, '0');
+  // رقم المستودع أرقام فقط (مثال: 1)
+  if (code && !/^[0-9]+$/.test(code)) {
+    return { ok: false, error: 'رقم المستودع يجب أن يكون رقماً فقط (مثال: 1).' };
   }
+  if (!code) {
+    let nextNo = 1;
+    try {
+      const maxRows = await safeQuery(
+        `SELECT IFNULL(MAX(CAST(code AS UNSIGNED)), 0) AS m
+         FROM inv_warehouse
+         WHERE code REGEXP '^[0-9]+$'`
+      );
+      nextNo = Number(maxRows[0]?.m || 0) + 1;
+    } catch {
+      const maxId = await safeQuery(`SELECT IFNULL(MAX(id), 0) AS m FROM inv_warehouse`);
+      nextNo = Number(maxId[0]?.m || 0) + 1;
+    }
+    code = String(nextNo);
+  }
+  // تطبيع: بدون أصفار بادئة زائدة باستثناء 0
+  code = String(Number(code));
 
   const dup = id
     ? await safeQuery(`SELECT id FROM inv_warehouse WHERE code = ? AND id <> ? LIMIT 1`, [code, id])
     : await safeQuery(`SELECT id FROM inv_warehouse WHERE code = ? LIMIT 1`, [code]);
-  if (dup[0]) return { ok: false, error: 'رمز المستودع مستخدم مسبقاً.' };
+  if (dup[0]) return { ok: false, error: 'رقم المستودع مستخدم مسبقاً.' };
 
   if (id > 0) {
     await safeQuery(`UPDATE inv_warehouse SET code = ?, name_ar = ? WHERE id = ?`, [code, name, id]);

@@ -16,6 +16,7 @@
   var mode = ''; // customers | suppliers | items
   var qTimer = null;
   var lastFocusItem = null;
+  var selectedItems = {};
 
   function baseUrl(path) {
     if (typeof window.__hypexUrl === 'function') return window.__hypexUrl(path);
@@ -294,7 +295,8 @@
       '</div>' +
       '<div class="hx-lk__list" id="hx-lk-list"></div>' +
       '<footer class="hx-lk__foot">' +
-      '<span>Esc · حفظ F10 · أطراف F7 · حذف بند F4 · مواد F3 · سطر F2</span>' +
+      '<span class="hx-lk__foot-hint">Esc · حفظ F10 · أطراف F7 · حذف بند F4 · مواد F3 · سطر F2</span>' +
+      '<button type="button" class="hx-lk__add" id="hx-lk-add-items" hidden disabled>إضافة المحدد</button>' +
       '<a class="hx-lk__link" id="hx-lk-open-full" href="#">فتح القائمة الكاملة</a>' +
       '</footer></div>';
     document.body.appendChild(modal);
@@ -319,11 +321,95 @@
         if (first) first.focus();
       } else if (e.key === 'Enter') {
         e.preventDefault();
+        if (mode === 'items' && selectedCount() > 0) {
+          applySelectedItems();
+          return;
+        }
         var row = modal.querySelector('.hx-lk__row');
         if (row) row.click();
       }
     });
+    var addBtn = modal.querySelector('#hx-lk-add-items');
+    if (addBtn && !addBtn._hxBound) {
+      addBtn._hxBound = true;
+      addBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        applySelectedItems();
+      });
+    }
     return modal;
+  }
+
+  function selectedCount() {
+    var n = 0;
+    Object.keys(selectedItems).forEach(function (k) {
+      if (selectedItems[k]) n += 1;
+    });
+    return n;
+  }
+
+  function updateItemsAddBtn() {
+    if (!modal) return;
+    var addBtn = modal.querySelector('#hx-lk-add-items');
+    if (!addBtn) return;
+    var n = selectedCount();
+    addBtn.disabled = n < 1;
+    addBtn.classList.toggle('is-inactive', n < 1);
+    addBtn.textContent = n > 0 ? 'إضافة المحدد (' + n + ')' : 'إضافة المحدد';
+  }
+
+  function setItemRowSelected(rowEl, it, on) {
+    if (!rowEl || !it || !it.id) return;
+    var id = String(it.id);
+    var cb = rowEl.querySelector('.hx-lk__check');
+    if (on) {
+      selectedItems[id] = it;
+      rowEl.classList.add('is-selected');
+      if (cb) cb.checked = true;
+    } else {
+      delete selectedItems[id];
+      rowEl.classList.remove('is-selected');
+      if (cb) cb.checked = false;
+    }
+    updateItemsAddBtn();
+  }
+
+  function toggleItemRow(rowEl, it) {
+    if (!rowEl || !it || !it.id) return;
+    var id = String(it.id);
+    setItemRowSelected(rowEl, it, !selectedItems[id]);
+  }
+
+  function applySelectedItems() {
+    var items = [];
+    Object.keys(selectedItems).forEach(function (k) {
+      if (selectedItems[k]) items.push(selectedItems[k]);
+    });
+    if (!items.length) {
+      toast('حدد مادة واحدة على الأقل');
+      return;
+    }
+    selectedItems = {};
+    closeModal();
+    var multi = new CustomEvent('hx:items-picked', {
+      detail: { items: items },
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(multi);
+    if (multi.defaultPrevented) {
+      toast(items.length > 1 ? 'تم إضافة ' + items.length + ' مواد' : 'مادة: ' + (items[0].name_ar || items[0].sku || ''));
+      return;
+    }
+    items.forEach(function (it) {
+      var ev = new CustomEvent('hx:item-picked', {
+        detail: it,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.dispatchEvent(ev);
+    });
+    toast(items.length > 1 ? 'تم إضافة ' + items.length + ' مواد' : 'مادة: ' + (items[0].name_ar || items[0].sku || ''));
   }
 
   function closeModal() {
@@ -377,6 +463,7 @@
     ensureModal();
     closeFloatingSuggests();
     mode = kind;
+    selectedItems = {};
     var title =
       kind === 'customers'
         ? 'قائمة العملاء'
@@ -386,6 +473,20 @@
     var kicker = kind === 'items' ? 'F3' : 'F7';
     modal.querySelector('#hx-lk-title').textContent = title;
     modal.querySelector('#hx-lk-kicker').textContent = 'اختصار ' + kicker;
+    var addBtn = modal.querySelector('#hx-lk-add-items');
+    var footHint = modal.querySelector('.hx-lk__foot-hint');
+    if (addBtn) {
+      if (kind === 'items') {
+        addBtn.hidden = false;
+        addBtn.removeAttribute('hidden');
+        updateItemsAddBtn();
+        if (footHint) footHint.textContent = '✓ عدة مواد ثم إضافة · نقر مزدوج لمادة واحدة · Esc للإغلاق';
+      } else {
+        addBtn.hidden = true;
+        addBtn.setAttribute('hidden', '');
+        if (footHint) footHint.textContent = 'Esc · حفظ F10 · أطراف F7 · حذف بند F4 · مواد F3 · سطر F2';
+      }
+    }
     var full = modal.querySelector('#hx-lk-open-full');
     if (kind === 'customers') {
       full.href = baseUrl('/customers/list');
@@ -460,6 +561,11 @@
       });
   }
 
+  function currentOrderRepId() {
+    var el = document.getElementById('co_rep');
+    return el ? Number(el.value || 0) || 0 : 0;
+  }
+
   function loadList(q) {
     var list = document.getElementById('hx-lk-list');
     if (!list) return;
@@ -467,6 +573,16 @@
     var url;
     if (mode === 'customers') {
       url = baseUrl('/api/lookup/customers?q=') + encodeURIComponent(q || '');
+      // طلب الشراء: العملاء حسب المندوب المختار فقط
+      if (document.getElementById('co_customer') || document.getElementById('co-doc-bar')) {
+        var rid = currentOrderRepId();
+        if (rid < 1) {
+          list.innerHTML =
+            '<p class="hx-lk__empty hx-lk__empty--err">اختر المندوب أولاً لعرض العملاء المربوطين به.</p>';
+          return;
+        }
+        url += '&sales_rep_id=' + encodeURIComponent(String(rid)) + '&require_rep=1';
+      }
     } else if (mode === 'suppliers') {
       url = baseUrl('/api/purchases/suppliers?q=') + encodeURIComponent(q || '');
     } else {
@@ -503,9 +619,7 @@
         }
         list.innerHTML = '';
         rows.slice(0, 80).forEach(function (row) {
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'hx-lk__row';
+          var btn;
           if (mode === 'items') {
             var bc = String(row.barcode != null ? row.barcode : '').trim();
             var sku = String(row.sku != null ? row.sku : '').trim();
@@ -513,22 +627,51 @@
             if (!bc && row.code && String(row.code).trim() !== sku) {
               bc = String(row.code).trim();
             }
-            btn.className = 'hx-lk__row hx-lk__row--item';
+            var num = sku || bc || String(row.code || '').trim();
+            var itemId = String(row.id || '');
+            var checked = !!selectedItems[itemId];
+            btn = document.createElement('div');
+            btn.className = 'hx-lk__row hx-lk__row--item hx-lk__row--item-rep' + (checked ? ' is-selected' : '');
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('tabindex', '0');
+            btn.setAttribute('data-item-id', itemId);
+            btn.ariaSelected = checked ? 'true' : 'false';
+            // مثل المندوب: الرقم + الاسم في القائمة
             btn.innerHTML =
-              '<span class="hx-lk__bc" dir="ltr">' +
-              esc(bc || '—') +
+              '<input type="checkbox" class="hx-lk__check" tabindex="-1" aria-label="تحديد المادة"' +
+              (checked ? ' checked' : '') +
+              '>' +
+              '<span class="hx-lk__code" dir="ltr">' +
+              esc(num || '—') +
               '</span>' +
               '<strong class="hx-lk__nm">' +
               esc(nm || '—') +
               '</strong>' +
-              '<span class="hx-lk__sku" dir="ltr">' +
-              esc(sku || '—') +
-              '</span>';
-            btn.title = [bc, nm, sku].filter(Boolean).join(' · ');
-            btn.addEventListener('click', function () {
+              (bc && bc !== num
+                ? '<span class="hx-lk__bc" dir="ltr" title="الباركود">' + esc(bc) + '</span>'
+                : '');
+            btn.title = [num, nm, bc && bc !== num ? 'باركود ' + bc : '']
+              .filter(Boolean)
+              .join(' — ');
+            btn.addEventListener('click', function (e) {
+              if (e.target && e.target.classList && e.target.classList.contains('hx-lk__check')) {
+                setItemRowSelected(btn, row, !!e.target.checked);
+                btn.ariaSelected = selectedItems[itemId] ? 'true' : 'false';
+                return;
+              }
+              e.preventDefault();
+              toggleItemRow(btn, row);
+              btn.ariaSelected = selectedItems[itemId] ? 'true' : 'false';
+            });
+            btn.addEventListener('dblclick', function (e) {
+              e.preventDefault();
+              selectedItems = {};
+              selectedItems[itemId] = row;
               applyItem(row);
             });
           } else {
+            btn = document.createElement('button');
+            btn.type = 'button';
             var pCode = String(row.code != null ? row.code : '').trim();
             var pName = String(row.name_ar != null ? row.name_ar : '').trim();
             var pPhone = String(row.phone != null ? row.phone : '').trim();
@@ -555,11 +698,15 @@
               if (n) n.focus();
             } else if (e.key === 'ArrowUp') {
               e.preventDefault();
-              var p = btn.previousElementSibling;
-              if (p) p.focus();
+              var prev = btn.previousElementSibling;
+              if (prev) prev.focus();
               else document.getElementById('hx-lk-q').focus();
-            } else if (e.key === 'Enter') {
+            } else if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
+              if (mode === 'items' && e.key === 'Enter' && selectedCount() > 0 && selectedItems[String(row.id || '')]) {
+                applySelectedItems();
+                return;
+              }
               btn.click();
             } else if (e.key === 'Escape') {
               e.preventDefault();
@@ -568,6 +715,7 @@
           });
           list.appendChild(btn);
         });
+        if (mode === 'items') updateItemsAddBtn();
       })
       .catch(function () {
         list.innerHTML = '<p class="hx-lk__empty hx-lk__empty--err">تعذر الاتصال</p>';
@@ -690,10 +838,16 @@
     }
     if (target) {
       target.focus();
-      target.value = (it.code || it.sku || '') + ' — ' + (it.name_ar || '');
+      // بعد الاختيار: رقم المادة فقط (مثل المندوب يعرض الاسم فقط بعد الاختيار)
+      var onlyNo = String(it.sku != null ? it.sku : it.code != null ? it.code : '').trim();
+      target.value = onlyNo;
       var row = target.closest('tr');
       var idEl = row && row.querySelector('.js-item-id');
       if (idEl) idEl.value = it.id;
+      var nameEl = row && row.querySelector('.js-item-name');
+      if (nameEl) nameEl.value = String(it.name_ar || it.name || '').trim();
+      var bcEl = row && row.querySelector('.js-item-code');
+      if (bcEl && it.barcode != null) bcEl.value = String(it.barcode || '').trim();
       try {
         target.dispatchEvent(new Event('input', { bubbles: true }));
         target.dispatchEvent(new Event('change', { bubbles: true }));
@@ -714,6 +868,20 @@
   function openPartyList() {
     var kind = partyMode();
     if (kind === 'customers') {
+      if (document.getElementById('co_customer') || document.getElementById('co-doc-bar')) {
+        if (currentOrderRepId() < 1) {
+          toast('اختر المندوب أولاً لعرض العملاء المربوطين به');
+          var repFocus = document.getElementById('co_rep');
+          if (repFocus && !repFocus.disabled) {
+            try {
+              repFocus.focus();
+            } catch (e0) {
+              /* ignore */
+            }
+          }
+          return;
+        }
+      }
       var cust =
         document.getElementById('inv_customer') ||
         document.getElementById('ret_customer') ||
@@ -908,9 +1076,8 @@
 
   function lovBtnSvg() {
     return (
-      '<svg class="hx-lov-btn__ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">' +
-      '<path fill="currentColor" d="M1.5 2.5h9v1.4h-9V2.5zm0 4.3h9v1.4h-9V6.8zm0 4.3h6.5v1.4H1.5v-1.4z"/>' +
-      '<path fill="currentColor" d="M11.2 10.2l2.2 2.2 2.2-2.2.85.85L13.4 14.1 10.35 11.05l.85-.85z"/>' +
+      '<svg class="hx-lov-btn__ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' +
+      '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 6.2L8 10l4-3.8"/>' +
       '</svg>'
     );
   }
@@ -964,9 +1131,30 @@
     sel.addEventListener('blur', done);
   }
 
+  function unwrapSelectLov(el) {
+    if (!el || !el.parentNode) return;
+    var host = el.parentNode;
+    if (!host.classList || !host.classList.contains('hx-lov-wrap')) return;
+    var btn = host.querySelector(':scope > .hx-lov-btn');
+    if (btn && btn.parentNode) btn.parentNode.removeChild(btn);
+    var parent = host.parentNode;
+    if (!parent) return;
+    parent.insertBefore(el, host);
+    parent.removeChild(host);
+  }
+
   function attachLovButton(el, kind, title) {
     if (!el || el.getAttribute('data-hx-lov') === '1') return;
     if (el.readOnly || el.disabled) return;
+
+    // القوائم الأصلية (select): السهم داخل الحقل — بدون زر منفصل
+    if (kind === 'select' || (el.tagName && el.tagName.toLowerCase() === 'select')) {
+      unwrapSelectLov(el);
+      el.classList.add('hx-select-infield');
+      el.setAttribute('data-hx-lov', '1');
+      return;
+    }
+
     el.setAttribute('data-hx-lov', '1');
 
     // رقم المادة: زر موجود مسبقاً — نوحّد الأيقونة فقط
@@ -1021,28 +1209,13 @@
       '#co_pay, #co_rep, #co_wh, #inv_pay, #inv_rep, #inv_wh, #ret_pay, #ret_rep, #ret_wh, #dl_pay, #dl_rep, #dl_wh'
     );
     headerSelects.forEach(function (el) {
-      var titles = {
-        co_pay: 'النوع (ذمم / نقدي)',
-        inv_pay: 'النوع (ذمم / نقدي)',
-        ret_pay: 'النوع (ذمم / نقدي)',
-        dl_pay: 'النوع (ذمم / نقدي)',
-        co_rep: 'المندوب',
-        inv_rep: 'المندوب',
-        ret_rep: 'المندوب',
-        dl_rep: 'المندوب',
-        co_wh: 'المستودع',
-        inv_wh: 'المستودع',
-        ret_wh: 'المستودع',
-        dl_wh: 'المستودع',
-      };
-      attachLovButton(el, 'select', titles[el.id] || 'اختيار');
+      el.removeAttribute('data-hx-lov');
+      attachLovButton(el, 'select', 'اختيار');
     });
 
-    document.querySelectorAll('select.js-unit').forEach(function (el) {
-      attachLovButton(el, 'select', 'الوحدة');
-    });
-    document.querySelectorAll('select.js-tax').forEach(function (el) {
-      attachLovButton(el, 'select', 'الضريبة');
+    document.querySelectorAll('select.js-unit, select.js-tax').forEach(function (el) {
+      el.removeAttribute('data-hx-lov');
+      attachLovButton(el, 'select', 'اختيار');
     });
     document.querySelectorAll('input.js-item-sku').forEach(function (el) {
       attachLovButton(el, 'items', 'قائمة المواد (F3)');

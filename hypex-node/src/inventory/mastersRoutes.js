@@ -92,8 +92,7 @@ router.get('/inventory/warehouses', async (req, res) => {
     const rowsHtml =
       rows
         .map(
-          (r, i) => `<tr>
-        <td class="si-num" dir="ltr">${i + 1}</td>
+          (r) => `<tr>
         <td class="si-num" dir="ltr">${esc(r.code || '')}</td>
         <td>${esc(r.name_ar || '')}</td>
         <td>
@@ -106,7 +105,7 @@ router.get('/inventory/warehouses', async (req, res) => {
         </td>
       </tr>`
         )
-        .join('') || ui.emptyRow(4);
+        .join('') || ui.emptyRow(3);
 
     const body = `
       <div class="si-stage">
@@ -114,7 +113,7 @@ router.get('/inventory/warehouses', async (req, res) => {
           mark: 'Wh',
           kicker: KICKER,
           title: 'المستودعات',
-          subtitle: 'إدارة المستودعات — قائمة وإضافة وتعديل أصلية على Node',
+          subtitle: 'رقم المستودع واسم المستودع فقط',
           actions: [
             { label: '＋ إضافة مستودع', href: '/inventory/warehouses/new', primary: true },
             { label: 'لوحة المستودعات', href: HUB },
@@ -122,7 +121,7 @@ router.get('/inventory/warehouses', async (req, res) => {
         })}
         ${flash ? alertHtml('ok', flash) : ''}
         ${ui.railSearch('/inventory/warehouses', qv)}
-        ${ui.tableSurface('المستودعات', `${rows.length} صف`, ['#', 'الرمز', 'الاسم', 'إجراءات'], rowsHtml)}
+        ${ui.tableSurface('المستودعات', `${rows.length} صف`, ['رقم المستودع', 'اسم المستودع', 'إجراءات'], rowsHtml)}
       </div>`;
     res.send(page(req.session.user, 'المستودعات', body));
   } catch (e) {
@@ -144,7 +143,7 @@ async function warehouseForm(req, res, id) {
         mark: 'Wh',
         kicker: KICKER,
         title: isNew ? 'إضافة مستودع' : 'تعديل مستودع',
-        subtitle: 'بيانات المستودع',
+        subtitle: 'رقم المستودع واسم المستودع فقط',
         actions: [{ label: 'رجوع للقائمة', href: '/inventory/warehouses' }],
       })}
       ${err ? alertHtml('err', err) : ''}
@@ -152,11 +151,11 @@ async function warehouseForm(req, res, id) {
         <div class="si-surface-head"><h2>${isNew ? 'مستودع جديد' : 'تعديل'}</h2></div>
         <form method="post" action="${isNew ? '/inventory/warehouses/new' : '/inventory/warehouses/' + id}" class="si-meta" style="padding:1rem 1.1rem 1.25rem">
           <input type="hidden" name="id" value="${wh ? wh.id : 0}">
-          <label>الرمز <span class="muted" style="font-weight:500">(فارغ = تلقائي)</span>
-            <input class="si-field" name="code" value="${esc(wh?.code || '')}" dir="ltr" autocomplete="off">
+          <label>رقم المستودع
+            <input class="si-field" name="code" type="text" inputmode="numeric" pattern="[0-9]*" value="${esc(wh?.code || '')}" dir="ltr" autocomplete="off" placeholder="مثال: 1" title="أرقام فقط — فارغ = تلقائي">
           </label>
           <label class="si-span-2">اسم المستودع *
-            <input class="si-field" name="name_ar" required value="${esc(wh?.name_ar || '')}" autocomplete="off">
+            <input class="si-field" name="name_ar" required value="${esc(wh?.name_ar || '')}" autocomplete="off" placeholder="اسم المستودع">
           </label>
           <div class="si-span-2" style="display:flex;gap:.5rem;margin-top:.35rem">
             <button class="si-btn si-btn--primary" type="submit">حفظ</button>

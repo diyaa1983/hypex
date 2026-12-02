@@ -154,7 +154,7 @@
   cursor: pointer;
 }
 
-/* مواد F3: باركود | اسم | رقم المادة — سطر واحد */
+/* مواد F3 مثل المندوب: رقم المادة + الاسم */
 .hx-lk__row--item {
   flex-direction: row;
   flex-wrap: nowrap;
@@ -163,14 +163,17 @@
   text-align: right;
 }
 
-.hx-lk__row--item .hx-lk__bc,
+.hx-lk__row--item .hx-lk__code,
 .hx-lk__row--item .hx-lk__sku {
-  flex: 0 0 auto;
-  font-size: 11px;
-  font-weight: 700;
-  color: #1e4d8c;
+  flex: 0 0 5.5rem;
+  max-width: 7rem;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1a4480;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hx-lk__row--item .hx-lk__nm {
@@ -184,6 +187,51 @@
   text-overflow: ellipsis;
   text-align: right;
 }
+
+.hx-lk__row--item .hx-lk__bc {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.hx-lk__row--item .hx-lk__check {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #1e4d8c;
+  cursor: pointer;
+}
+
+.hx-lk__row--item.is-selected {
+  background: #dce9f8 !important;
+  outline: 1px solid #1e4d8c;
+}
+
+.hx-lk__add {
+  border: 1px solid #0f3a7a;
+  background: linear-gradient(180deg, #3a6ea5 0%, #0f3a7a 100%);
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.hx-lk__add:disabled,
+.hx-lk__add.is-inactive {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hx-lk__add:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
 
 /* عملاء/موردين F7: رقم | اسم — سطر واحد */
 .hx-lk__row--party {
@@ -245,8 +293,9 @@
   outline: none;
 }
 
-/* زر فتح قائمة F7 بجانب حقل العميل */
+/* حقل قائمة: السهم داخل الحقل */
 .hx-lov-wrap {
+  position: relative;
   display: flex;
   align-items: stretch;
   gap: 0;
@@ -259,7 +308,41 @@
 .hx-lov-wrap > select {
   flex: 1 1 auto;
   min-width: 0;
-  width: auto !important;
+  width: 100% !important;
+}
+
+/* سهم select داخل الحقل بشكل واضح وأنيق */
+select.hx-select-infield,
+select.si-field,
+select.js-unit,
+select.js-tax {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-color: #fff !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231a4480' d='M1.1 1.2a.9.9 0 0 1 1.27 0L6 4.82l3.63-3.62a.9.9 0 1 1 1.27 1.27L6.64 6.73a.9.9 0 0 1-1.28 0L1.1 2.47a.9.9 0 0 1 0-1.27z'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: left 0.65rem center !important;
+  background-size: 11px 7px !important;
+  padding-inline-end: 0.65rem !important;
+  padding-inline-start: 1.85rem !important;
+  cursor: pointer;
+}
+
+[dir="ltr"] select.hx-select-infield,
+[dir="ltr"] select.si-field,
+[dir="ltr"] select.js-unit,
+[dir="ltr"] select.js-tax {
+  background-position: right 0.65rem center !important;
+  padding-right: 1.85rem !important;
+  padding-left: 0.65rem !important;
+}
+
+select.hx-select-infield::-ms-expand,
+select.si-field::-ms-expand,
+select.js-unit::-ms-expand,
+select.js-tax::-ms-expand {
+  display: none;
 }
 
 td .hx-lov-wrap,
@@ -272,7 +355,12 @@ td .hx-lov-wrap,
 .hx-lov-btn,
 .si-item-pick.hx-lov-btn,
 button.si-item-pick {
-  flex: 0 0 1.55rem;
+  position: absolute;
+  inset-inline-start: 1px;
+  top: 1px;
+  bottom: 1px;
+  z-index: 2;
+  flex: none;
   width: 1.55rem;
   min-width: 1.55rem;
   margin: 0;
@@ -280,28 +368,80 @@ button.si-item-pick {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #808080;
-  border-inline-start: none;
-  border-radius: 0;
-  background: linear-gradient(180deg, #f4f4f4 0%, #d4d0c8 55%, #c8c4bc 100%);
-  color: #0f3a7a;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #1a4480;
   cursor: pointer;
   box-sizing: border-box;
   font-size: 0;
   line-height: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.hx-lov-wrap > .si-field,
+.hx-lov-wrap > input {
+  padding-inline-start: 1.7rem !important;
+}
+
+/* رقم المادة: السهم بجانب الحقل يميناً — خارج النص فلا يغطي الرقم/الاسم */
+.si-item-sku-wrap {
+  position: relative;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  direction: ltr !important;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  gap: 0;
+}
+.si-item-sku-wrap > input.js-item-sku {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  padding-left: 0.35rem !important;
+  padding-right: 0.35rem !important;
+  padding-inline: 0.35rem !important;
+  text-align: left !important;
+  border-start-end-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+.si-item-sku-wrap > .hx-lov-btn,
+.si-item-sku-wrap > .si-item-pick,
+.si-item-sku-wrap > button.si-item-pick {
+  position: static !important;
+  inset: auto !important;
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  flex: 0 0 1.45rem !important;
+  width: 1.45rem !important;
+  min-width: 1.45rem !important;
+  height: auto !important;
+  align-self: stretch !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  border-inline-start: 0 !important;
+  border-left: 0 !important;
+  border-radius: 0 5px 5px 0 !important;
+  background: #f8fafc !important;
+  box-shadow: none !important;
 }
 
 .hx-lov-btn:hover,
 .si-item-pick.hx-lov-btn:hover,
 button.si-item-pick:hover {
-  background: linear-gradient(180deg, #fafafa 0%, #dedad2 55%, #d0ccc4 100%);
-  color: #1e4d8c;
+  background: rgba(26, 68, 128, 0.08);
+  border-color: transparent;
+  color: #0f3a7a;
 }
 
 .hx-lov-btn:active,
 button.si-item-pick:active {
-  border-color: #404040 #808080 #808080 #404040;
-  background: #c8c4bc;
+  background: rgba(26, 68, 128, 0.14);
+  color: #0b2f66;
 }
 
 .hx-lov-btn__ico {
@@ -317,18 +457,9 @@ body.co-ora-body .si-item-pick,
   align-self: stretch;
 }
 
-body.co-ora-body .hx-lov-wrap > .si-field,
-.co-ora-skin .hx-lov-wrap > .si-field,
-body.co-ora-body .hx-lov-wrap > select,
-.co-ora-skin .hx-lov-wrap > select,
-body.co-ora-body .si-item-sku-wrap input.js-item-sku,
-.co-ora-skin .si-item-sku-wrap input.js-item-sku {
-  border-start-end-radius: 0 !important;
-  border-end-end-radius: 0 !important;
-}
-
 body.co-ora-body .si-item-sku-wrap,
 .co-ora-skin .si-item-sku-wrap {
+  position: relative;
   display: inline-flex;
   width: 100%;
   max-width: 100%;

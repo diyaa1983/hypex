@@ -136,14 +136,18 @@ body.app-mdi-page-parked .app-mdi-layer {
   pointer-events: none !important;
 }
 
+/* فوق طبقة القائمة (1150) حتى لا تُغطّى الشاشة وتبدو «لا تعمل» */
 .app-mdi-screen-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1145;
+  z-index: 1160;
   background: #fff;
 }
 .app-mdi-screen-overlay[hidden] {
   display: none !important;
+}
+body.app-mdi-page-parked .app-mdi-screen-overlay:not([hidden]) {
+  z-index: 1160;
 }
 .app-mdi-screen-frame {
   display: none;
