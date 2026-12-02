@@ -2199,30 +2199,41 @@ const oracleRepItemsHandler = async (req, res) => {
     ? 'cat-totals'
     : req.oracleAllRepsStandalone
       ? 'all-reps'
-      : '';
+      : req.oracleInvoicesStandalone
+        ? 'invoices'
+        : '';
   const isCatTotalsStandalone = standaloneKind === 'cat-totals';
   const isAllRepsStandalone = standaloneKind === 'all-reps';
+  const isInvoicesStandalone = standaloneKind === 'invoices';
   const isStandalone = !!standaloneKind;
   const BASE = isCatTotalsStandalone
     ? '/sales/reports/oracle-cat-totals'
     : isAllRepsStandalone
       ? '/sales/reports/oracle-all-reps'
-      : '/sales/reports/oracle-rep-items';
+      : isInvoicesStandalone
+        ? '/sales/reports/oracle-invoices'
+        : '/sales/reports/oracle-rep-items';
   const SESSION_FILTER_KEY = isCatTotalsStandalone
     ? 'oraCatTotalsFilter'
     : isAllRepsStandalone
       ? 'oraAllRepsFilter'
-      : 'oraRepItemsFilter';
+      : isInvoicesStandalone
+        ? 'oraInvoicesFilter'
+        : 'oraRepItemsFilter';
   const PAGE_TITLE = isCatTotalsStandalone
     ? 'مجاميع الفئات Oracle'
     : isAllRepsStandalone
       ? 'مبيعات جميع المندوبين Oracle'
-      : 'مبيعات المندوب حسب المادة والفئة Oracle';
+      : isInvoicesStandalone
+        ? 'فواتير المبيعات Oracle'
+        : 'مبيعات المندوب حسب المادة والفئة Oracle';
   const REPORT_ROUTE = isCatTotalsStandalone
     ? 'report_oracle_rep_cat_totals'
     : isAllRepsStandalone
       ? 'report_oracle_all_reps'
-      : 'report_oracle_rep_item_sales';
+      : isInvoicesStandalone
+        ? 'report_oracle_invoices'
+        : 'report_oracle_rep_item_sales';
   try {
   const asList = (value) => {
     const raw = Array.isArray(value) ? value : value != null && String(value) !== '' ? [value] : [];
@@ -2245,7 +2256,11 @@ const oracleRepItemsHandler = async (req, res) => {
       ? 'cat-totals'
       : isAllRepsStandalone
         ? 'all-reps'
-        : String(src.ora_view || 'summary').trim() || 'summary',
+        : isInvoicesStandalone
+          ? (['invoice-sum', 'invoice'].includes(String(src.ora_view || '').trim())
+              ? String(src.ora_view).trim()
+              : 'invoice-sum')
+          : String(src.ora_view || 'summary').trim() || 'summary',
     run: '1',
   });
   // Post/Redirect/Get: بعد POST نخزّن الفلاتر ونحوّل إلى GET حتى لا يظهر Confirm Form Resubmission عند الرجوع من الفاتورة
@@ -2308,14 +2323,24 @@ const oracleRepItemsHandler = async (req, res) => {
   let oraMode = String(params.ora_mode || '').trim() === 'all_oracle' ? 'all_oracle' : 'hypex';
   if (isAllRepsStandalone) oraMode = 'all_oracle';
   const oraViewRaw = String(params.ora_view || 'summary').trim().toLowerCase();
-  const oraViewMapped =
-    oraViewRaw === 'detail' || oraViewRaw === 'invoice' ? 'summary' : oraViewRaw;
-  let oraView = ['summary', 'cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps'].includes(oraViewMapped)
+  const oraViewMapped = isInvoicesStandalone
+    ? oraViewRaw
+    : oraViewRaw === 'detail' || oraViewRaw === 'invoice'
+      ? 'summary'
+      : oraViewRaw;
+  let oraView = (
+    isInvoicesStandalone
+      ? ['invoice-sum', 'invoice']
+      : ['summary', 'cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps']
+  ).includes(oraViewMapped)
     ? oraViewMapped
-    : 'summary';
+    : isInvoicesStandalone
+      ? 'invoice-sum'
+      : 'summary';
   if (isCatTotalsStandalone) oraView = 'cat-totals';
-  if (isAllRepsStandalone) {
-    oraView = 'all-reps';
+  if (isAllRepsStandalone) oraView = 'all-reps';
+  if (isInvoicesStandalone && oraView !== 'invoice' && oraView !== 'invoice-sum') {
+    oraView = 'invoice-sum';
   }
   // GET مع run=1 (بعد التحويل من POST أو رابط مباشر)
   const run =
@@ -4392,7 +4417,7 @@ const oracleRepItemsHandler = async (req, res) => {
     return { summaryHtml, catAmtQtyHtml, detailHtml, invoiceHtml, invoiceSumHtml, catTotalsHtml };
     };
     const needDetail = false;
-    const needInvoice = false;
+    const needInvoice = isInvoicesStandalone || oraView === 'invoice';
     const netV = netRows.length
       ? buildOraViews(netRows, { needDetail, needInvoice })
       : { summaryHtml: '', catAmtQtyHtml: '', detailHtml: '', invoiceHtml: '', invoiceSumHtml: '', catTotalsHtml: '' };
@@ -4403,12 +4428,23 @@ const oracleRepItemsHandler = async (req, res) => {
       ? 'cat-totals'
       : isAllRepsStandalone || oraMode === 'all_oracle'
         ? 'all-reps'
-        : ['cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'summary'].includes(oraView)
-          ? oraView
-          : 'summary';
+        : isInvoicesStandalone
+          ? (oraView === 'invoice' ? 'invoice' : 'invoice-sum')
+          : ['cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'summary'].includes(oraView)
+            ? oraView
+            : 'summary';
     const viewBtn = (id, label) =>
       `<button type="button" class="si-btn${defaultView === id ? ' si-btn--primary' : ''}" data-ora-view="${id}">${label}</button>`;
-    const toolsHtml = isStandalone
+    const toolsHtml = isInvoicesStandalone
+      ? `<div class="ora-tools no-print">
+        <button type="button" class="si-btn" id="ora-excel-btn">Excel</button>
+        ${viewBtn('invoice-sum', 'إجمالي')}
+        ${viewBtn('invoice', 'تفصيلي')}
+        <label class="ora-cust-quick no-print" title="فلتر إضافي على اسم العميل في العرض الحالي">
+          <input type="search" id="ora-cust-quick-q" class="si-field" placeholder="بحث عميل…" autocomplete="off">
+        </label>
+      </div>`
+      : isStandalone
       ? `<div class="ora-tools no-print">
         <button type="button" class="si-btn" id="ora-excel-btn">Excel</button>
       </div>`
@@ -4439,6 +4475,10 @@ const oracleRepItemsHandler = async (req, res) => {
       : isAllRepsStandalone
         ? `${toolsHtml}
       ${panel('all-reps', allRepsPanelHtml)}`
+      : isInvoicesStandalone
+        ? `${toolsHtml}
+      ${panel('invoice-sum', netV.invoiceSumHtml)}
+      ${panel('invoice', netV.invoiceHtml || emptyNet)}`
       : `${toolsHtml}
       ${panel('summary', sumHtml)}
       ${panel('cat-amt-qty', netV.catAmtQtyHtml || '')}
@@ -4453,9 +4493,11 @@ const oracleRepItemsHandler = async (req, res) => {
     ? 'cat-totals'
     : isAllRepsStandalone || oraMode === 'all_oracle'
       ? 'all-reps'
-      : ['cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'summary'].includes(oraView)
-        ? oraView
-        : 'summary';
+      : isInvoicesStandalone
+        ? (oraView === 'invoice' ? 'invoice' : 'invoice-sum')
+        : ['cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps', 'summary'].includes(oraView)
+          ? oraView
+          : 'summary';
   const oraViewBtn = (id, label) =>
     `<button type="button" class="si-btn${defaultViewOpen === id ? ' si-btn--primary' : ''}" data-ora-view="${id}">${label}</button>`;
   const fullOraToolsHtml = `<div class="ora-tools no-print">
@@ -4487,7 +4529,16 @@ const oracleRepItemsHandler = async (req, res) => {
     tableBlock = `<p class="muted" style="padding:.5rem 0">حدّد الفلاتر ثم اضغط «عرض».</p>`;
   }
   // دائماً كبسات العرض ظاهرة عند فتح التقرير (قبل وبعد التشغيل)
-  stickyToolsHtml = isStandalone
+  stickyToolsHtml = isInvoicesStandalone
+    ? `<div class="ora-tools no-print">
+        <button type="button" class="si-btn" id="ora-excel-btn">Excel</button>
+        ${oraViewBtn('invoice-sum', 'إجمالي')}
+        ${oraViewBtn('invoice', 'تفصيلي')}
+        <label class="ora-cust-quick no-print" title="فلتر إضافي على اسم العميل في العرض الحالي">
+          <input type="search" id="ora-cust-quick-q" class="si-field" placeholder="بحث عميل…" autocomplete="off">
+        </label>
+      </div>`
+    : isStandalone
     ? `<div class="ora-tools no-print"><button type="button" class="si-btn" id="ora-excel-btn">Excel</button></div>`
     : fullOraToolsHtml;
 
@@ -4558,18 +4609,22 @@ const oracleRepItemsHandler = async (req, res) => {
     <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome" data-report-route="${REPORT_ROUTE}" data-hx-print-landscape="1"${standaloneKind ? ` data-ora-standalone="${standaloneKind}"` : ''}>
       <div class="ora-report-sticky-chrome">
       ${ui.hero({
-        mark: isCatTotalsStandalone ? '∑' : isAllRepsStandalone ? '👥' : '📦',
+        mark: isCatTotalsStandalone ? '∑' : isAllRepsStandalone ? '👥' : isInvoicesStandalone ? '🧾' : '📦',
         kicker: 'تقارير المبيعات',
         title: isCatTotalsStandalone
           ? 'مجاميع الفئات (Oracle)'
           : isAllRepsStandalone
             ? 'مبيعات جميع المندوبين (Oracle)'
-            : 'مبيعات المندوب حسب المادة والفئة (Oracle)',
+            : isInvoicesStandalone
+              ? 'فواتير المبيعات (Oracle)'
+              : 'مبيعات المندوب حسب المادة والفئة (Oracle)',
         subtitle: isCatTotalsStandalone
           ? 'كراتين · إضافي · مبلغ لكل فئة — مع فلاتر المندوب والعميل والفئة والسنة'
           : isAllRepsStandalone
             ? 'مجاميع مبيعات كل المندوبين حسب رقم المندوب في Oracle — مع فلاتر الفترة والفئة'
-            : 'مبيعات عملاء المندوب المربوطين به — بما فيها المبيعات السابقة تحت مندوب آخر',
+            : isInvoicesStandalone
+              ? 'عرض إجمالي لكل فاتورة أو تفصيلي ببنود الفاتورة — مع جميع الفلاتر'
+              : 'مبيعات عملاء المندوب المربوطين به — بما فيها المبيعات السابقة تحت مندوب آخر',
         actions: [
           ui.printAction(),
           { label: 'عرض التقرير', submit: true, form: 'ora-rep-filter', primary: true },
@@ -4579,7 +4634,9 @@ const oracleRepItemsHandler = async (req, res) => {
       <p class="muted no-print ora-report-sticky-note">${
         isAllRepsStandalone
           ? 'يعرض مجاميع كل مندوبي Oracle حسب MAN_NUM للفترة المختارة — بدون تقييد بربط عملاء هايبكس.'
-          : 'عند اختيار مندوب: المبيعات حسب ربط العميل به في هايبكس — وتشمل مبيعات العميل السابقة حتى لو سُجّلت تحت مندوب آخر في Oracle.'
+          : isInvoicesStandalone
+            ? 'إجمالي = صف لكل فاتورة · تفصيلي = بنود كل فاتورة (فئة/مادة/كمية/خصم/صافي).'
+            : 'عند اختيار مندوب: المبيعات حسب ربط العميل به في هايبكس — وتشمل مبيعات العميل السابقة حتى لو سُجّلت تحت مندوب آخر في Oracle.'
       }</p>
       <div class="si-rail no-print">
         <form id="ora-rep-filter" method="post" action="${esc(BASE)}" class="si-search report-sales-filters ora-filter-row" data-app-busy-msg="جاري تحميل التقرير…">
@@ -6861,17 +6918,25 @@ const oracleRepItemsHandler = async (req, res) => {
       });
 
       var ORA_STANDALONE_EL = document.querySelector('.si-report-page[data-ora-standalone]');
-      var ORA_STANDALONE_VIEW = ORA_STANDALONE_EL
+      var ORA_STANDALONE_KIND = ORA_STANDALONE_EL
         ? String(ORA_STANDALONE_EL.getAttribute('data-ora-standalone') || '')
         : '';
-      var ORA_STANDALONE = !!ORA_STANDALONE_VIEW;
-      var ORA_UI_STATE_KEY = ORA_STANDALONE_VIEW === 'cat-totals'
+      var ORA_STANDALONE = !!ORA_STANDALONE_KIND;
+      var ORA_STANDALONE_VIEWS = ORA_STANDALONE_KIND === 'invoices'
+        ? ['invoice-sum', 'invoice']
+        : ORA_STANDALONE_KIND
+          ? [ORA_STANDALONE_KIND]
+          : null;
+      var ORA_UI_STATE_KEY = ORA_STANDALONE_KIND === 'cat-totals'
         ? 'hypex:ora-cat-totals-ui'
-        : ORA_STANDALONE_VIEW === 'all-reps'
+        : ORA_STANDALONE_KIND === 'all-reps'
           ? 'hypex:ora-all-reps-ui'
-          : 'hypex:ora-rep-items-ui';
+          : ORA_STANDALONE_KIND === 'invoices'
+            ? 'hypex:ora-invoices-ui'
+            : 'hypex:ora-rep-items-ui';
       function oraDefaultView() {
-        return ORA_STANDALONE_VIEW || 'summary';
+        if (ORA_STANDALONE_KIND === 'invoices') return 'invoice-sum';
+        return ORA_STANDALONE_KIND || 'summary';
       }
       function oraScrollEl() {
         return document.querySelector('.si-print-area.report-sales-result');
@@ -6882,9 +6947,13 @@ const oracleRepItemsHandler = async (req, res) => {
           var qEl = document.getElementById('ora-cust-quick-q');
           var sc = oraScrollEl();
           var payload = {
-            view: ORA_STANDALONE
-              ? oraDefaultView()
-              : (btn ? (btn.getAttribute('data-ora-view') || 'summary') : 'summary'),
+            view: ORA_STANDALONE_KIND === 'invoices'
+              ? (btn && ORA_STANDALONE_VIEWS.indexOf(btn.getAttribute('data-ora-view') || '') >= 0
+                  ? btn.getAttribute('data-ora-view')
+                  : oraDefaultView())
+              : ORA_STANDALONE
+                ? oraDefaultView()
+                : (btn ? (btn.getAttribute('data-ora-view') || 'summary') : 'summary'),
             q: qEl ? String(qEl.value || '') : '',
             scroll: sc ? sc.scrollTop : 0,
             ts: Date.now()
@@ -6948,9 +7017,13 @@ const oracleRepItemsHandler = async (req, res) => {
         });
       }
       function switchOraView(which) {
-        if (ORA_STANDALONE) which = oraDefaultView();
+        if (ORA_STANDALONE_VIEWS) {
+          if (!which || ORA_STANDALONE_VIEWS.indexOf(which) < 0) which = oraDefaultView();
+        }
         if (!which) which = oraDefaultView();
-        if (which === 'detail' || which === 'invoice') which = 'summary';
+        // في التقرير الكامل التفصيلي/الفاتورة كانت تُعاد للملخص؛ تقرير الفواتير المنفصل يحتاج invoice
+        if (which === 'detail') which = 'summary';
+        if (which === 'invoice' && ORA_STANDALONE_KIND !== 'invoices') which = 'summary';
         if (which === 'invoice-net') which = 'invoice-sum';
         var target = document.querySelector('.ora-view[data-ora-view-panel="' + which + '"]');
         if (!target) {
@@ -6972,8 +7045,15 @@ const oracleRepItemsHandler = async (req, res) => {
         saveOraUiState();
       }
       function restoreOraUiState() {
-        if (ORA_STANDALONE) {
+        if (ORA_STANDALONE && ORA_STANDALONE_KIND !== 'invoices') {
           switchOraView(oraDefaultView());
+          return;
+        }
+        if (ORA_STANDALONE_KIND === 'invoices') {
+          var stInv = readOraUiState();
+          var wantInv = stInv && stInv.view ? String(stInv.view) : oraDefaultView();
+          if (ORA_STANDALONE_VIEWS.indexOf(wantInv) < 0) wantInv = oraDefaultView();
+          switchOraView(wantInv);
           return;
         }
         var st = readOraUiState();
@@ -7237,6 +7317,13 @@ const oracleAllRepsHandler = (req, res) => {
 };
 router.get('/sales/reports/oracle-all-reps', guard('report_oracle_all_reps'), oracleAllRepsHandler);
 router.post('/sales/reports/oracle-all-reps', guard('report_oracle_all_reps'), oracleAllRepsHandler);
+
+const oracleInvoicesHandler = (req, res) => {
+  req.oracleInvoicesStandalone = true;
+  return oracleRepItemsHandler(req, res);
+};
+router.get('/sales/reports/oracle-invoices', guard('report_oracle_invoices'), oracleInvoicesHandler);
+router.post('/sales/reports/oracle-invoices', guard('report_oracle_invoices'), oracleInvoicesHandler);
 
 /* صورة QR المحفوظة من Oracle Forms — لا نكشف مسار القرص للمتصفح */
 router.get(

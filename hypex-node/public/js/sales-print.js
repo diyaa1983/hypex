@@ -406,7 +406,7 @@
   function wantsLandscapePrint(content) {
     var c = String(content || '');
     if (
-      /si-report-visits|si-report-tours|si-report-detailed|data-hx-print-landscape|ora-year-compare|ora-summary-pick|report_oracle_rep_item_sales|report_oracle_rep_cat_totals|report_oracle_all_reps|report_oracle_item_moves/.test(
+      /si-report-visits|si-report-tours|si-report-detailed|data-hx-print-landscape|ora-year-compare|ora-summary-pick|report_oracle_rep_item_sales|report_oracle_rep_cat_totals|report_oracle_all_reps|report_oracle_invoices|report_oracle_item_moves/.test(
         c
       )
     ) {
@@ -418,9 +418,10 @@
     if (/\/sales\/reports\/oracle-rep-items/.test(p)) return true;
     if (/\/sales\/reports\/oracle-cat-totals/.test(p)) return true;
     if (/\/sales\/reports\/oracle-all-reps/.test(p)) return true;
+    if (/\/sales\/reports\/oracle-invoices/.test(p)) return true;
     if (/\/sales\/reports\/oracle-item-moves/.test(p)) return true;
     return !!document.querySelector(
-      '.si-report-visits, .si-report-tours, [data-hx-print-landscape="1"], [data-report-route="report_oracle_rep_item_sales"], [data-report-route="report_oracle_rep_cat_totals"], [data-report-route="report_oracle_all_reps"], [data-report-route="report_oracle_item_moves"]'
+      '.si-report-visits, .si-report-tours, [data-hx-print-landscape="1"], [data-report-route="report_oracle_rep_item_sales"], [data-report-route="report_oracle_rep_cat_totals"], [data-report-route="report_oracle_all_reps"], [data-report-route="report_oracle_invoices"], [data-report-route="report_oracle_item_moves"]'
     );
   }
 
