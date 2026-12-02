@@ -507,6 +507,56 @@
     return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
+  function decodeHtmlAttrUrl(url) {
+    return String(url || '')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/g, "'");
+  }
+
+  function liveImgDataUrl(src) {
+    var want = decodeHtmlAttrUrl(src);
+    var wantPath = '';
+    var wantSearch = '';
+    try {
+      var wu = new URL(want, window.location.href);
+      wantPath = wu.pathname;
+      wantSearch = wu.search;
+    } catch (e0) {
+      wantPath = want.split('?')[0];
+      wantSearch = want.indexOf('?') >= 0 ? '?' + want.split('?').slice(1).join('?') : '';
+    }
+    var imgs = document.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      if (!img || !img.complete || !(img.naturalWidth > 0)) continue;
+      var attr = decodeHtmlAttrUrl(img.getAttribute('src') || '');
+      var cur = img.currentSrc || img.src || '';
+      var match = attr === want;
+      if (!match) {
+        try {
+          var cu = new URL(cur, window.location.href);
+          match = cu.pathname === wantPath && cu.search === wantSearch;
+        } catch (e1) {
+          match = false;
+        }
+      }
+      if (!match) continue;
+      try {
+        var canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext('2d').drawImage(img, 0, 0);
+        return canvas.toDataURL('image/png');
+      } catch (e2) {
+        /* tainted canvas — جرّب fetch */
+      }
+    }
+    return null;
+  }
+
   /** تضمين الصور (QR/شعار) كـ data URL قبل إرسال HTML لـ wkhtmltopdf */
   function inlineImagesForPdf(html) {
     var srcs = [];
@@ -518,11 +568,15 @@
 
     return Promise.all(
       srcs.map(function (url) {
-        var abs = url;
+        var fromLive = liveImgDataUrl(url);
+        if (fromLive) return Promise.resolve({ url: url, data: fromLive });
+
+        var decoded = decodeHtmlAttrUrl(url);
+        var abs = decoded;
         try {
-          abs = new URL(url, window.location.href).href;
+          abs = new URL(decoded, window.location.href).href;
         } catch (e) {
-          /* keep relative */
+          /* keep */
         }
         return fetch(abs, { credentials: 'same-origin', cache: 'force-cache' })
           .then(function (r) {
@@ -555,7 +609,6 @@
       return out;
     });
   }
-
 
   var _hxPdfObjectUrl = null;
 
@@ -612,13 +665,31 @@
           return;
         }
       } catch (e) { /* ignore */ }
-      // بعض المتصفحات تمنع print عبر iframe للـ blob — نفتح مؤقتاً
-      var w = window.open(url, '_blank');
-      if (w) {
+      // طباعة عبر iframe مخفي في نفس الصفحة (بدون تاب جديد)
+      var ghost = document.getElementById('hx-pdf-print-ghost');
+      if (ghost) ghost.remove();
+      ghost = document.createElement('iframe');
+      ghost.id = 'hx-pdf-print-ghost';
+      ghost.src = url;
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none';
+      document.body.appendChild(ghost);
+      var done = false;
+      function doGhostPrint() {
+        if (done) return;
+        done = true;
+        try {
+          ghost.contentWindow.focus();
+          ghost.contentWindow.print();
+        } catch (e2) { /* ignore */ }
         setTimeout(function () {
-          try { w.focus(); w.print(); } catch (e2) { /* ignore */ }
-        }, 700);
+          try { ghost.remove(); } catch (e3) { /* ignore */ }
+        }, 2000);
       }
+      ghost.onload = function () {
+        setTimeout(doGhostPrint, 400);
+      };
+      setTimeout(doGhostPrint, 1500);
     });
     btnClose.addEventListener('click', closePdfViewer);
     btnDl.addEventListener('click', function () {

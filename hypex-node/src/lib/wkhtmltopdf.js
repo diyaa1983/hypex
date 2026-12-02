@@ -120,7 +120,9 @@ function rewriteOracleQrUrls(html) {
     /((?:src|href)=["'])([^"']*oracle-sales-invoice\/qr\?[^"']*)(["'])/gi,
     (full, pre, url, post) => {
       try {
-        const q = url.split('?')[1] || '';
+        let raw = String(url || '');
+        raw = raw.replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"');
+        const q = raw.split('?')[1] || '';
         const params = new URLSearchParams(q);
         const year = Number(params.get('year') || 0) || 0;
         const invoiceNo = Number(params.get('invoice_no') || params.get('v_num') || 0) || 0;
@@ -248,13 +250,13 @@ async function htmlToPdf(html, opts = {}) {
     '--margin-left',
     margin,
     '--footer-center',
-    '[page]/[topage]',
+    '[page] / [topage]',
     '--footer-font-size',
-    '8',
+    '10',
     '--footer-font-name',
     'Arial',
     '--footer-spacing',
-    '1',
+    '4',
     '--disable-smart-shrinking',
     htmlFile,
     pdfFile,

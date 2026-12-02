@@ -7521,7 +7521,7 @@ router.get('/sales/reports/oracle-sales-invoice', guard('report_oracle_sales_inv
           </header>
 
           ${toolbar}
-          ${result}
+          <div class="si-print-area">${result}</div>
         </div>`,
     })
   );
