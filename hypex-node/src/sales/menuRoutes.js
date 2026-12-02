@@ -2195,7 +2195,17 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
 
 /* ═══════════════ مبيعات المندوب حسب المادة والفئة Oracle ═══════════════ */
 const oracleRepItemsHandler = async (req, res) => {
-  const BASE = '/sales/reports/oracle-rep-items';
+  const isCatTotalsStandalone = !!req.oracleCatTotalsStandalone;
+  const BASE = isCatTotalsStandalone
+    ? '/sales/reports/oracle-cat-totals'
+    : '/sales/reports/oracle-rep-items';
+  const SESSION_FILTER_KEY = isCatTotalsStandalone ? 'oraCatTotalsFilter' : 'oraRepItemsFilter';
+  const PAGE_TITLE = isCatTotalsStandalone
+    ? 'مجاميع الفئات Oracle'
+    : 'مبيعات المندوب حسب المادة والفئة Oracle';
+  const REPORT_ROUTE = isCatTotalsStandalone
+    ? 'report_oracle_rep_cat_totals'
+    : 'report_oracle_rep_item_sales';
   try {
   const asList = (value) => {
     const raw = Array.isArray(value) ? value : value != null && String(value) !== '' ? [value] : [];
@@ -2210,7 +2220,9 @@ const oracleRepItemsHandler = async (req, res) => {
     report_year: asList(src.report_year),
     report_month: asList(src.report_month),
     ora_mode: String(src.ora_mode || '').trim() === 'all_oracle' ? 'all_oracle' : 'hypex',
-    ora_view: String(src.ora_view || 'summary').trim() || 'summary',
+    ora_view: isCatTotalsStandalone
+      ? 'cat-totals'
+      : String(src.ora_view || 'summary').trim() || 'summary',
     run: '1',
   });
   // Post/Redirect/Get: بعد POST نخزّن الفلاتر ونحوّل إلى GET حتى لا يظهر Confirm Form Resubmission عند الرجوع من الفاتورة
@@ -2218,7 +2230,7 @@ const oracleRepItemsHandler = async (req, res) => {
     const bodyParams = { ...(req.query || {}), ...(req.body || {}) };
     const packed = packOraRepItemsFilter(bodyParams);
     if (req.session) {
-      req.session.oraRepItemsFilter = packed;
+      req.session[SESSION_FILTER_KEY] = packed;
       await new Promise((resolve, reject) => {
         req.session.save((err) => (err ? reject(err) : resolve()));
       });
@@ -2245,9 +2257,9 @@ const oracleRepItemsHandler = async (req, res) => {
   // مسح فلتر آخر عرض عند الإغلاق (فتح جديد = شاشة فارغة)
   if (req.method === 'GET' && String((req.query || {}).clear_view || '') === '1' && req.session) {
     try {
-      delete req.session.oraRepItemsFilter;
+      delete req.session[SESSION_FILTER_KEY];
     } catch (eClr) {
-      req.session.oraRepItemsFilter = null;
+      req.session[SESSION_FILTER_KEY] = null;
     }
     await new Promise((resolve, reject) => {
       req.session.save((err) => (err ? reject(err) : resolve()));
@@ -2260,8 +2272,8 @@ const oracleRepItemsHandler = async (req, res) => {
   }
   // GET: استرجاع فلاتر آخر تشغيل من الجلسة فقط عند run=1 (تصغير/استعادة — ليس بعد الإغلاق)
   let params = { ...(req.query || {}) };
-  if (String(params.run || '') === '1' && req.session && req.session.oraRepItemsFilter) {
-    params = { ...req.session.oraRepItemsFilter, ...params };
+  if (String(params.run || '') === '1' && req.session && req.session[SESSION_FILTER_KEY]) {
+    params = { ...req.session[SESSION_FILTER_KEY], ...params };
   }
   const store = Number(params.store || 4) || 4;
   const oracleRepNos = asList(params.sales_rep_id).map((id) => Number(id)).filter((id) => id > 0);
@@ -2274,9 +2286,10 @@ const oracleRepItemsHandler = async (req, res) => {
   const oraViewRaw = String(params.ora_view || 'summary').trim().toLowerCase();
   const oraViewMapped =
     oraViewRaw === 'detail' || oraViewRaw === 'invoice' ? 'summary' : oraViewRaw;
-  const oraView = ['summary', 'cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps'].includes(oraViewMapped)
+  let oraView = ['summary', 'cat-amt-qty', 'invoice-sum', 'cat-totals', 'all-reps'].includes(oraViewMapped)
     ? oraViewMapped
     : 'summary';
+  if (isCatTotalsStandalone) oraView = 'cat-totals';
   // GET مع run=1 (بعد التحويل من POST أو رابط مباشر)
   const run =
     String(params.run || '') === '1' ||
@@ -4367,7 +4380,11 @@ const oracleRepItemsHandler = async (req, res) => {
           : 'summary';
     const viewBtn = (id, label) =>
       `<button type="button" class="si-btn${defaultView === id ? ' si-btn--primary' : ''}" data-ora-view="${id}">${label}</button>`;
-    const toolsHtml = `<div class="ora-tools no-print">
+    const toolsHtml = isCatTotalsStandalone
+      ? `<div class="ora-tools no-print">
+        <button type="button" class="si-btn" id="ora-excel-btn">Excel</button>
+      </div>`
+      : `<div class="ora-tools no-print">
         <button type="button" class="si-btn" id="ora-excel-btn">Excel</button>
         ${viewBtn('summary', 'ملخص')}
         ${viewBtn('cat-amt-qty', 'تفاصيل المبالغ والكراتين للفئات')}
@@ -4383,7 +4400,10 @@ const oracleRepItemsHandler = async (req, res) => {
         lazy ? ' data-ora-lazy="1"' : ''
       }${defaultView === id ? '' : ' hidden'}>${html || emptyNet}</div>`;
     const sumHtml = netV.summaryHtml || '';
-    rowsHtml = `${toolsHtml}
+    rowsHtml = isCatTotalsStandalone
+      ? `${toolsHtml}
+      ${panel('cat-totals', netV.catTotalsHtml)}`
+      : `${toolsHtml}
       ${panel('summary', sumHtml)}
       ${panel('cat-amt-qty', netV.catAmtQtyHtml || '')}
       ${panel('invoice-sum', netV.invoiceSumHtml)}
@@ -4436,8 +4456,10 @@ const oracleRepItemsHandler = async (req, res) => {
   } else {
     tableBlock = `<p class="muted" style="padding:.5rem 0">حدّد الفلاتر ثم اضغط «عرض».</p>`;
   }
-  // دائماً كل كبسات العرض ظاهرة عند فتح التقرير (قبل وبعد التشغيل)
-  stickyToolsHtml = fullOraToolsHtml;
+  // دائماً كبسات العرض ظاهرة عند فتح التقرير (قبل وبعد التشغيل)
+  stickyToolsHtml = isCatTotalsStandalone
+    ? `<div class="ora-tools no-print"><button type="button" class="si-btn" id="ora-excel-btn">Excel</button></div>`
+    : fullOraToolsHtml;
 
   const repsJson = JSON.stringify(reps).replace(/</g, '\\u003c');
   const customersJson = JSON.stringify(
@@ -4503,13 +4525,17 @@ const oracleRepItemsHandler = async (req, res) => {
     }))
   ).replace(/</g, '\\u003c');
   const body = `
-    <div class="si-stage si-report-page report-sales-page" data-report-route="report_oracle_rep_item_sales" data-hx-print-landscape="1">
+    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome" data-report-route="${REPORT_ROUTE}" data-hx-print-landscape="1">
       <div class="ora-report-sticky-chrome">
       ${ui.hero({
-        mark: '📦',
+        mark: isCatTotalsStandalone ? '∑' : '📦',
         kicker: 'تقارير المبيعات',
-        title: 'مبيعات المندوب حسب المادة والفئة (Oracle)',
-        subtitle: 'مبيعات عملاء المندوب المربوطين به — بما فيها المبيعات السابقة تحت مندوب آخر',
+        title: isCatTotalsStandalone
+          ? 'مجاميع الفئات (Oracle)'
+          : 'مبيعات المندوب حسب المادة والفئة (Oracle)',
+        subtitle: isCatTotalsStandalone
+          ? 'كراتين · إضافي · مبلغ لكل فئة — مع فلاتر المندوب والعميل والفئة والسنة'
+          : 'مبيعات عملاء المندوب المربوطين به — بما فيها المبيعات السابقة تحت مندوب آخر',
         actions: [
           ui.printAction(),
           { label: 'عرض التقرير', submit: true, form: 'ora-rep-filter', primary: true },
@@ -4618,8 +4644,8 @@ const oracleRepItemsHandler = async (req, res) => {
       </div>
       <style>
         /* تثبيت الترويسة: التمرير فقط داخل نتائج التقرير */
-        body:has(.si-report-page[data-report-route="report_oracle_rep_item_sales"]) .main.si-main,
-        body:has(.si-report-page[data-report-route="report_oracle_rep_item_sales"]) main.main {
+        body:has(.si-report-page.ora-rep-items-chrome) .main.si-main,
+        body:has(.si-report-page.ora-rep-items-chrome) main.main {
           display: flex !important;
           flex-direction: column !important;
           overflow: hidden !important;
@@ -4627,7 +4653,7 @@ const oracleRepItemsHandler = async (req, res) => {
           height: 100% !important;
           max-height: 100% !important;
         }
-        body:has(.si-report-page[data-report-route="report_oracle_rep_item_sales"]) .hx-ora-screen {
+        body:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen {
           flex: 1 1 auto;
           min-height: 0;
           height: 100%;
@@ -4635,19 +4661,19 @@ const oracleRepItemsHandler = async (req, res) => {
           flex-direction: column;
           overflow: hidden;
         }
-        body:has(.si-report-page[data-report-route="report_oracle_rep_item_sales"]) .hx-ora-screen-title {
+        body:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen-title {
           flex: 0 0 auto;
           position: relative !important;
           top: auto !important;
         }
-        body:has(.si-report-page[data-report-route="report_oracle_rep_item_sales"]) .hx-ora-screen-body {
+        body:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen-body {
           flex: 1 1 auto;
           min-height: 0;
           display: flex;
           flex-direction: column;
           overflow: hidden;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] {
+        .si-report-page.ora-rep-items-chrome {
           flex: 1 1 auto;
           min-height: 0;
           height: 100%;
@@ -4655,7 +4681,7 @@ const oracleRepItemsHandler = async (req, res) => {
           flex-direction: column;
           overflow: hidden;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-report-sticky-chrome {
+        .si-report-page.ora-rep-items-chrome .ora-report-sticky-chrome {
           flex: 0 0 auto;
           position: relative !important;
           top: auto !important;
@@ -4665,7 +4691,7 @@ const oracleRepItemsHandler = async (req, res) => {
           background: #d4d0c8;
           box-shadow: 0 1px 0 #808080;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .si-print-area.report-sales-result {
+        .si-report-page.ora-rep-items-chrome .si-print-area.report-sales-result {
           flex: 1 1 auto;
           min-height: 0;
           overflow: auto !important;
@@ -4673,41 +4699,41 @@ const oracleRepItemsHandler = async (req, res) => {
           overscroll-behavior: contain;
           padding: 0 .15rem .75rem;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-report-sticky-note {
+        .si-report-page.ora-rep-items-chrome .ora-report-sticky-note {
           margin: 0 0 .3rem;
           font-size: .78rem;
           line-height: 1.35;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-report-sticky-chrome .si-hero {
+        .si-report-page.ora-rep-items-chrome .ora-report-sticky-chrome .si-hero {
           margin-bottom: .35rem;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-report-sticky-chrome .ora-tools {
+        .si-report-page.ora-rep-items-chrome .ora-report-sticky-chrome .ora-tools {
           display: flex;
           flex-wrap: wrap;
           gap: .35rem;
           margin: .5rem 0 0;
           align-items: center;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-report-sticky-chrome .ora-tools .si-btn {
+        .si-report-page.ora-rep-items-chrome .ora-report-sticky-chrome .ora-tools .si-btn {
           min-height: 2rem;
           padding: .25rem .7rem;
           font-size: .82rem;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-cust-quick {
+        .si-report-page.ora-rep-items-chrome .ora-cust-quick {
           display: inline-flex;
           align-items: center;
           margin: 0;
           min-width: 11rem;
           flex: 0 1 14rem;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-cust-quick .si-field {
+        .si-report-page.ora-rep-items-chrome .ora-cust-quick .si-field {
           min-height: 2rem;
           height: 2rem;
           padding: .2rem .55rem;
           font-size: .82rem;
           width: 100%;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .si-rail {
+        .si-report-page.ora-rep-items-chrome .si-rail {
           display: block;
           border-radius: 10px;
           padding: .55rem .7rem .6rem;
@@ -4835,11 +4861,11 @@ const oracleRepItemsHandler = async (req, res) => {
          * مهم: أي overflow-x غير visible على غلاف الجدول يحوّل overflow-y إلى auto
          * فيصير الغلاف scrollport وتختفي رؤوس الأعمدة عند تمرير منطقة النتائج.
          */
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .si-table-wrap.ora-portrait-wrap,
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-portrait-wrap,
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-rep-body,
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-cust-block,
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-summary-block {
+        .si-report-page.ora-rep-items-chrome .si-table-wrap.ora-portrait-wrap,
+        .si-report-page.ora-rep-items-chrome .ora-portrait-wrap,
+        .si-report-page.ora-rep-items-chrome .ora-rep-body,
+        .si-report-page.ora-rep-items-chrome .ora-cust-block,
+        .si-report-page.ora-rep-items-chrome .ora-summary-block {
           max-width: none;
           max-height: none !important;
           height: auto !important;
@@ -4851,9 +4877,9 @@ const oracleRepItemsHandler = async (req, res) => {
           border-collapse: separate !important;
           border-spacing: 0;
         }
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-portrait-table thead th,
-        .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-portrait-table th.ora-vhead,
-        body.co-ora-body .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-portrait-table thead th {
+        .si-report-page.ora-rep-items-chrome .ora-portrait-table thead th,
+        .si-report-page.ora-rep-items-chrome .ora-portrait-table th.ora-vhead,
+        body.co-ora-body .si-report-page.ora-rep-items-chrome .ora-portrait-table thead th {
           writing-mode: horizontal-tb;
           white-space: nowrap;
           height: auto;
@@ -5563,11 +5589,11 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         @media print {
           @page { size: A4 landscape; margin: 6mm 5mm 8mm 5mm; }
-          body:has(.si-report-page[data-report-route="report_oracle_rep_item_sales"]) .main.si-main,
-          body:has(.si-report-page[data-report-route="report_oracle_rep_item_sales"]) .hx-ora-screen,
-          body:has(.si-report-page[data-report-route="report_oracle_rep_item_sales"]) .hx-ora-screen-body,
-          .si-report-page[data-report-route="report_oracle_rep_item_sales"],
-          .si-report-page[data-report-route="report_oracle_rep_item_sales"] .si-print-area.report-sales-result {
+          body:has(.si-report-page.ora-rep-items-chrome) .main.si-main,
+          body:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen,
+          body:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen-body,
+          .si-report-page.ora-rep-items-chrome,
+          .si-report-page.ora-rep-items-chrome .si-print-area.report-sales-result {
             display: block !important;
             position: static !important;
             top: auto !important;
@@ -5676,7 +5702,7 @@ const oracleRepItemsHandler = async (req, res) => {
       <div class="si-print-area report-sales-result">${tableBlock}</div>
       <script>
       (function pinOraReportChrome() {
-        var page = document.querySelector('.si-report-page[data-report-route="report_oracle_rep_item_sales"]');
+        var page = document.querySelector('.si-report-page.ora-rep-items-chrome');
         if (!page) return;
         var chrome = page.querySelector('.ora-report-sticky-chrome');
         var result = page.querySelector('.si-print-area.report-sales-result');
@@ -7109,7 +7135,7 @@ const oracleRepItemsHandler = async (req, res) => {
   return res.send(
     ui.salesPage({
       user: req.session.user,
-      title: 'مبيعات المندوب حسب المادة والفئة Oracle',
+      title: PAGE_TITLE,
       bodyHtml: body,
       css: ['/assets/css/report-sales.css'],
       js: ['/assets/js/sales-print.js', '/assets/js/report-sales-table-sort.js'],
@@ -7120,7 +7146,7 @@ const oracleRepItemsHandler = async (req, res) => {
     return res.status(500).send(
       ui.salesPage({
         user: req.session && req.session.user,
-        title: 'مبيعات المندوب حسب المادة والفئة Oracle',
+        title: PAGE_TITLE,
         bodyHtml: `<div class="si-stage"><div class="alert alert-error">${esc(
           String((e && e.message) || e || 'خطأ داخلي')
         )}</div><p class="muted"><a href="${esc(BASE)}">العودة للتقرير</a></p></div>`,
@@ -7131,6 +7157,13 @@ const oracleRepItemsHandler = async (req, res) => {
 };
 router.get('/sales/reports/oracle-rep-items', guard('report_oracle_rep_item_sales'), oracleRepItemsHandler);
 router.post('/sales/reports/oracle-rep-items', guard('report_oracle_rep_item_sales'), oracleRepItemsHandler);
+
+const oracleCatTotalsHandler = (req, res) => {
+  req.oracleCatTotalsStandalone = true;
+  return oracleRepItemsHandler(req, res);
+};
+router.get('/sales/reports/oracle-cat-totals', guard('report_oracle_rep_cat_totals'), oracleCatTotalsHandler);
+router.post('/sales/reports/oracle-cat-totals', guard('report_oracle_rep_cat_totals'), oracleCatTotalsHandler);
 
 /* صورة QR المحفوظة من Oracle Forms — لا نكشف مسار القرص للمتصفح */
 router.get(
