@@ -170,13 +170,16 @@ function watermarkCss() {
     .hx-logo-wm{display:none!important}
     .hx-doc-sheet,.hx-print-content,.si-print-area,.ora-stmt,.hx-print-doc{position:relative}
     @media print{
+      /* absolute داخل الورقة — fixed يسبب صفحة فارغة ثانية في Chrome */
       .hx-logo-wm{
-        display:flex!important;position:fixed!important;inset:0!important;
+        display:flex!important;position:absolute!important;inset:0!important;
         align-items:center;justify-content:center;pointer-events:none;z-index:0;opacity:.05;
+        width:100%!important;height:100%!important;max-height:100%!important;
+        overflow:hidden!important;
         -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important
       }
       .hx-logo-wm img{
-        width:min(58%,380px)!important;max-width:380px!important;max-height:380px!important;
+        width:min(52%,320px)!important;max-width:320px!important;max-height:320px!important;
         height:auto!important;object-fit:contain;filter:grayscale(.15)
       }
       .hx-doc-sheet > *:not(.hx-logo-wm),
@@ -383,6 +386,9 @@ async function renderStandalonePrintPage({
       margin-top:2.8rem;width:100%;
       display:flex;flex-direction:column;align-items:flex-end
     }
+    @media print{
+      .inv-v1-sign{margin-top:1.4rem}
+    }
     .inv-v1-sign-label{font-size:10pt;font-weight:700;color:#1e3a5f;margin-bottom:1.8rem;text-align:center;width:12rem}
     .inv-v1-sign-line{border-bottom:1px solid #0f172a;width:12rem;margin:0}
     /* تاريخ الطباعة + المستخدم — زاوية الصفحة السفلية اليسرى (ليس تحت المحتوى) */
@@ -399,13 +405,13 @@ async function renderStandalonePrintPage({
     }
     @media print{
       .inv-v1-table thead th{background:#5b6b7c!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      /* الطباعة: زاوية الورقة السفلية اليسرى ثابتاً */
-      .hx-doc-sheet{min-height:0;padding-bottom:10mm}
+      /* بدون min-height/fixed حتى لا تُنشأ صفحة فارغة */
+      .hx-doc-sheet{min-height:0!important;height:auto!important;padding-bottom:8mm!important}
       .hx-doc-sheet > .inv-v1-printmeta,
       .inv-v1-printmeta{
-        position:fixed!important;
-        left:7mm!important;
-        bottom:4mm!important;
+        position:absolute!important;
+        left:2mm!important;
+        bottom:2mm!important;
         right:auto!important;
         margin:0!important;
         width:auto!important;
@@ -474,10 +480,16 @@ async function renderStandalonePrintPage({
     ${watermarkCss()}
     ${invCss}
     @media print{
-      body{background:#fff}
+      html,body{background:#fff!important;height:auto!important;min-height:0!important;overflow:visible!important}
       .no-print,.hx-doc-bar{display:none!important}
-      .hx-doc-sheet{max-width:none;margin:0;padding:0;box-shadow:none;position:relative}
-      @page{size:A4 ${pageSize === 'landscape' ? 'landscape' : 'portrait'};margin:8mm 7mm 14mm 7mm}
+      .hx-doc-sheet{
+        max-width:none!important;width:auto!important;margin:0!important;padding:0 0 6mm!important;
+        box-shadow:none!important;position:relative!important;
+        min-height:0!important;height:auto!important;overflow:visible!important;
+        page-break-after:avoid!important;break-after:avoid-page!important
+      }
+      body[data-hx-page="landscape"] .hx-doc-sheet{min-height:0!important}
+      @page{size:A4 ${pageSize === 'landscape' ? 'landscape' : 'portrait'};margin:8mm 7mm 8mm 7mm}
     }
   </style>
 </head>
