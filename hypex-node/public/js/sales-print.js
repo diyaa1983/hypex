@@ -199,6 +199,15 @@
     });
     ensureInvoiceTotalsAfterTable(clone);
     moveTotalsToTableEnd(clone);
+    /* حقول القراءة فقط → نص ثابت ليطابق شكل الطباعة في PDF/wkhtml */
+    clone.querySelectorAll('input.si-field, .si-field[readonly]').forEach(function (inp) {
+      var d = document.createElement('div');
+      d.className = String(inp.className || 'si-field') + ' si-field--printval';
+      var dir = inp.getAttribute('dir');
+      if (dir) d.setAttribute('dir', dir);
+      d.textContent = inp.value != null ? String(inp.value) : String(inp.textContent || '');
+      if (inp.parentNode) inp.parentNode.replaceChild(d, inp);
+    });
     return clone.innerHTML;
   }
 
@@ -338,11 +347,12 @@
       '.ora-stmt-meta{font-size:9pt;color:#334155;margin:2px 0 0}' +
       '.hx-print-foot{margin:10px 0 0;padding:4px 0 0;border-top:0;font:500 6.5pt Arial,Helvetica,sans-serif;color:#94a3b8;text-align:left;direction:rtl}' +
       '.inv-print-lines{display:block;margin:0 0 8px}' +
-      '.inv-print-totals,.ora-stmt-totals.inv-print-totals{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 0!important;width:100%;page-break-inside:avoid}' +
-      '.ora-stat{display:flex;flex-direction:column;gap:2px;border:1px solid #cbd5e1;padding:4px 6px;background:#fff}' +
-      '.ora-stat span{font-size:7.5pt;color:#64748b;font-weight:700}' +
-      '.ora-stat strong{font-size:9pt;font-weight:800;font-variant-numeric:tabular-nums}' +
-      '.ora-stat--balance{background:#e0f2fe!important;border:2px solid #0369a1!important}' +
+      '.inv-print-totals,.ora-stmt-totals.inv-print-totals{display:table!important;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:6px 0;margin:12px 0 0!important;page-break-inside:avoid}' +
+      '.inv-print-totals>.ora-stat,.ora-stmt-totals.inv-print-totals>.ora-stat{display:table-cell!important;width:33%;vertical-align:top;border:1px solid #cbd5e1;padding:4px 6px;background:#fff}' +
+      '.ora-stat{border:1px solid #cbd5e1;padding:4px 6px;background:#fff}' +
+      '.ora-stat span{display:block;font-size:7.5pt;color:#64748b;font-weight:700}' +
+      '.ora-stat strong{display:block;font-size:9pt;font-weight:800;font-variant-numeric:tabular-nums}' +
+      '.ora-stat--balance{background:#e0f2fe!important;border:2px solid #0369a1!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.ora-stat--balance span,.ora-stat--balance strong{color:#0c4a6e!important}' +
       '.ora-stmt-cheques{margin-top:10px;padding:6px 0 4px;border-top:1px dashed #000;border-bottom:1px dashed #000;background:transparent;color:#000}' +
       '.ora-stmt-cheques__title{margin:0 0 6px;font:800 10pt Arial,Helvetica,sans-serif;text-decoration:underline;text-align:right;color:#000;border:0}' +
@@ -354,14 +364,29 @@
       '.ora-stmt-chq-table td.col-chq-date,.ora-stmt-chq-table td.col-chq-recv,.ora-stmt-chq-table td[dir="ltr"]{white-space:nowrap}' +
       '.ora-stmt-chq-table tfoot .ora-stmt-chq-total td{border-top:1px dashed #000!important;text-decoration:underline;padding-top:5px}' +
       '.ora-stmt-chq-table tfoot strong{font-weight:800;text-decoration:underline}' +
-      '.ora-doc-head{display:flex!important;gap:8px;align-items:flex-start;padding:6px!important}' +
-      '.ora-doc-meta{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px;flex:1 1 auto;min-width:0}' +
-      '.ora-doc-meta .si-f{display:flex;flex-direction:column;gap:0}' +
-      '.ora-doc-meta .si-f-head{font:700 7pt Arial,Helvetica,sans-serif;color:#64748b}' +
-      '.ora-doc-meta .si-field{border:0!important;border-bottom:1px solid #cbd5e1!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:1px 0!important;font:800 9pt Arial,Helvetica,sans-serif!important;color:#0f172a!important;width:100%;text-align:right}' +
-      '.ora-doc-qr{width:100px!important;padding:3px!important;border:1px solid #94a3b8!important}' +
-      '.ora-doc-qr img{width:92px!important;height:92px!important}' +
-      '.ora-doc-qr figcaption{font-size:6.5pt!important;margin-top:2px!important}' +
+      /* تخطيط فاتورة Oracle متوافق مع wkhtmltopdf (بدون grid) */ +
+      '.ora-doc-head{display:table!important;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:8px 0;padding:6px!important;box-sizing:border-box}' +
+      '.ora-doc-meta{display:table-cell!important;width:auto;vertical-align:top}' +
+      '.ora-doc-meta .si-f{display:inline-block!important;width:32%;vertical-align:top;box-sizing:border-box;padding:0 4px 6px 0;margin:0}' +
+      '.ora-doc-meta .si-f--cust{width:48%!important}' +
+      '.ora-doc-meta .si-f--docno,.ora-doc-meta .si-f--date{width:32%!important}' +
+      '.ora-doc-meta .si-f-head{display:block;font:700 7pt Arial,Helvetica,sans-serif;color:#64748b;margin:0 0 1px}' +
+      '.ora-doc-meta .si-field,.ora-doc-meta .si-field--printval{display:block;border:0!important;border-bottom:1px solid #94a3b8!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:2px 0!important;margin:0;font:800 9pt Arial,Helvetica,sans-serif!important;color:#0f172a!important;width:100%;text-align:right;min-height:1.1em}' +
+      '.ora-doc-qr{display:table-cell!important;width:110px!important;vertical-align:top;padding:4px!important;border:1px solid #94a3b8!important;background:#fff;text-align:center}' +
+      '.ora-doc-qr img{width:96px!important;height:96px!important;display:block;margin:0 auto}' +
+      '.ora-doc-qr figcaption{font-size:6.5pt!important;margin-top:2px!important;color:#64748b}' +
+      '.ora-doc-foot{display:table!important;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:12px 0;padding:8px 10px;box-sizing:border-box}' +
+      '.ora-doc-note{display:table-cell!important;vertical-align:top;width:55%}' +
+      '.ora-doc-note__head{display:block;font-size:7pt;font-weight:800;color:#5c6578}' +
+      '.ora-doc-note p{margin:4px 0 0;font-size:8pt;color:#7b8494;line-height:1.4}' +
+      '.ora-doc-totals{display:table!important;border-collapse:collapse;font-size:9pt;min-width:17rem;float:none;margin:0 0 0 auto;border:1px solid #cfd7e3!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.ora-doc-foot .ora-doc-totals{display:table!important}' +
+      '.ora-doc-totals th,.ora-doc-totals td{border:1px solid #dfe4ec!important;padding:3px 8px}' +
+      '.ora-doc-totals th{background:#eef1f6!important;text-align:right;font-weight:600;color:#43506b;white-space:nowrap}' +
+      '.ora-doc-totals td{text-align:left;font-weight:700;min-width:7rem;font-variant-numeric:tabular-nums}' +
+      '.ora-doc-totals__grand th,.ora-doc-totals__grand td{background:#e3e9fb!important;font-weight:800;color:#1f2a44}' +
+      '.ora-doc-lines th{background:#e2e8f0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.ora-doc-lines tfoot .ora-doc-lines__sum td{background:#f1f5f9!important;font-weight:800}' +
       '.si-surface,.ora-stmt-body,.inv-print-lines{border:1px solid #bbb;padding:0;margin:0 0 8px;overflow:visible!important}' +
       '.si-surface-head{padding:4px 6px;border-bottom:1px solid #ccc;font-weight:700}' +
       '.si-table-wrap,.ora-stmt,.hx-print-doc,.inv-print-doc{overflow:visible!important;position:relative}' +

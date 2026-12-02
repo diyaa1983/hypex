@@ -156,16 +156,28 @@ function prepareHtmlForPdf(html) {
     '<style>' +
     'html,body{background:#fff!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0;padding:0}' +
     '.hx-print-doc,.hx-doc-sheet,.si-print-area{height:auto!important;min-height:0!important;page-break-after:avoid!important;position:relative;z-index:1}' +
-    '.hx-logo-wm{display:none!important}' +
+    '.hx-logo-wm,.si-hero,.sidebar,.no-print,.si-rail,.ora-nav,.ora-filters,.si-btn{display:none!important}' +
     'img{max-width:100%;page-break-inside:avoid}' +
     'img.hx-print-logo{width:96px!important;max-width:110px!important;max-height:96px!important;height:auto!important}' +
     '.hx-print-head{position:relative;z-index:2;page-break-after:avoid}' +
-    '.ora-doc-qr img{width:112px!important;height:112px!important;object-fit:contain}' +
+    '.ora-doc-head{display:table!important;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:8px 0}' +
+    '.ora-doc-meta{display:table-cell!important;vertical-align:top}' +
+    '.ora-doc-meta .si-f{display:inline-block!important;width:32%;vertical-align:top;box-sizing:border-box;padding:0 4px 6px 0}' +
+    '.ora-doc-meta .si-f--cust{width:48%!important}' +
+    '.ora-doc-meta .si-f-head{display:block;font:700 7pt Arial,Helvetica,sans-serif;color:#64748b}' +
+    '.ora-doc-meta .si-field,.ora-doc-meta .si-field--printval{display:block;border:0!important;border-bottom:1px solid #94a3b8!important;background:transparent!important;padding:2px 0!important;font:800 9pt Arial,Helvetica,sans-serif!important;color:#0f172a!important;width:100%;text-align:right}' +
+    '.ora-doc-qr{display:table-cell!important;width:110px!important;vertical-align:top;padding:4px!important;border:1px solid #94a3b8!important;text-align:center;background:#fff}' +
+    '.ora-doc-qr img{width:96px!important;height:96px!important;object-fit:contain}' +
+    '.ora-doc-foot{display:table!important;width:100%;table-layout:fixed}' +
+    '.ora-doc-note{display:table-cell!important;vertical-align:top}' +
+    '.ora-doc-totals{border-collapse:collapse!important;border:1px solid #cfd7e3!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.ora-doc-totals th{background:#eef1f6!important}' +
+    '.ora-doc-totals__grand th,.ora-doc-totals__grand td{background:#e3e9fb!important}' +
+    '.ora-doc-lines th{background:#e2e8f0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.si-surface{border:1px solid #bbb;margin:0 0 8px}' +
     '.hx-print-foot{page-break-before:avoid!important;page-break-after:avoid!important;margin:2px 0 0!important;padding:0!important;border:0!important}' +
-    '.hx-print-doc,.hx-print-doc>*{page-break-after:auto!important}' +
     '.hx-print-doc>*:last-child,.hx-print-foot{page-break-after:avoid!important}' +
     'tr{page-break-inside:auto}' +
-    'table,th,td{background-color:#fff}' +
     '</style>';
   if (/<\/head>/i.test(out)) {
     out = out.replace(/<\/head>/i, pdfGuard + '</head>');
