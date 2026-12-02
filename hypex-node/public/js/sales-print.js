@@ -367,17 +367,11 @@
       '.si-surface-head{padding:4px 6px;border-bottom:1px solid #ccc;font-weight:700}' +
       '.si-table-wrap,.ora-stmt,.hx-print-doc,.inv-print-doc{overflow:visible!important;position:relative}' +
       /* absolute وليس fixed — fixed+inset:0 يسبب صفحة فارغة أولى في Chromium */
-      '.hx-logo-wm{display:flex!important;position:absolute;top:35%;left:0;right:0;align-items:center;justify-content:center;' +
-      'pointer-events:none;z-index:0;opacity:.05;height:0;overflow:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      '.hx-logo-wm img{width:320px!important;max-width:55%!important;max-height:320px!important;height:auto!important}' +
+      '.hx-logo-wm{display:none!important}' +
       '.hx-print-doc{padding-bottom:2mm;margin:0;position:relative;z-index:1;page-break-before:auto;break-before:auto}' +
       '.hx-print-head{page-break-after:avoid;break-after:avoid;page-break-inside:avoid;position:relative;z-index:1;margin:0 0 8px}' +
       '.si-hero,.sidebar,.no-print,.si-rail,.ora-filters,.si-btn{display:none!important}' +
-      'img.hx-print-logo{max-width:' +
-      LOGO_MAX +
-      'px!important;max-height:' +
-      LOGO_MAX +
-      'px!important;width:auto!important;height:auto!important;object-fit:contain!important}'
+      'img.hx-print-logo,.hx-print-head img{width:96px!important;max-width:110px!important;max-height:96px!important;height:auto!important;object-fit:contain!important}'
     );
   }
 
@@ -414,7 +408,7 @@
       '</title><style>' +
       tableCss(landscape) +
       '</style></head><body>' +
-      (b.watermarkEnabled !== false ? watermarkHtml(b.logo) : '') +
+      '' + /* علامة مائية معطّلة في الطباعة/PDF */
       buildHeader(b) +
       '<div class="hx-print-doc">' +
       content +
@@ -495,7 +489,7 @@
   /** طباعة صفحة الفاتورة كما تظهر — المجاميع تبقى تحت الجدول */
   function printCurrentSheet() {
     ensureInvoiceTotalsAfterTable(document);
-    ensureWatermarkOnPage(brandFromDom().logo, brandFromDom().watermarkEnabled);
+    ensureWatermarkOnPage(brandFromDom().logo, false);
     try {
       window.focus();
       window.print();
@@ -687,7 +681,8 @@
     });
     // علامة مائية عند العرض (إن مفعّلة في الإعدادات)
     fetchBrandThen(function (b) {
-      ensureWatermarkOnPage(b.logo, b.watermarkEnabled !== false);
+      /* لا نحقن علامة مائية في DOM — تفسد Ctrl+P والطباعة */
+      ensureWatermarkOnPage(b.logo, false);
     });
     if (document.body && document.body.getAttribute('data-hx-auto-print') === '1') {
       setTimeout(runPrint, 400);

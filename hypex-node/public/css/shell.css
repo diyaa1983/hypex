@@ -80,42 +80,45 @@ label,
   }
 }
 
-/* علامة مائية — عند الطباعة فقط */
+/* علامة مائية — للعرض فقط؛ الطباعة/PDF بدونها (fixed+min يكسر الصفحات) */
 .hx-logo-wm {
   display: none !important;
 }
-@media print {
-  .hx-logo-wm {
+@media screen {
+  .hx-logo-wm.hx-logo-wm--sheet {
     display: flex !important;
-    position: fixed !important;
-    inset: 0 !important;
+    position: absolute !important;
+    top: 35% !important;
+    left: 0 !important;
+    right: 0 !important;
     align-items: center !important;
     justify-content: center !important;
     pointer-events: none !important;
     z-index: 0 !important;
     opacity: 0.05 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
+    height: 0 !important;
+    overflow: visible !important;
   }
-  .hx-logo-wm img {
-    width: min(58%, 380px) !important;
-    max-width: 380px !important;
-    max-height: 380px !important;
+  .hx-logo-wm.hx-logo-wm--sheet img {
+    width: 280px !important;
+    max-width: 280px !important;
+    max-height: 280px !important;
     height: auto !important;
     object-fit: contain !important;
-    filter: grayscale(0.12);
   }
-  .hx-print-content,
-  .si-print-area,
-  .hx-doc-sheet,
-  .ora-stmt {
-    position: relative;
+}
+@media print {
+  .hx-logo-wm {
+    display: none !important;
   }
-  .hx-print-content > *:not(.hx-logo-wm),
-  .si-print-area > *:not(.hx-logo-wm),
-  .hx-doc-sheet > *:not(.hx-logo-wm) {
-    position: relative;
-    z-index: 1;
+  img.hx-print-logo,
+  .hx-print-head img,
+  .si-print-area img[alt=""],
+  header img {
+    max-width: 120px !important;
+    max-height: 120px !important;
+    width: auto !important;
+    height: auto !important;
   }
   .no-print {
     display: none !important;
