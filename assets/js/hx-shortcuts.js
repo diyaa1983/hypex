@@ -288,7 +288,7 @@
       '<button type="button" class="hx-lk__x" data-hx-lk-close="1" aria-label="إغلاق">×</button>' +
       '</header>' +
       '<div class="hx-lk__search">' +
-      '<select id="hx-lk-cat" class="hx-lk__input hx-lk__cat" hidden title="فئة Oracle">' +
+      '<select id="hx-lk-cat" class="hx-lk__input hx-lk__cat" hidden title="فئة المادة">' +
       '<option value="">— كل الفئات —</option>' +
       '</select>' +
       '<input type="search" id="hx-lk-q" class="hx-lk__input" placeholder="…ابحث" autocomplete="off">' +
@@ -502,32 +502,21 @@
     qEl.value = '';
     var catEl = modal.querySelector('#hx-lk-cat');
     if (catEl) {
-      if (kind === 'items') {
-        catEl.hidden = false;
-        catEl.removeAttribute('hidden');
-        ensureItemCategories(catEl).then(function () {
-          loadList(qEl.value || '');
-        });
-      } else {
-        catEl.hidden = true;
-        catEl.setAttribute('hidden', '');
-        catEl.value = '';
-      }
+      // لا عرض لفلتر الفئة — كل المواد مباشرة
+      catEl.hidden = true;
+      catEl.setAttribute('hidden', '');
+      catEl.value = '';
     }
     modal.hidden = false;
     setTimeout(function () {
       qEl.focus();
     }, 30);
-    if (kind !== 'items') loadList('');
+    loadList('');
   }
 
   function ensureItemCategories(catEl) {
     if (!catEl) return Promise.resolve();
-    if (catEl.dataset.loaded === '1') {
-      var coCat = document.getElementById('co-oracle-cat-filter');
-      if (coCat && coCat.value) catEl.value = coCat.value;
-      return Promise.resolve();
-    }
+    if (catEl.dataset.loaded === '1') return Promise.resolve();
     return fetch(baseUrl('/api/lookup/item-categories'), {
       credentials: 'same-origin',
       headers: { Accept: 'application/json' },
@@ -540,10 +529,14 @@
         catEl.innerHTML = '<option value="">— كل الفئات —</option>';
         (data.rows || []).forEach(function (row) {
           var o = document.createElement('option');
-          o.value = String(row.cat || '');
-          var code = String(row.cat || '');
+          var id = row.id != null ? String(row.id) : '';
+          var code = String(row.code || row.cat || '');
           var name = String(row.name || '');
-          o.textContent = code && name && name.indexOf(code) < 0 ? code + ' — ' + name : name || code;
+          o.value = id || code;
+          o.textContent = name || code || id || '—';
+          if (code && name && name.indexOf(code) < 0 && !/^\d+$/.test(code)) {
+            o.textContent = code + ' — ' + name;
+          }
           catEl.appendChild(o);
         });
         catEl.value = cur;
@@ -587,9 +580,17 @@
       url = baseUrl('/api/purchases/suppliers?q=') + encodeURIComponent(q || '');
     } else {
       url = baseUrl('/api/lookup/items?q=') + encodeURIComponent(q || '');
-      var catEl = modal && modal.querySelector('#hx-lk-cat');
-      var cat = catEl ? String(catEl.value || '').trim() : '';
-      if (cat) url += '&cat=' + encodeURIComponent(cat);
+      // فاتورة المبيعات وطلب الشراء: كل المواد بدون فلتر فئة
+      var onSalesDoc =
+        !!document.getElementById('co-doc-bar') ||
+        !!document.getElementById('co-lines-body') ||
+        !!document.getElementById('si-doc-bar') ||
+        !!document.getElementById('si-lines-body');
+      if (!onSalesDoc) {
+        var catEl = modal && modal.querySelector('#hx-lk-cat');
+        var cat = catEl ? String(catEl.value || '').trim() : '';
+        if (cat) url += '&cat=' + encodeURIComponent(cat);
+      }
     }
     fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (r) {

@@ -1868,14 +1868,6 @@
         });
         return;
       }
-      if (!lineHasQty(curLn)) {
-        focusLineField(idx, '.js-uqty', true);
-        hxAlert('أدخل الكمية أو الكمية المجانية قبل الانتقال لسطر جديد.', {
-          title: 'الكمية مطلوبة',
-          kind: 'warning',
-        });
-        return;
-      }
       goToNextLineSku(idx);
       return;
     }
@@ -1986,15 +1978,6 @@
         // سطر جديد فقط بعد اختيار مادة السطر الحالي
         if (!lineHasItem(state.lines[idx])) {
           setMsg('اختر المادة أولاً قبل إضافة سطر جديد.', 'error');
-          return;
-        }
-        if (!lineHasQty(state.lines[idx])) {
-          setMsg('أدخل الكمية أو الكمية المجانية أولاً قبل إضافة سطر جديد.', 'error');
-          focusLineField(idx, '.js-uqty', true);
-          hxAlert('أدخل الكمية أو الكمية المجانية قبل إضافة سطر جديد.', {
-            title: 'الكمية مطلوبة',
-            kind: 'warning',
-          });
           return;
         }
         if (!addEmptyLine()) return;
@@ -2253,19 +2236,7 @@
       '/api/items?q=' + encodeURIComponent(q || ''),
       '/api/lookup/items?q=' + encodeURIComponent(q || ''),
     ];
-    var catFilter = '';
-    try {
-      var catSel = document.getElementById('co-oracle-cat-filter');
-      if (catSel && catSel.value) catFilter = String(catSel.value).trim();
-    } catch (e) {}
-    if (!catFilter && window.__coOracleCatFilter) {
-      catFilter = String(window.__coOracleCatFilter || '').trim();
-    }
-    if (catFilter) {
-      urls = urls.map(function (u) {
-        return u + '&cat=' + encodeURIComponent(catFilter);
-      });
-    }
+    // قائمة المواد بدون فلتر فئة — كل المواد
 
     function finish(data) {
       if (box._coSearchToken !== token) return;
@@ -2421,48 +2392,8 @@
 
   /** منع مغادرة حقل الكمية قبل إدخال كمية > 0 (عند وجود مادة) */
   function enforceQtyBeforeLeave(qtyEl, opts) {
-    opts = opts || {};
-    if (locked || !qtyEl || qtyLeaveGuard) return true;
-    if (!qtyEl.isConnected) return true;
-    if (!qtyEl.classList || !qtyEl.classList.contains('js-qty')) return true;
-    var tr = qtyEl.closest ? qtyEl.closest('tr[data-idx]') : null;
-    if (!tr) return true;
-    var idx = Number(tr.getAttribute('data-idx'));
-    if (state._holdQtyFocusIdx === idx) return true;
-    try {
-      readLineFromRow(tr);
-    } catch (e) {
-      /* ignore */
-    }
-    var ln = state.lines[idx];
-    if (!lineHasItem(ln)) return true;
-    if (lineHasQty(ln) || lineQtyValue(qtyEl) > 0 || lineQtyExtraValue(ln) > 0) return true;
-
-    var msg = 'أدخل الكمية أو الكمية المجانية للبند قبل مغادرة الحقل.';
-    setMsg(msg, 'error');
-    qtyLeaveGuard = true;
-    window.setTimeout(function () {
-      try {
-        qtyEl.focus();
-        if (typeof qtyEl.select === 'function') qtyEl.select();
-      } catch (e2) {
-        /* ignore */
-      }
-      if (!opts.silentAlert) {
-        hxAlert(msg, { title: 'الكمية مطلوبة', kind: 'warning' }).then(function () {
-          qtyLeaveGuard = false;
-          try {
-            qtyEl.focus();
-            if (typeof qtyEl.select === 'function') qtyEl.select();
-          } catch (e3) {
-            /* ignore */
-          }
-        });
-      } else {
-        qtyLeaveGuard = false;
-      }
-    }, 0);
-    return false;
+    // لا نمنع مغادرة الحقل ولا نُظهر تنبيه الكمية أثناء اختيار المواد — التحقق عند الحفظ فقط
+    return true;
   }
 
   function findFirstLineMissingQty() {
@@ -2495,17 +2426,7 @@
         }
         return false;
       }
-      if (!lineHasQty(lines[i])) {
-        if (!opts.silent) {
-          focusLineField(i, '.js-uqty', true);
-          setMsg('أدخل الكمية أو الكمية المجانية في السطر الحالي قبل إضافة سطر جديد.', 'error');
-          hxAlert('أدخل الكمية أو الكمية المجانية قبل إضافة سطر جديد.', {
-            title: 'الكمية مطلوبة',
-            kind: 'warning',
-          });
-        }
-        return false;
-      }
+
     }
     return true;
   }

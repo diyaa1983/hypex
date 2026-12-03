@@ -3169,3 +3169,322 @@ body.co-ora-body #co-doc-bar .si-tb.si-tb--oracle .si-tb-act-ico { color: #c2410
 body.co-ora-body #co-doc-bar .si-tb.si-tb--unpost .si-tb-act-ico { color: #a16207; }
 body.co-ora-body #co-doc-bar .si-tb.si-tb--unapprove .si-tb-act-ico { color: #7c3aed; }
 body.co-ora-body #co-doc-bar .si-tb.si-tb--danger .si-tb-act-ico { color: #b42318; }
+
+
+/* =====================================================================
+   فاتورة المبيعات — نفس شريط/ألوان/جدول طلب شراء العميل
+   ===================================================================== */
+
+/* شريط أدوات موحّد */
+body.co-ora-body #si-doc-bar.si-cmd.co-unified-bar,
+.co-ora-skin #si-doc-bar.si-cmd.co-unified-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0.15rem 0.35rem !important;
+  width: 100% !important;
+}
+body.co-ora-body #si-doc-bar .si-tb-group--actions,
+.co-ora-skin #si-doc-bar .si-tb-group--actions {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0.1rem 0.55rem !important;
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+body.co-ora-body #si-doc-bar .si-tb-group--export,
+.co-ora-skin #si-doc-bar .si-tb-group--export {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+  margin-inline-start: auto !important;
+  border: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+body.co-ora-body #si-doc-bar .si-tb-group--status,
+.co-ora-skin #si-doc-bar .si-tb-group--status {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 8rem !important;
+  margin: 0 !important;
+  border: 0 !important;
+}
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text,
+.co-ora-skin #si-doc-bar .si-tb.si-tb--text {
+  appearance: none !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  min-height: 32px !important;
+  padding: 0.2rem 0.28rem !important;
+  color: #1a4480 !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.28rem !important;
+}
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text:hover:not(:disabled) {
+  text-decoration: underline !important;
+  color: #0b3d6e !important;
+  background: transparent !important;
+}
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text:disabled { opacity: 0.38 !important; color: #6b7c93 !important; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text.si-tb--danger { color: #b42318 !important; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text.si-tb--save { color: #0f766e !important; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text.si-tb--post { color: #15803d !important; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text.si-tb--oracle { color: #c2410c !important; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text.si-tb--unpost { color: #a16207 !important; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--icon {
+  width: 38px !important; min-width: 38px !important; height: 38px !important; min-height: 38px !important;
+  padding: 0 !important; border: 0 !important; border-radius: 6px !important;
+  background: transparent !important; box-shadow: none !important; color: #1a4480 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+}
+body.co-ora-body #si-doc-bar .si-tb.si-tb--excel { color: #1f6b3a !important; }
+body.co-ora-body #si-doc-bar .si-tb-ico { display: block; width: 24px !important; height: 24px !important; }
+body.co-ora-body #si-doc-bar .si-tb-act-ico { width: 16px; height: 16px; flex-shrink: 0; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--new .si-tb-act-ico { color: #1d4ed8; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--save .si-tb-act-ico { color: #0f766e; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--post .si-tb-act-ico { color: #15803d; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--oracle .si-tb-act-ico { color: #c2410c; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--unpost .si-tb-act-ico { color: #a16207; }
+body.co-ora-body #si-doc-bar .si-tb.si-tb--danger .si-tb-act-ico { color: #b42318; }
+
+/* تخطيط الصفحة: مجاميع ثابتة */
+body.co-ora-body #si-ora-root.co-inv-layout,
+body.co-ora-body .hx-ora-screen-body #si-ora-root {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  background: #fff !important;
+}
+body.co-ora-body #si-sticky-chrome {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  z-index: 40 !important;
+  background: #eef2f7 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  padding-bottom: 0.35rem;
+}
+body.co-ora-body #si-ora-root .co-ora-canvas--body {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  background: #fff !important;
+}
+body.co-ora-body #si-ora-root .co-ora-canvas--body > .si-surface.oracle-rec-block {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: #fff !important;
+}
+body.co-ora-body #si-ora-root .co-ora-canvas--body .si-lines-wrap:has(#si-lines) {
+  flex: 1 1 auto !important;
+  min-height: 8rem !important;
+  overflow: auto !important;
+  border: none !important;
+  background: #fff !important;
+}
+body.co-ora-body #si-ora-root .co-ora-canvas--body .si-doc-foot {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+  z-index: 6 !important;
+}
+body.co-ora-body #si-ora-root .co-ora-ar-panel {
+  flex: 0 0 auto !important;
+  margin-top: 0.5rem !important;
+  max-height: 40vh;
+  overflow: auto;
+}
+
+/* جدول البنود — نفس ألوان طلب الشراء (#1a4480 / #316ac5) */
+body.co-ora-body #si-lines.si-lines--co {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+body.co-ora-body .si-stage #si-lines.si-lines--co thead th,
+.co-ora-skin #si-lines.si-lines--co thead th,
+body.co-ora-body .si-stage #si-lines thead .co-group-head,
+.co-ora-skin #si-lines thead .co-group-head {
+  background: #1a4480 !important;
+  color: #fff !important;
+  border: none !important;
+  border-inline-end: 1px solid rgba(255,255,255,0.12) !important;
+  padding: 7px 4px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+body.co-ora-body .si-stage #si-lines thead .co-unit-sub,
+.co-ora-skin #si-lines thead .co-unit-sub {
+  background: #316ac5 !important;
+  color: #eaf2ff !important;
+  border: none !important;
+  border-inline-end: 1px solid rgba(255,255,255,0.12) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  padding: 4px 2px !important;
+}
+body.co-ora-body #si-lines.si-lines--co thead tr.co-lines-head--group > th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 6 !important;
+}
+body.co-ora-body #si-lines.si-lines--co thead tr.co-lines-head--units > th {
+  position: sticky !important;
+  top: var(--co-head1-h, 30px) !important;
+  z-index: 5 !important;
+}
+body.co-ora-body .si-stage #si-lines.si-lines--co tbody td,
+.co-ora-skin #si-lines.si-lines--co tbody td {
+  border: none !important;
+  border-bottom: 1px solid #e4ebf5 !important;
+  border-inline-end: 1px solid #eef2f7 !important;
+  background: #fff !important;
+  padding: 0 2px !important;
+  height: 28px !important;
+  font-weight: 600 !important;
+  vertical-align: middle !important;
+  color: #0f172a !important;
+}
+body.co-ora-body .si-stage #si-lines.si-lines--co tbody tr:nth-child(even) td,
+.co-ora-skin #si-lines.si-lines--co tbody tr:nth-child(even) td {
+  background: #f8fafc !important;
+}
+body.co-ora-body .si-stage #si-lines.si-lines--co tbody tr:hover td,
+.co-ora-skin #si-lines.si-lines--co tbody tr:hover td {
+  background: #e8f1fb !important;
+}
+body.co-ora-body .si-stage #si-lines.si-lines--co input,
+body.co-ora-body .si-stage #si-lines.si-lines--co select,
+.co-ora-skin #si-lines.si-lines--co input,
+.co-ora-skin #si-lines.si-lines--co select {
+  height: 26px !important;
+  min-height: 26px !important;
+  max-height: 26px !important;
+  padding: 0 3px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  outline: none !important;
+}
+body.co-ora-body .si-stage #si-lines.si-lines--co input:focus,
+body.co-ora-body .si-stage #si-lines.si-lines--co select:focus,
+.co-ora-skin #si-lines.si-lines--co input:focus,
+.co-ora-skin #si-lines.si-lines--co select:focus {
+  background: #d4e8fc !important;
+}
+body.co-ora-body .si-stage #si-lines .co-price-side,
+body.co-ora-body .si-stage #si-lines .co-price-chip,
+.co-ora-skin #si-lines .co-price-side,
+.co-ora-skin #si-lines .co-price-chip {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+body.co-ora-body .si-stage #si-lines .co-tax-cell,
+.co-ora-skin #si-lines .co-tax-cell {
+  text-align: center !important;
+  background: #eef5ff !important;
+}
+body.co-ora-body .si-stage #si-lines .co-tax-cell select.js-tax,
+.co-ora-skin #si-lines .co-tax-cell select.js-tax {
+  background: #e8f1fb !important;
+  color: #1a4480 !important;
+  font-weight: 700 !important;
+  border-radius: 999px !important;
+  text-align: center !important;
+}
+body.co-ora-body .si-stage #si-lines td.si-num-out,
+body.co-ora-body .si-stage #si-lines td.si-row-num,
+body.co-ora-body .si-stage #si-lines td.js-sub,
+body.co-ora-body .si-stage #si-lines td.js-gross,
+.co-ora-skin #si-lines td.si-num-out,
+.co-ora-skin #si-lines td.si-row-num,
+.co-ora-skin #si-lines td.js-sub,
+.co-ora-skin #si-lines td.js-gross {
+  text-align: center !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+}
+body.co-ora-body .si-stage #si-lines .co-pack-cell,
+.co-ora-skin #si-lines .co-pack-cell {
+  text-align: center !important;
+  color: #1a4480 !important;
+  font-weight: 700 !important;
+}
+
+/* أعمدة ك/ق */
+body.co-ora-body .si-stage #si-lines col.co-c-qty-k,
+body.co-ora-body .si-stage #si-lines col.co-c-qty-q,
+body.co-ora-body .si-stage #si-lines col.co-c-extra-k,
+body.co-ora-body .si-stage #si-lines col.co-c-extra-q,
+.co-ora-skin #si-lines col.co-c-qty-k,
+.co-ora-skin #si-lines col.co-c-qty-q,
+.co-ora-skin #si-lines col.co-c-extra-k,
+.co-ora-skin #si-lines col.co-c-extra-q { width: 3.1rem !important; }
+body.co-ora-body .si-stage #si-lines col.co-c-price-k,
+body.co-ora-body .si-stage #si-lines col.co-c-price-q,
+.co-ora-skin #si-lines col.co-c-price-k,
+.co-ora-skin #si-lines col.co-c-price-q { width: 5.4rem !important; }
+
+/* مجاميع الفاتورة — نفس صندوق طلب الشراء */
+body.co-ora-body #si-ora-root .si-doc-foot.oracle-rec-fields-second,
+.co-ora-skin #si-ora-root .si-doc-foot.oracle-rec-fields-second {
+  display: grid !important;
+  grid-template-columns: 0.9fr 1.1fr !important;
+  gap: 0 !important;
+  background: #f8fafc !important;
+  border: none !important;
+  border-top: 1px solid #d7e3f4 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.06) !important;
+}
+body.co-ora-body #si-ora-root .si-doc-foot .si-totals,
+.co-ora-skin #si-ora-root .si-doc-foot .si-totals {
+  border-inline-end: 1px solid #e2e8f0 !important;
+  padding: 12px 14px !important;
+  background: #f8fbff !important;
+}
+body.co-ora-body #si-ora-root .si-doc-foot .si-notes,
+.co-ora-skin #si-ora-root .si-doc-foot .si-notes {
+  padding: 12px 14px !important;
+}
+body.co-ora-body #si-ora-root .si-doc-foot .si-tot-grand strong,
+.co-ora-skin #si-ora-root .si-doc-foot .si-tot-grand strong,
+body.co-ora-body .si-stage #si-ora-root .si-tot-grand strong {
+  display: inline-block !important;
+  min-width: 5.5rem !important;
+  padding: 0.28rem 0.7rem !important;
+  border: 1.5px solid #1a4480 !important;
+  border-radius: 10px !important;
+  background: #eaf2ff !important;
+  color: #1a4480 !important;
+  font-size: 1.25rem !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+}

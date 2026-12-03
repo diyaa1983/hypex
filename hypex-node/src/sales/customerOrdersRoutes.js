@@ -954,7 +954,7 @@ router.get('/api/sales/customer-orders/items', async (req, res) => {
 
 router.get('/api/sales/customer-orders/item-categories', async (req, res) => {
   try {
-    const rows = await invSvc.listItemCategoriesOracle();
+    const rows = await invSvc.listItemCategoriesSystem();
     res.json({ ok: true, rows });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });

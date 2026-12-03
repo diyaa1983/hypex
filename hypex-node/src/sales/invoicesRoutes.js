@@ -6,6 +6,7 @@ const svc = require('./invoicesService');
 const { renderApp, phpUrl, embedUrl } = require('../lib/layout');
 const { esc, fmtAmt, isoToDmy, todayIso } = require('../lib/html');
 const ui = require('../lib/salesUi');
+const { PRINT_ICON_SVG, PDF_ICON_SVG, EXCEL_ICON_SVG, LIST_ICON_SVG } = require('../lib/toolbarIcons');
 const config = require('../config');
 const { ensurePrintBrand, renderStandalonePrintPage, sendStandalonePdf, invoiceV1LinesTableHtml } = require('../lib/printBrand');
 
@@ -86,53 +87,88 @@ function toolbarCaps(user, inv) {
   };
 }
 
+function invStatusBadgeHtml(posted) {
+  const ico = (d) =>
+    `<svg class="co-doc-status__ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="${d}"/></svg>`;
+  if (posted) {
+    return (
+      `<span class="co-doc-status co-doc-status--approved" id="si-doc-status" data-status="posted" title="مرحّلة — قراءة فقط" role="status" aria-live="polite">` +
+      ico('M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1.1 14.3-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z') +
+      `<span class="co-doc-status__txt">مرحّلة</span></span>`
+    );
+  }
+  return (
+    `<span class="co-doc-status co-doc-status--draft" id="si-doc-status" data-status="draft" title="مسودة" role="status" aria-live="polite">` +
+    ico('M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8 13h8v2H8v-2zm0 4h5v2H8v-2z') +
+    `<span class="co-doc-status__txt">مسودة</span></span>`
+  );
+}
+
 function toolbarHtml(caps, inv) {
   const id = inv && inv.id ? Number(inv.id) : 0;
   const posted = !!(inv && inv.is_posted);
-  const b = (idAttr, label, cls, disabled, extra = '', key = '', keyDesc = '') => {
-    const keyHtml = key
-      ? `<span class="si-tb-keywrap" title="${esc(keyDesc || key)}"><kbd class="si-tb-key">${esc(key)}</kbd>${
-          keyDesc ? `<span class="si-tb-keydesc">${esc(keyDesc)}</span>` : ''
-        }</span>`
-      : '';
-    return `<button type="button" class="si-tb ${cls || ''}" id="${idAttr}" ${
+  const svgIco = (paths, view = '0 0 24 24') =>
+    `<svg class="si-tb-act-ico" viewBox="${view}" width="16" height="16" aria-hidden="true" focusable="false">${paths}</svg>`;
+  const b = (idAttr, label, cls, disabled, extra = '', ico = '') => {
+    return `<button type="button" class="si-tb si-tb--text ${cls || ''}" id="${idAttr}" ${
       disabled ? 'disabled' : ''
-    }${extra}><span class="si-tb-lbl">${esc(label)}</span>${keyHtml}</button>`;
+    }${extra}>${ico}<span class="si-tb-lbl">${esc(label)}</span></button>`;
+  };
+  const iconBtn = (idAttr, title, cls, disabled, svg) => {
+    return `<button type="button" class="si-tb si-tb--icon ${cls || ''}" id="${idAttr}" ${
+      disabled ? 'disabled' : ''
+    } title="${esc(title)}" aria-label="${esc(title)}">${svg}</button>`;
   };
   const d = (on) => (on ? '1' : '0');
+  const icoNew = svgIco('<path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>');
+  const icoSave = svgIco(
+    '<path fill="currentColor" d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/>'
+  );
+  const icoPost = svgIco(
+    '<path fill="currentColor" d="M9.2 16.6 4.8 12.2l1.4-1.4 3 3 8.6-8.6 1.4 1.4-10 10z"/>'
+  );
+  const icoUnpost = svgIco(
+    '<path fill="currentColor" d="M12 5v2.2a4.8 4.8 0 1 1-3.4 1.4L6.5 6.5A7.5 7.5 0 1 0 12 4.5V2l4 3.5L12 9V5z"/>'
+  );
+  const icoDelete = svgIco(
+    '<path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>'
+  );
+  const icoArchive = svgIco(
+    '<path fill="currentColor" d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 12H4V8h16v10z"/>'
+  );
+  const icoEmail = svgIco(
+    '<path fill="currentColor" d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5L4 8V6l8 5 8-5v2z"/>'
+  );
+  const icoEinv = svgIco(
+    '<path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15zM8 13h8v2H8v-2zm0 4h6v2H8v-2z"/>'
+  );
 
   return `
-    <div class="si-cmd si-doc-toolbar" id="si-doc-bar" role="toolbar" aria-label="إجراءات الفاتورة"
+    <div class="si-cmd si-doc-toolbar co-unified-bar" id="si-doc-bar" role="toolbar" aria-label="إجراءات الفاتورة"
          data-invoice-id="${id}" data-posted="${posted ? '1' : '0'}"
          data-allow-post="${d(caps.allowPost)}" data-allow-unpost="${d(caps.allowUnpost)}"
          data-allow-delete="${d(caps.allowDelete)}" data-allow-archive="${d(caps.allowArchive)}"
          data-allow-einvoice="${d(caps.allowEinvoice)}">
-      <div class="si-tb-group si-tb-group--core">
-        ${b('si-save', 'حفظ', 'si-tb--save', !caps.canSave, ' data-hx-save="1" title="حفظ — F10"', 'F10', 'حفظ')}
-        ${b('si-post', 'ترحيل', 'si-tb--post', !caps.canPost && !(caps.canSave && !id), ' title="ترحيل"')}
-      </div>
-      <div class="si-tb-group">
-        ${b('si-search', 'القائمة', 'si-tb--ghost', false, ' title="قائمة الفواتير"')}
-        ${b('si-new', 'جديد', 'si-tb--ghost', false, ' title="فاتورة جديدة"')}
-        ${b('si-pdf', 'PDF', '', !caps.canPdf)}
-        ${b('si-print', 'طباعة', '', !caps.canPrint)}
-        ${b('si-excel', 'Excel', '', !caps.canExcel)}
-        ${b('si-archive', 'أرشيف', '', !caps.canArchive)}
-        ${b('si-email', 'Email', '', !caps.canEmail)}
-        ${b('si-einvoice', 'الفوترة', 'si-tb--accent', !caps.canEinvoice)}
-      </div>
-      <div class="si-tb-group si-tb-group--risk">
-        ${b('si-unpost', 'فك الترحيل', '', !caps.canUnpost)}
-        ${b(
-          'si-delete',
-          'حذف',
-          'si-tb--danger',
-          !caps.canDelete,
-          ' data-hx-delete="1" title="حذف الفاتورة"'
-        )}
+      <div class="si-tb-group si-tb-group--actions" role="group" aria-label="إجراءات الفاتورة">
+        ${b('si-new', 'جديد', 'si-tb--new', false, ' title="فاتورة جديدة"', icoNew)}
+        ${b('si-save', 'حفظ', 'si-tb--save', !caps.canSave, ' data-hx-save="1" title="حفظ — F10"', icoSave)}
+        ${b('si-post', 'ترحيل', 'si-tb--post', !caps.canPost && !(caps.canSave && !id), ' title="ترحيل"', icoPost)}
+        ${b('si-unpost', 'فك الترحيل', 'si-tb--unpost', !caps.canUnpost, ' title="فك الترحيل"', icoUnpost)}
+        ${b('si-archive', 'أرشيف', 'si-tb--ghost', !caps.canArchive, ' title="أرشيف"', icoArchive)}
+        ${b('si-email', 'Email', 'si-tb--ghost', !caps.canEmail, ' title="إرسال بريد"', icoEmail)}
+        ${b('si-einvoice', 'الفوترة', 'si-tb--oracle', !caps.canEinvoice, ' title="الفوترة الإلكترونية"', icoEinv)}
+        ${b('si-delete', 'حذف', 'si-tb--danger', !caps.canDelete, ' data-hx-delete="1" title="حذف الفاتورة"', icoDelete)}
       </div>
       <div class="si-tb-group si-tb-group--status">
+        ${invStatusBadgeHtml(posted)}
+        <span class="si-doc-screen-badge" id="si-screen-badge" hidden></span>
         <span class="si-msg" id="si-msg"></span>
+      </div>
+      <div class="si-tb-group si-tb-group--export" role="group" aria-label="طباعة وتصدير">
+        ${iconBtn('si-search', 'قائمة الفواتير', 'si-tb--list', false, LIST_ICON_SVG)}
+        ${iconBtn('si-print', 'طباعة', 'si-tb--print', !caps.canPrint, PRINT_ICON_SVG)}
+        ${iconBtn('si-excel', 'تصدير إلى Excel', 'si-tb--excel', !caps.canExcel, EXCEL_ICON_SVG)}
+        ${iconBtn('si-pdf', 'PDF', 'si-tb--pdf', !caps.canPdf, PDF_ICON_SVG)}
       </div>
     </div>`;
 }
@@ -357,23 +393,26 @@ router.get(['/sales/invoices/new', '/sales/invoices/:id'], async (req, res) => {
       )
       .join('');
 
-    const badge = initial.is_posted
-      ? '<span class="si-pill si-pill--lock">مرحّلة — قراءة فقط</span>'
-      : '<span class="si-pill si-pill--wait">مسودة</span>';
-
     const titleLine = initial.invoice_no
       ? `فاتورة ${esc(initial.invoice_no)}`
       : 'فاتورة مبيعات جديدة';
+    const locked = !!initial.is_posted;
 
     const bodyHtml = `
-      <div class="si-stage si-stage--toolbar-first co-ora-skin" id="si-ora-root">
+      <div class="si-stage si-stage--toolbar-first co-ora-skin co-inv-layout" id="si-ora-root">
+        <div class="co-sticky-chrome" id="si-sticky-chrome">
         ${toolbarHtml(caps, initial)}
-        <div class="si-doc-top-row">
-          <div class="si-doc-screen-head">
-            <h1 class="si-doc-screen-title" id="si-screen-title">${titleLine}</h1>
-            <label class="si-f si-f--docno si-f--docno-top">
+
+        <div class="oracle-rec-canvas co-ora-canvas co-ora-canvas--head">
+        <section class="si-surface oracle-rec-block co-meta-sticky-block">
+          <div class="si-surface-head oracle-rec-block-caption">
+            <h2>بيانات المستند</h2>
+            <h1 class="si-doc-screen-title" id="si-screen-title" hidden>${titleLine}</h1>
+          </div>
+          <div class="si-meta si-meta--invoice si-meta--order oracle-rec-fields">
+            <label class="si-f si-f--docno si-f--docno-meta">
               <span class="si-f-head">رقم الفاتورة</span>
-              <div class="si-docno-row" dir="ltr">
+              <div class="si-docno-row co-docno-highlight" dir="ltr">
                 <button type="button" class="si-btn si-docno-btn" id="inv_first" title="أول فاتورة">«</button>
                 <button type="button" class="si-btn si-docno-btn" id="inv_prev" title="السابق">‹</button>
                 <input class="si-field si-field--mono si-docno-input" id="inv_no" type="text" value="${esc(
@@ -384,47 +423,11 @@ router.get(['/sales/invoices/new', '/sales/invoices/:id'], async (req, res) => {
                 <button type="button" class="si-btn si-docno-btn si-docno-btn--last" id="inv_last" title="آخر فاتورة (أكبر رقم)">»</button>
               </div>
             </label>
-            <div class="si-doc-screen-badge" id="si-screen-badge">${badge}</div>
-          </div>
-          <div class="si-keys-bar" role="group" aria-label="اختصارات لوحة المفاتيح">
-            <span class="si-count si-count--keys">
-              <span class="si-key-hint" title="سطر بند جديد"><kbd class="si-field-key">F2</kbd><span class="si-key-desc">سطر جديد</span></span>
-              <span class="si-key-hint" title="قائمة المواد"><kbd class="si-field-key">F3</kbd><span class="si-key-desc">قائمة مواد</span></span>
-              <span class="si-key-hint" title="حذف بند المادة"><kbd class="si-field-key">F4</kbd><span class="si-key-desc">حذف بند</span></span>
-              <span class="si-key-hint" title="حفظ"><kbd class="si-field-key">F10</kbd><span class="si-key-desc">حفظ</span></span>
-            </span>
-          </div>
-        </div>
-
-        <div class="oracle-rec-canvas co-ora-canvas">
-        <section class="si-surface oracle-rec-block">
-          <div class="si-surface-head oracle-rec-block-caption">
-            <h2>بيانات المستند</h2>
-          </div>
-          <div class="si-meta si-meta--invoice si-meta--order oracle-rec-fields">
             <label class="si-f si-f--date">
               <span class="si-f-head">التاريخ</span>
               <input class="si-field si-field--mono" id="inv_date" type="date" value="${esc(
                 String(initial.invoice_date).slice(0, 10)
-              )}" ${initial.is_posted ? 'readonly' : ''} data-nav="1">
-            </label>
-            <label class="si-f si-f--pay">
-              <span class="si-f-head">النوع</span>
-              <select class="si-field" id="inv_pay" ${initial.is_posted ? 'disabled' : ''} data-nav="1">
-                <option value="credit"${
-                  initial.payment_type === 'credit' ? ' selected' : ''
-                }>ذمم</option>
-                <option value="cash"${
-                  initial.payment_type === 'cash' ? ' selected' : ''
-                }>نقدي</option>
-              </select>
-            </label>
-            <label class="si-f si-f--wh">
-              <span class="si-f-head">المستودع</span>
-              <select class="si-field" id="inv_wh" ${initial.is_posted ? 'disabled' : ''} data-nav="1">
-                <option value="">—</option>
-                ${whOpts}
-              </select>
+              )}" ${locked ? 'readonly' : ''} data-nav="1">
             </label>
             <label class="si-f si-f--cust">
               <span class="si-f-head">
@@ -436,36 +439,62 @@ router.get(['/sales/invoices/new', '/sales/invoices/:id'], async (req, res) => {
                 <input type="hidden" id="inv_customer_id" value="${initial.customer_id || ''}">
                 <input class="si-field" id="inv_customer" type="search" placeholder="ابحث بالاسم أو الرمز…"
                        value="${esc(initial.customer_label)}" autocomplete="off" ${
-                         initial.is_posted ? 'readonly' : ''
+                         locked ? 'readonly' : ''
                        } data-nav="1">
                 <div class="si-suggest" id="cust_suggest" hidden></div>
               </div>
             </label>
+            <label class="si-f si-f--wh">
+              <span class="si-f-head">المستودع</span>
+              <select class="si-field" id="inv_wh" ${locked ? 'disabled' : ''} data-nav="1">
+                <option value="">—</option>
+                ${whOpts}
+              </select>
+            </label>
+            <label class="si-f si-f--pay">
+              <span class="si-f-head">النوع</span>
+              <select class="si-field" id="inv_pay" ${locked ? 'disabled' : ''} data-nav="1">
+                <option value="credit"${
+                  initial.payment_type === 'credit' ? ' selected' : ''
+                }>ذمم</option>
+                <option value="cash"${
+                  initial.payment_type === 'cash' ? ' selected' : ''
+                }>نقدي</option>
+              </select>
+            </label>
           </div>
         </section>
+        </div><!-- /.co-ora-canvas--head -->
+        </div><!-- /#si-sticky-chrome -->
 
+        <div class="oracle-rec-canvas co-ora-canvas co-ora-canvas--body">
         <section class="si-surface oracle-rec-block">
-          <div class="si-surface-head oracle-rec-block-caption">
-            <h2>بنود الفاتورة</h2>
-          </div>
           <div class="si-lines-wrap oracle-rec-grid-wrap">
             <table class="si-lines si-lines--co oracle-rec-grid" id="si-lines">
-              ${ui.linesColgroup()}
+              ${ui.coLinesColgroup()}
               <thead>
-                <tr>
-                  <th>#</th>
-                  <th>رقم المادة</th>
-                  <th>الباركود</th>
-                  <th>اسم المادة</th>
-                  <th>الوحدة</th>
-                  <th>الكمية</th>
-                  <th>إضافية</th>
-                  <th>السعر</th>
-                  <th>خصم %</th>
-                  <th>ضريبة %</th>
-                  <th>الصافي</th>
-                  <th>الإجمالي</th>
-                  <th class="si-col-del" title="حذف">حذف</th>
+                <tr class="co-lines-head co-lines-head--group">
+                  <th rowspan="2">#</th>
+                  <th rowspan="2">رقم المادة</th>
+                  <th rowspan="2">الباركود</th>
+                  <th rowspan="2">اسم المادة</th>
+                  <th rowspan="2" class="co-unit-head">التعبئة</th>
+                  <th colspan="2" class="co-group-head">الكمية</th>
+                  <th colspan="2" class="co-group-head">مجاني</th>
+                  <th colspan="2" class="co-group-head">السعر</th>
+                  <th rowspan="2">خصم %</th>
+                  <th rowspan="2">ضريبة %</th>
+                  <th rowspan="2">الصافي</th>
+                  <th rowspan="2">الإجمالي</th>
+                  <th rowspan="2" class="si-col-del" title="حذف">حذف</th>
+                </tr>
+                <tr class="co-lines-head co-lines-head--units">
+                  <th class="co-unit-sub" title="كرتونة">كرتونة</th>
+                  <th class="co-unit-sub" title="قطعة">قطعة</th>
+                  <th class="co-unit-sub" title="كرتونة">كرتونة</th>
+                  <th class="co-unit-sub" title="قطعة">قطعة</th>
+                  <th class="co-unit-sub" title="كرتونة">كرتونة</th>
+                  <th class="co-unit-sub" title="قطعة">قطعة</th>
                 </tr>
               </thead>
               <tbody id="si-lines-body"></tbody>
@@ -473,23 +502,26 @@ router.get(['/sales/invoices/new', '/sales/invoices/:id'], async (req, res) => {
           </div>
           <div class="si-doc-foot oracle-rec-fields oracle-rec-fields-second">
             <div class="si-totals">
-              <label>خصم مستوى الفاتورة
+              <label>خصم الفاتورة
                 <input class="si-field" id="inv_discount" type="text" value="${esc(
                   initial.invoice_discount
                 )}"
-                       placeholder="10 أو 10% أو 1.000" ${initial.is_posted ? 'readonly' : ''}>
+                       placeholder="10 أو 10%" ${locked ? 'readonly' : ''}>
               </label>
-              <div class="si-tot-row"><span>بدون ضريبة</span><strong id="sum_sub" dir="ltr">0.000</strong></div>
-              <div class="si-tot-row"><span>الضريبة</span><strong id="sum_tax" dir="ltr">0.000</strong></div>
+              <div class="si-tot-row"><span>المجموع بدون ضريبة</span><strong id="sum_sub" dir="ltr">0.000</strong></div>
+              <div class="si-tot-row"><span>مجموع الضريبة</span><strong id="sum_tax" dir="ltr">0.000</strong></div>
               <div class="si-tot-row si-tot-grand"><span>الإجمالي</span><strong id="sum_grand" dir="ltr">0.000</strong></div>
             </div>
-            <label class="si-notes">ملاحظات
-              <textarea id="inv_notes" rows="3" ${
-                initial.is_posted ? 'readonly' : ''
-              } placeholder="اختياري…">${esc(initial.notes)}</textarea>
-            </label>
+            <div class="si-notes" style="display:flex;flex-direction:column;gap:.55rem">
+              <label>ملاحظات
+                <textarea id="inv_notes" rows="2" ${
+                  locked ? 'readonly' : ''
+                } placeholder="اختياري…">${esc(initial.notes)}</textarea>
+              </label>
+            </div>
           </div>
         </section>
+      </div><!-- /.co-ora-canvas--body -->
 
       <section class="si-surface oracle-rec-block co-ora-ar-panel" id="inv-ora-ar-panel" ${
         initial.customer_id ? '' : 'hidden'
@@ -545,8 +577,7 @@ router.get(['/sales/invoices/new', '/sales/invoices/:id'], async (req, res) => {
           </p>
         </div>
       </section>
-      </div>
-      </div>
+      </div><!-- /#si-ora-root -->
       <script type="application/json" id="si-initial">${JSON.stringify(initial).replace(
         /</g,
         '\\u003c'

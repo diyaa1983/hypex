@@ -716,8 +716,12 @@ async function searchItems(q, limit = 30, opts = {}) {
   const qTrim = String(q || '').trim();
   const like = `%${qTrim}%`;
   const cat = String(opts.cat || opts.category || '').trim();
+  // فلتر الفئة: رقم داخلي (فئة النظام) أو مفتاح/كود (توافق)
+  const catId = /^\d+$/.test(cat) ? Number(cat) : 0;
   const catFilter = cat
-    ? ` AND (
+    ? catId > 0
+      ? ` AND inv_item.category_id = ?`
+      : ` AND (
          EXISTS (
            SELECT 1 FROM inv_item_category c
            WHERE c.id = inv_item.category_id
@@ -730,10 +734,8 @@ async function searchItems(q, limit = 30, opts = {}) {
          )
        )`
     : '';
-  const catParams = cat ? [cat, cat, cat, cat] : [];
-  // code المعروض = الباركود (ثم رقم المادة) · sale_price = أقل وحدة (غير شامل)
-  const codeExpr = `COALESCE(NULLIF(TRIM(barcode), ''), sku) AS code`;
-  const catCols = `, category_id,
+  const catParams = cat ? (catId > 0 ? [catId] : [cat, cat, cat, cat]) : [];
+    const catCols = `, category_id,
       (SELECT TRIM(IFNULL(c.oracle_key, c.code)) FROM inv_item_category c WHERE c.id = inv_item.category_id LIMIT 1) AS oracle_cat,
       (SELECT c.name_ar FROM inv_item_category c WHERE c.id = inv_item.category_id LIMIT 1) AS category_name`;
   // تطابق تام لرقم المادة / الباركود أولاً ثم البحث الجزئي
@@ -820,6 +822,59 @@ async function searchItems(q, limit = 30, opts = {}) {
     }
   }
   return itemPricing.attachUnitsToSearchRows(rows || []);
+}
+
+/** فئات النظام فقط — استبعاد الفئات المزامَنة من Oracle (oracle_key) */
+async function listItemCategoriesSystem() {
+  async function queryCats(systemOnly) {
+    const where = systemOnly
+      ? `WHERE is_active = 1 AND (oracle_key IS NULL OR TRIM(oracle_key) = '')`
+      : `WHERE is_active = 1`;
+    return db.query(
+      `SELECT id, IFNULL(code, '') AS code, name_ar AS name
+       FROM inv_item_category
+       ${where}
+       ORDER BY name_ar
+       LIMIT 500`
+    );
+  }
+  let rows = [];
+  try {
+    rows = await queryCats(true);
+    if (!(rows && rows.length)) {
+      // إن لم تُعرَّف فئات نظام مستقلة، اعرض كل فئات جدول النظام (محلياً)
+      rows = await queryCats(false);
+    }
+  } catch {
+    try {
+      rows = await queryCats(false);
+    } catch {
+      try {
+        rows = await db.query(
+          `SELECT id, IFNULL(code, '') AS code, name_ar AS name
+           FROM inv_item_category
+           ORDER BY name_ar
+           LIMIT 500`
+        );
+      } catch {
+        rows = [];
+      }
+    }
+  }
+  return (rows || [])
+    .map((r) => {
+      const id = Number(r.id || 0);
+      const code = String(r.code || '').trim();
+      const name = String(r.name || '').trim();
+      return {
+        id,
+        // قيمة الفلتر = معرف الفئة في النظام
+        cat: id > 0 ? String(id) : code,
+        code,
+        name: name || code || (id > 0 ? 'فئة ' + id : ''),
+      };
+    })
+    .filter((r) => r.id > 0 || r.cat);
 }
 
 async function listItemCategoriesOracle() {
@@ -1143,6 +1198,7 @@ module.exports = {
   getCustomerEmail,
   searchCustomers,
   searchItems,
+  listItemCategoriesSystem,
   listItemCategoriesOracle,
   lookups,
   isPosted,

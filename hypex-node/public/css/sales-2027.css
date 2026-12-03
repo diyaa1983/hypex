@@ -4434,3 +4434,76 @@ body.ic-pick-lock {
   border-inline-start: 1px solid #d8dde5 !important;
   background: transparent !important;
 }
+
+/* شريط تصدير موحّد: قائمة · طباعة · Excel · PDF */
+.si-export-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-inline-start: 0.15rem;
+}
+.si-btn.si-btn--export,
+.si-btn.si-btn--icon.si-btn--export {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #1a4480 !important;
+}
+.si-btn.si-btn--export:hover:not(:disabled) {
+  background: rgba(26, 68, 128, 0.08) !important;
+  box-shadow: none !important;
+  transform: none;
+  color: #0b3d6e !important;
+}
+.si-btn.si-btn--export.si-btn--excel { color: #1f6b3a !important; }
+.si-btn.si-btn--export.si-btn--excel:hover:not(:disabled) {
+  background: rgba(31, 107, 58, 0.1) !important;
+  color: #145229 !important;
+}
+.si-btn.si-btn--export .si-tb-ico,
+.si-btn.si-btn--icon .si-tb-ico {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.si-hero-actions .si-export-bar { order: 99; }
+
+/* أعمدة جدول الفاتورة بنفس عرض طلب الشراء */
+#si-lines.si-lines--co th:nth-child(1),
+#si-lines.si-lines--co td:nth-child(1) { width: 1.5rem; }
+#si-lines.si-lines--co th:nth-child(2),
+#si-lines.si-lines--co td:nth-child(2) { width: 4.6rem; }
+#si-lines.si-lines--co th:nth-child(3),
+#si-lines.si-lines--co td:nth-child(3) { width: 5.6rem; }
+#si-lines.si-lines--co th:nth-child(4),
+#si-lines.si-lines--co td:nth-child(4) { width: auto; }
+#si-lines.si-lines--co th:nth-child(5),
+#si-lines.si-lines--co td:nth-child(5) { width: 2.8rem; }
+#si-lines.si-lines--co th:nth-child(6),
+#si-lines.si-lines--co td:nth-child(6),
+#si-lines.si-lines--co th:nth-child(7),
+#si-lines.si-lines--co td:nth-child(7),
+#si-lines.si-lines--co th:nth-child(8),
+#si-lines.si-lines--co td:nth-child(8),
+#si-lines.si-lines--co th:nth-child(9),
+#si-lines.si-lines--co td:nth-child(9) { width: 3.1rem; }
+#si-lines.si-lines--co th:nth-child(10),
+#si-lines.si-lines--co td:nth-child(10),
+#si-lines.si-lines--co th:nth-child(11),
+#si-lines.si-lines--co td:nth-child(11) { width: 5.4rem; }
+#si-lines.si-lines--co th:nth-child(12),
+#si-lines.si-lines--co td:nth-child(12) { width: 3.2rem; }
+#si-lines.si-lines--co th:nth-child(13),
+#si-lines.si-lines--co td:nth-child(13) { width: 3.6rem; }
+#si-lines.si-lines--co th:nth-child(14),
+#si-lines.si-lines--co td:nth-child(14),
+#si-lines.si-lines--co th:nth-child(15),
+#si-lines.si-lines--co td:nth-child(15) { width: 4.2rem; }
+#si-lines.si-lines--co th:nth-child(16),
+#si-lines.si-lines--co td:nth-child(16) { width: 2.8rem; }

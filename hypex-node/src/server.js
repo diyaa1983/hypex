@@ -174,7 +174,7 @@ app.get('/api/lookup/items', auth.requireAuth, async (req, res) => {
 app.get('/api/lookup/item-categories', auth.requireAuth, async (req, res) => {
   try {
     const inv = require('./sales/invoicesService');
-    const rows = await inv.listItemCategoriesOracle();
+    const rows = await inv.listItemCategoriesSystem();
     res.json({ ok: true, rows });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message || 'خطأ' });
