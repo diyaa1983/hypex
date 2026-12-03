@@ -963,10 +963,43 @@
     bind();
   }
 
+  function openUrlPdf(path, fileName) {
+    var url = baseUrl(String(path || ''));
+    if (!url) {
+      window.alert('رابط PDF غير صالح.');
+      return;
+    }
+    var safeName = String(fileName || 'document.pdf').replace(/[^\w\u0600-\u06FF.-]+/g, '_');
+    if (!/\.pdf$/i.test(safeName)) safeName += '.pdf';
+    fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/pdf' } })
+      .then(function (r) {
+        var ct = String(r.headers.get('content-type') || '');
+        if (!r.ok) {
+          return r.text().then(function (t) {
+            throw new Error((t && String(t).trim().slice(0, 200)) || ('تعذر إنشاء PDF (' + r.status + ')'));
+          });
+        }
+        if (ct.indexOf('application/pdf') < 0) {
+          return r.text().then(function (t) {
+            throw new Error((t && String(t).trim().slice(0, 200)) || 'استجابة PDF غير متوقعة');
+          });
+        }
+        return r.blob();
+      })
+      .then(function (blob) {
+        showPdfInPage(blob, safeName, false);
+      })
+      .catch(function (err) {
+        window.alert((err && err.message) || 'تعذر فتح PDF');
+      });
+  }
+
   window.HypexPrint = {
     run: runPrint,
     sheet: printCurrentSheet,
     iframe: runStandalonePrint,
     pdf: runPdfExport,
+    openUrl: openUrlPdf,
+    show: showPdfInPage,
   };
 })();

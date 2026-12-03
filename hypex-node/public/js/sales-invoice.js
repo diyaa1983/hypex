@@ -2270,8 +2270,14 @@
       setMsg('احفظ الفاتورة أولاً.', 'error');
       return;
     }
-    var openPrintNav = window.__hypexOpenPrint || function (u) { window.open(u, '_blank'); };
-    openPrintNav('/sales/invoices/' + state.id + '/pdf');
+    var pdfPath = '/sales/invoices/' + state.id + '/pdf';
+    var fileName = 'invoice-' + String(state.invoice_no || state.id || 'doc').replace(/[^\w.-]+/g, '_') + '.pdf';
+    if (window.HypexPrint && typeof window.HypexPrint.openUrl === 'function') {
+      window.HypexPrint.openUrl(pdfPath, fileName);
+      return;
+    }
+    var openPrintNav = window.__hypexOpenPrint || function (u) { window.location.assign(u); };
+    openPrintNav(pdfPath);
   }
 
   // toolbar bindings

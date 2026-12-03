@@ -174,6 +174,19 @@ function prepareHtmlForPdf(html) {
     '.ora-doc-totals th{background:#eef1f6!important}' +
     '.ora-doc-totals__grand th,.ora-doc-totals__grand td{background:#e3e9fb!important}' +
     '.ora-doc-lines th{background:#e2e8f0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.inv-v1-top{display:table!important;width:100%!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:8px 0!important}' +
+    '.inv-v1-meta{display:table-cell!important;width:36%!important;vertical-align:top!important;text-align:right!important}' +
+    '.inv-v1-title-block{display:table-cell!important;width:28%!important;vertical-align:middle!important;text-align:center!important}' +
+    '.inv-v1-qr{display:table-cell!important;width:36%!important;vertical-align:top!important;text-align:left!important}' +
+    '.inv-v1-foot{display:block!important;width:100%!important;text-align:right!important}' +
+    '.inv-v1-sumwrap{display:inline-block!important;vertical-align:top!important;text-align:right!important}' +
+    '.inv-v1-sign{display:block!important;width:100%!important;text-align:left!important}' +
+    '.inv-v1-table thead th{background:#5b6b7c!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.inv-v1-table--order thead tr.co-print-subhead th.c-sub{background:#e8eef6!important;color:#334155!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.hx-doc-head__row{display:table!important;width:100%!important;table-layout:fixed!important}' +
+    '.hx-doc-logo-wrap,.hx-doc-company{display:table-cell!important;vertical-align:middle!important}' +
+    '.hx-doc-sheet{max-width:none!important;margin:0!important;padding:0!important;box-shadow:none!important;min-height:0!important;background:#fff!important}' +
+    '.hx-doc-bar,.no-print{display:none!important}' +
     '.si-surface{border:1px solid #bbb;margin:0 0 8px}' +
     '.hx-print-foot{page-break-before:avoid!important;page-break-after:avoid!important;margin:2px 0 0!important;padding:0!important;border:0!important}' +
     '.hx-print-doc>*:last-child,.hx-print-foot{page-break-after:avoid!important}' +
