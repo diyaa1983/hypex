@@ -1340,7 +1340,7 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
         renderCustList();
       }
 
-      /** عملاء الخطة — عند اختيار يوم يُعرض جدول ذلك اليوم فقط */
+      /** عملاء الخطة — جدول واحد قابل للتمرير يعرض كل التعيينات */
       function renderSelected(){
         if(!planEl) return;
         if(!selected.length){
@@ -1349,57 +1349,58 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
           return;
         }
         var order = [6,0,1,2,3,4,5];
-        var daysToShow = order.slice();
-        if(activeWeekday !== null && activeWeekday !== undefined && !isNaN(activeWeekday)){
-          daysToShow = [Number(activeWeekday)];
-        }
-        var html = '';
-        daysToShow.forEach(function(wd){
-          var rows = selected.filter(function(r){ return Number(r.weekday)===wd; });
-          if(!rows.length){
-            if(daysToShow.length === 1){
-              html += '<p class="srr-plan__empty">لا عملاء ليوم '
-                + escHtml(dayLabels[wd]||'') + '.</p>';
-            }
-            return;
+        var rows = selected.slice();
+        // إن وُجد يوم نشط: أظهر عملاءه أولاً ثم بقية الأيام (أو فلترة اختيارية)
+        rows.sort(function(a,b){
+          var wa = Number(a.weekday), wb = Number(b.weekday);
+          var ia = order.indexOf(wa); if(ia < 0) ia = 99;
+          var ib = order.indexOf(wb); if(ib < 0) ib = 99;
+          if(activeWeekday !== null && !isNaN(activeWeekday)){
+            var aActive = wa === Number(activeWeekday) ? 0 : 1;
+            var bActive = wb === Number(activeWeekday) ? 0 : 1;
+            if(aActive !== bActive) return aActive - bActive;
           }
-          rows.sort(function(a,b){
-            return String(a.name||'').localeCompare(String(b.name||''),'ar');
-          });
-          html += '<div class="srr-plan__day is-active">'
-            + '<div class="srr-plan__dayhead">'
-            + '<span class="srr-plan__daybtn" data-goto-day="'+wd+'">'
-            + escHtml(dayLabels[wd]||'') + '</span>'
-            + '<span class="srr-chip-count">'+rows.length+'</span>'
-            + '</div>'
-            + '<div class="srr-plan__table-wrap">'
-            + '<table class="srr-plan__table">'
-            + '<thead><tr>'
-            + '<th class="srr-plan__th srr-plan__th--n">#</th>'
-            + '<th class="srr-plan__th srr-plan__th--code">الرمز</th>'
-            + '<th class="srr-plan__th srr-plan__th--name">اسم العميل</th>'
-            + '<th class="srr-plan__th srr-plan__th--place">المنطقة / العنوان</th>'
-            + (posted ? '' : '<th class="srr-plan__th srr-plan__th--act">حذف</th>')
-            + '</tr></thead><tbody>'
-            + rows.map(function(r, idx){
-                var place = [r.region_name, r.address_name].filter(Boolean).join(' / ') || '—';
-                return '<tr class="srr-plan__tr">'
-                  + '<td class="srr-plan__td srr-plan__td--n" dir="ltr">'+(idx+1)+'</td>'
-                  + '<td class="srr-plan__td srr-plan__td--code" dir="ltr">'+escHtml(r.code||'—')+'</td>'
-                  + '<td class="srr-plan__td srr-plan__td--name">'+escHtml(r.name||'—')+'</td>'
-                  + '<td class="srr-plan__td srr-plan__td--place" title="'+escHtml(place)+'">'+escHtml(place)+'</td>'
-                  + (posted ? '' : '<td class="srr-plan__td srr-plan__td--act">'
-                      + '<button type="button" class="srr-plan__del srr-remove" data-cid="'
-                      + r.customer_id + '" data-wd="' + Number(r.weekday) + '" title="حذف">×</button></td>')
-                  + '</tr>';
-              }).join('')
-            + '</tbody></table></div></div>';
+          if(ia !== ib) return ia - ib;
+          return String(a.name||'').localeCompare(String(b.name||''),'ar');
         });
-        if(!html){
-          html = '<p class="srr-plan__empty">اختر يوماً من أيام الأسبوع لعرض عملائه.</p>';
-        }
+        var html = ''
+          + '<div class="srr-plan__table-wrap" id="srr-plan-table-wrap">'
+          + '<table class="srr-plan__table srr-plan__table--all">'
+          + '<thead><tr>'
+          + '<th class="srr-plan__th srr-plan__th--n">#</th>'
+          + '<th class="srr-plan__th srr-plan__th--day">اليوم</th>'
+          + '<th class="srr-plan__th srr-plan__th--code">الرمز</th>'
+          + '<th class="srr-plan__th srr-plan__th--name">اسم العميل</th>'
+          + '<th class="srr-plan__th srr-plan__th--place">المنطقة / العنوان</th>'
+          + (posted ? '' : '<th class="srr-plan__th srr-plan__th--act">حذف</th>')
+          + '</tr></thead><tbody>';
+        rows.forEach(function(r, idx){
+          var place = [r.region_name, r.address_name].filter(Boolean).join(' / ') || '—';
+          var wd = Number(r.weekday);
+          var isActive = activeWeekday !== null && !isNaN(activeWeekday) && wd === Number(activeWeekday);
+          html += '<tr class="srr-plan__tr'+(isActive?' is-day-active':'')+'" data-wd="'+wd+'">'
+            + '<td class="srr-plan__td srr-plan__td--n" dir="ltr">'+(idx+1)+'</td>'
+            + '<td class="srr-plan__td srr-plan__td--day">'+escHtml(dayLabels[wd]||'—')+'</td>'
+            + '<td class="srr-plan__td srr-plan__td--code" dir="ltr">'+escHtml(r.code||'—')+'</td>'
+            + '<td class="srr-plan__td srr-plan__td--name">'+escHtml(r.name||'—')+'</td>'
+            + '<td class="srr-plan__td srr-plan__td--place" title="'+escHtml(place)+'">'+escHtml(place)+'</td>'
+            + (posted ? '' : '<td class="srr-plan__td srr-plan__td--act">'
+                + '<button type="button" class="srr-plan__del srr-remove" data-cid="'
+                + r.customer_id + '" data-wd="' + wd + '" title="حذف">×</button></td>')
+            + '</tr>';
+        });
+        html += '</tbody></table></div>';
         planEl.innerHTML = html;
-        try { planEl.scrollTop = 0; } catch (eTop) {}
+        // تمرير لأول صف لليوم النشط داخل غلاف الجدول فقط
+        if(activeWeekday !== null && !isNaN(activeWeekday)){
+          var wrap = document.getElementById('srr-plan-table-wrap');
+          var row = planEl.querySelector('tr.is-day-active');
+          if(wrap && row){
+            try {
+              wrap.scrollTop = Math.max(0, row.offsetTop - 36);
+            } catch (e1) {}
+          }
+        }
         syncHidden();
       }
 

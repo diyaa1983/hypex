@@ -418,7 +418,6 @@ span.srr-plan__daybtn {
 
 .srr-plan__table-wrap {
   width: 100%;
-  overflow: visible;
   border: 1px solid #dbe3ef;
   border-radius: 8px;
   background: #fff;
@@ -981,15 +980,54 @@ body.si-2027:has(.srr-tour-form) .main.si-main > .si-stage.srr-tour-page {
 
 .srr-tour-form .srr-plan {
   flex: 1 1 auto;
-  min-height: 8rem;
-  /* ارتفاع مضمون للتمرير حتى لو فشلت سلسلة flex */
-  max-height: calc(100vh - 22rem);
-  overflow-x: hidden !important;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  padding: 0.35rem 0.45rem 0.5rem;
+}
+
+.srr-tour-form .srr-plan__table-wrap,
+.srr-plan__table-wrap#srr-plan-table-wrap {
+  display: block;
+  width: 100%;
+  max-height: min(58vh, 34rem) !important;
+  overflow-x: auto !important;
   overflow-y: scroll !important;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-gutter: stable;
-  padding: 0.35rem 0.45rem 1rem;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.srr-tour-form .srr-plan__table-wrap::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+.srr-tour-form .srr-plan__table-wrap::-webkit-scrollbar-thumb {
+  background: #1a4480;
+  border: 3px solid #f8fafc;
+  border-radius: 8px;
+}
+.srr-tour-form .srr-plan__table-wrap::-webkit-scrollbar-track {
+  background: #eef2f7;
+  border-radius: 8px;
+}
+
+.srr-plan__table--all thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.srr-plan__th--day,
+.srr-plan__td--day {
+  width: 4.5rem;
+  text-align: center;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.srr-plan__tr.is-day-active td {
+  background: #eff6ff !important;
 }
 
 .srr-tour-form .srr-plan::-webkit-scrollbar {
