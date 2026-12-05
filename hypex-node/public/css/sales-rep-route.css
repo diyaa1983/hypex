@@ -418,7 +418,7 @@ span.srr-plan__daybtn {
 
 .srr-plan__table-wrap {
   width: 100%;
-  overflow: auto;
+  overflow: visible;
   border: 1px solid #dbe3ef;
   border-radius: 8px;
   background: #fff;
@@ -885,31 +885,39 @@ body.si-2027:has(.srr-tour-form) .main.si-main > .si-stage.srr-tour-page {
 .srr-tour-form.srr-form {
   flex: 1 1 auto;
   min-height: 0;
-  height: 100%;
-  max-height: 100%;
+  height: auto;
+  max-height: none;
   grid-template-columns: minmax(17rem, 1.05fr) minmax(16rem, 0.95fr);
   grid-template-rows: minmax(0, 1fr);
   gap: 0.55rem 0.75rem;
-  padding: 0.55rem 0.75rem 0.65rem;
+  padding: 0.45rem 0.75rem 0.55rem;
   overflow: hidden;
   align-items: stretch;
 }
 
 .srr-tour-form .srr-form__fields {
   min-height: 0;
-  height: 100%;
+  height: auto;
   max-height: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.35rem;
   box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
 }
 
 .srr-tour-form .srr-step {
   flex: 0 0 auto;
-  padding: 0.4rem 0.55rem 0.45rem;
-  gap: 0.35rem;
+  padding: 0.3rem 0.5rem 0.35rem;
+  gap: 0.25rem;
+}
+.srr-tour-form .srr-step--notes {
+  padding-block: 0.25rem;
+}
+.srr-tour-form details.srr-cal-wrap {
+  display: none;
 }
 
 .srr-tour-form .srr-step__head {
@@ -956,9 +964,8 @@ body.si-2027:has(.srr-tour-form) .main.si-main > .si-stage.srr-tour-page {
 }
 
 .srr-tour-form .srr-selected-panel {
-  /* تأخذ المساحة المتبقية — التمرير داخل الخطة صعوداً ونزولاً */
-  flex: 1 1 0;
-  min-height: 0;
+  flex: 1 1 auto;
+  min-height: 10rem;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -966,22 +973,23 @@ body.si-2027:has(.srr-tour-form) .main.si-main > .si-stage.srr-tour-page {
 
 .srr-tour-form .srr-selected-panel__head {
   flex: 0 0 auto;
-  padding: 0.4rem 0.6rem;
+  padding: 0.35rem 0.55rem;
   font-size: 0.8rem;
   background: #fff;
   z-index: 2;
 }
 
 .srr-tour-form .srr-plan {
-  flex: 1 1 0;
-  min-height: 0;
-  max-height: none;
-  overflow-x: hidden;
-  overflow-y: auto !important;
+  flex: 1 1 auto;
+  min-height: 8rem;
+  /* ارتفاع مضمون للتمرير حتى لو فشلت سلسلة flex */
+  max-height: calc(100vh - 22rem);
+  overflow-x: hidden !important;
+  overflow-y: scroll !important;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-gutter: stable;
-  padding: 0.4rem 0.5rem 0.85rem;
+  padding: 0.35rem 0.45rem 1rem;
 }
 
 .srr-tour-form .srr-plan::-webkit-scrollbar {
@@ -1001,9 +1009,11 @@ body.si-2027:has(.srr-tour-form) .main.si-main > .si-stage.srr-tour-page {
 
 .srr-tour-form .srr-form__cust {
   min-height: 0;
-  max-height: none;
-  height: 100%;
+  max-height: 100%;
+  height: auto;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .srr-tour-form .srr-cust__toolbar {
@@ -1018,7 +1028,10 @@ body.si-2027:has(.srr-tour-form) .main.si-main > .si-stage.srr-tour-page {
 .srr-tour-form .srr-cust__list {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  max-height: calc(100vh - 16rem);
+  overflow-x: hidden;
+  overflow-y: scroll !important;
+  -webkit-overflow-scrolling: touch;
 }
 
 @media (max-width: 1100px) {
@@ -1100,4 +1113,20 @@ body.si-2027:has(.srr-tour-form) .main.si-main > .si-stage.srr-tour-page {
 .srr-tour-form .srr-form__fields::-webkit-scrollbar-track {
   background: #eef2f7;
   border-radius: 8px;
+}
+
+
+/* tour scroll lock fix */
+.srr-tour-page > .srr-card > .srr-tour-form,
+.srr-tour-page > .srr-card form.srr-tour-form {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.srr-tour-form .srr-plan__day {
+  margin-bottom: 0.35rem;
+}
+.srr-tour-form .srr-plan__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
