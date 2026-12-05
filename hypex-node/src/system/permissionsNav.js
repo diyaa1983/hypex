@@ -29,6 +29,23 @@ function phpBin() {
   return 'php';
 }
 
+
+function parsePhpJsonOutput(out) {
+  const raw = String(out || '').replace(/^\uFEFF/, '').trim();
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (_) {
+    const iObj = raw.indexOf('{');
+    const iArr = raw.indexOf('[');
+    let i = -1;
+    if (iObj >= 0 && iArr >= 0) i = Math.min(iObj, iArr);
+    else i = Math.max(iObj, iArr);
+    if (i < 0) throw new Error('no JSON in PHP output');
+    return JSON.parse(raw.slice(i));
+  }
+}
+
 function loadNavMenu() {
   let mtimeMs = 0;
   try {
@@ -41,12 +58,16 @@ function loadNavMenu() {
   const navUnix = NAV_PATH.replace(/\\/g, '/');
   const phpCode = `echo json_encode(require ${JSON.stringify(navUnix)}, JSON_UNESCAPED_UNICODE);`;
   try {
-    const out = execFileSync(phpBin(), ['-r', phpCode], {
-      encoding: 'utf8',
-      maxBuffer: 12 * 1024 * 1024,
-      windowsHide: true,
-    });
-    cache = { mtimeMs, data: JSON.parse(out) };
+    const out = execFileSync(
+      phpBin(),
+      ['-d', 'display_errors=0', '-d', 'display_startup_errors=0', '-r', phpCode],
+      {
+        encoding: 'utf8',
+        maxBuffer: 12 * 1024 * 1024,
+        windowsHide: true,
+      }
+    );
+    cache = { mtimeMs, data: parsePhpJsonOutput(out) || { domains: [] } };
   } catch (e) {
     console.error('permissionsNav.loadNavMenu', e.message || e);
     cache = { mtimeMs, data: { domains: [] } };
@@ -66,12 +87,16 @@ function loadActionCatalog() {
   const phpUnix = ACTION_PATH.replace(/\\/g, '/');
   const phpCode = `echo json_encode(require ${JSON.stringify(phpUnix)}, JSON_UNESCAPED_UNICODE);`;
   try {
-    const out = execFileSync(phpBin(), ['-r', phpCode], {
-      encoding: 'utf8',
-      maxBuffer: 4 * 1024 * 1024,
-      windowsHide: true,
-    });
-    actionCache = { mtimeMs, data: JSON.parse(out) };
+    const out = execFileSync(
+      phpBin(),
+      ['-d', 'display_errors=0', '-d', 'display_startup_errors=0', '-r', phpCode],
+      {
+        encoding: 'utf8',
+        maxBuffer: 4 * 1024 * 1024,
+        windowsHide: true,
+      }
+    );
+    actionCache = { mtimeMs, data: parsePhpJsonOutput(out) || { groups: [] } };
   } catch (e) {
     console.error('permissionsNav.loadActionCatalog', e.message || e);
     actionCache = { mtimeMs, data: { groups: [] } };

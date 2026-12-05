@@ -40,6 +40,22 @@ function fileStamp() {
   return s;
 }
 
+function parsePhpJsonOutput(out) {
+  const raw = String(out || '').replace(/^\uFEFF/, '').trim();
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (_) {
+    const iObj = raw.indexOf('{');
+    const iArr = raw.indexOf('[');
+    let i = -1;
+    if (iObj >= 0 && iArr >= 0) i = Math.min(iObj, iArr);
+    else i = Math.max(iObj, iArr);
+    if (i < 0) throw new Error('no JSON in PHP output');
+    return JSON.parse(raw.slice(i));
+  }
+}
+
 function loadRoutePermissionMap() {
   const stamp = fileStamp();
   if (cache.map && cache.stamp === stamp) return cache.map;
@@ -59,12 +75,16 @@ function loadRoutePermissionMap() {
     echo json_encode($out, JSON_UNESCAPED_UNICODE);
   `;
   try {
-    const out = execFileSync(phpBin(), ['-r', phpCode], {
-      encoding: 'utf8',
-      maxBuffer: 8 * 1024 * 1024,
-      windowsHide: true,
-    });
-    cache = { stamp, map: JSON.parse(out) || {} };
+    const out = execFileSync(
+      phpBin(),
+      ['-d', 'display_errors=0', '-d', 'display_startup_errors=0', '-r', phpCode],
+      {
+        encoding: 'utf8',
+        maxBuffer: 8 * 1024 * 1024,
+        windowsHide: true,
+      }
+    );
+    cache = { stamp, map: parsePhpJsonOutput(out) || {} };
   } catch (e) {
     console.error('routePermissions.loadRoutePermissionMap', e.message || e);
     cache = { stamp, map: {} };

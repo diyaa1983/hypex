@@ -116,9 +116,26 @@ function resolvePath(pathname) {
   return best;
 }
 
+/** أكواد الشاشات/التقارير من كتالوجات النطاقات — للتسجيل في sys_screen والصلاحيات */
+function collectCatalogScreenCodes() {
+  const needed = Object.create(null);
+  for (const [code, entry] of byCode.entries()) {
+    if (!code || code === 'dashboard') continue;
+    const label = String((entry && entry.label) || code).trim() || code;
+    const kind = String((entry && entry.kind) || '');
+    needed[code] = {
+      name_ar: label,
+      screen_type:
+        kind === 'report' || String(code).startsWith('report_') ? 'report' : 'screen',
+    };
+  }
+  return needed;
+}
+
 module.exports = {
   DOMAIN_CATALOGS,
   byCode,
   resolveScreen,
   resolvePath,
+  collectCatalogScreenCodes,
 };

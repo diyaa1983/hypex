@@ -253,6 +253,27 @@ return [
         'permission' => 'report_oracle_rep_item_sales',
         'title' => 'مبيعات المندوب حسب المادة والفئة Oracle',
     ],
+    'report_oracle_rep_cat_totals' => [
+        'file' => 'modules/reports/oracle_rep_cat_totals.php',
+        'permission' => 'report_oracle_rep_cat_totals',
+        'title' => 'مجاميع الفئات Oracle',
+    ],
+    'report_oracle_all_reps' => [
+        'file' => 'modules/reports/oracle_all_reps.php',
+        'permission' => 'report_oracle_all_reps',
+        'title' => 'مبيعات جميع المندوبين Oracle',
+    ],
+    'report_oracle_invoices' => [
+        'file' => 'modules/reports/oracle_invoices.php',
+        'permission' => 'report_oracle_invoices',
+        'title' => 'فواتير المبيعات Oracle',
+    ],
+    'report_oracle_item_moves' => [
+        'file' => 'modules/reports/oracle_item_moves.php',
+        'permission' => 'report_oracle_item_moves',
+        'title' => 'كشف حركات مادة Oracle',
+    ],
+
     'report_oracle_rep_collections' => [
         'file' => 'modules/reports/oracle_rep_collections.php',
         'permission' => 'report_oracle_rep_collections',
