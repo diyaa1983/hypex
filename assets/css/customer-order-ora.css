@@ -3488,3 +3488,29 @@ body.co-ora-body .si-stage #si-ora-root .si-tot-grand strong {
   font-weight: 800 !important;
   text-align: center !important;
 }
+
+/* co-price-hint */
+#co-lines thead .co-unit-sub--price,
+#si-lines thead .co-unit-sub--price,
+body.co-ora-body .si-stage #co-lines thead .co-unit-sub--price,
+body.co-ora-body .si-stage #si-lines thead .co-unit-sub--price,
+.co-ora-skin #co-lines thead .co-unit-sub--price,
+.co-ora-skin #si-lines thead .co-unit-sub--price {
+  line-height: 1.15;
+  white-space: normal;
+  vertical-align: middle;
+}
+#co-lines thead .co-price-hint,
+#si-lines thead .co-price-hint,
+body.co-ora-body .si-stage #co-lines thead .co-price-hint,
+body.co-ora-body .si-stage #si-lines thead .co-price-hint,
+.co-ora-skin #co-lines thead .co-price-hint,
+.co-ora-skin #si-lines thead .co-price-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.92;
+  white-space: nowrap;
+}

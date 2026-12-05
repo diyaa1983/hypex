@@ -493,8 +493,8 @@ router.get(['/sales/invoices/new', '/sales/invoices/:id'], async (req, res) => {
                   <th class="co-unit-sub" title="قطعة">قطعة</th>
                   <th class="co-unit-sub" title="كرتونة">كرتونة</th>
                   <th class="co-unit-sub" title="قطعة">قطعة</th>
-                  <th class="co-unit-sub" title="كرتونة">كرتونة</th>
-                  <th class="co-unit-sub" title="قطعة">قطعة</th>
+                  <th class="co-unit-sub co-unit-sub--price" title="كرتونة — س.غ غير شامل / س.ش شامل">كرتونة<span class="co-price-hint">س.غ / س.ش</span></th>
+                  <th class="co-unit-sub co-unit-sub--price" title="قطعة — س.غ غير شامل / س.ش شامل">قطعة<span class="co-price-hint">س.غ / س.ش</span></th>
                 </tr>
               </thead>
               <tbody id="si-lines-body"></tbody>
