@@ -967,54 +967,52 @@ const handler = async (req, res) => {
 
     const filterForm = `
       <form method="post" action="${BASE}" class="ora-imv-filter" id="ora-imv-filter" autocomplete="off">
-        <div class="ora-imv-period" role="group" aria-label="الفترة">
-          <div class="ora-imv-f ora-imv-f--year">
-            <span class="ora-imv-lab">السنة</span>
-            <div class="ora-multi" id="ora-imv-year-multi" data-ora-name="report_year" data-ora-empty="كل السنوات" data-ora-labels="1">
-              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل السنوات</button>
-              <div class="ora-multi-panel" data-ora-multi-panel hidden>
-                <div class="ora-multi-actions">
-                  <button type="button" data-ora-all>تحديد الكل</button>
-                  <button type="button" data-ora-none>إلغاء الكل</button>
-                </div>
-                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن سنة…" autocomplete="off">
-                <div class="ora-multi-list" data-ora-multi-list></div>
+        <div class="ora-imv-f ora-imv-f--year">
+          <span class="ora-imv-lab">السنة</span>
+          <div class="ora-multi" id="ora-imv-year-multi" data-ora-name="report_year" data-ora-empty="كل السنوات" data-ora-labels="1">
+            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل السنوات</button>
+            <div class="ora-multi-panel" data-ora-multi-panel hidden>
+              <div class="ora-multi-actions">
+                <button type="button" data-ora-all>تحديد الكل</button>
+                <button type="button" data-ora-none>إلغاء الكل</button>
               </div>
+              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن سنة…" autocomplete="off">
+              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
           </div>
-          <div class="ora-imv-f ora-imv-f--month">
-            <span class="ora-imv-lab">الشهر</span>
-            <div class="ora-multi" id="ora-imv-month-multi" data-ora-name="report_month" data-ora-empty="كل الأشهر" data-ora-labels="1">
-              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأشهر</button>
-              <div class="ora-multi-panel" data-ora-multi-panel hidden>
-                <div class="ora-multi-actions">
-                  <button type="button" data-ora-all>تحديد الكل</button>
-                  <button type="button" data-ora-none>إلغاء الكل</button>
-                </div>
-                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن شهر…" autocomplete="off">
-                <div class="ora-multi-list" data-ora-multi-list></div>
+        </div>
+        <div class="ora-imv-f ora-imv-f--month">
+          <span class="ora-imv-lab">الشهر</span>
+          <div class="ora-multi" id="ora-imv-month-multi" data-ora-name="report_month" data-ora-empty="كل الأشهر" data-ora-labels="1">
+            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأشهر</button>
+            <div class="ora-multi-panel" data-ora-multi-panel hidden>
+              <div class="ora-multi-actions">
+                <button type="button" data-ora-all>تحديد الكل</button>
+                <button type="button" data-ora-none>إلغاء الكل</button>
               </div>
+              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن شهر…" autocomplete="off">
+              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
           </div>
-          <div class="ora-imv-f ora-imv-f--day">
-            <span class="ora-imv-lab">اليوم</span>
-            <div class="ora-multi" id="ora-imv-day-multi" data-ora-name="report_day" data-ora-empty="كل الأيام" data-ora-labels="1">
-              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأيام</button>
-              <div class="ora-multi-panel" data-ora-multi-panel hidden>
-                <div class="ora-multi-actions">
-                  <button type="button" data-ora-all>تحديد الكل</button>
-                  <button type="button" data-ora-none>إلغاء الكل</button>
-                </div>
-                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن يوم…" autocomplete="off">
-                <div class="ora-multi-list" data-ora-multi-list></div>
+        </div>
+        <div class="ora-imv-f ora-imv-f--day">
+          <span class="ora-imv-lab">اليوم</span>
+          <div class="ora-multi" id="ora-imv-day-multi" data-ora-name="report_day" data-ora-empty="كل الأيام" data-ora-labels="1">
+            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأيام</button>
+            <div class="ora-multi-panel" data-ora-multi-panel hidden>
+              <div class="ora-multi-actions">
+                <button type="button" data-ora-all>تحديد الكل</button>
+                <button type="button" data-ora-none>إلغاء الكل</button>
               </div>
+              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن يوم…" autocomplete="off">
+              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
           </div>
         </div>
         <label class="ora-imv-f ora-imv-f--store">المستودع
           <input class="si-field si-field--mono" type="number" name="store" min="1" value="${esc(store)}" dir="ltr">
         </label>
-        <div class="ora-imv-f">
+        <div class="ora-imv-f ora-imv-f--rep">
           <span class="ora-imv-lab">المندوب</span>
           <div class="ora-multi" id="ora-imv-rep-multi" data-ora-name="sales_rep_id" data-ora-empty="كل المناديب">
             <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل المناديب</button>
@@ -1028,7 +1026,7 @@ const handler = async (req, res) => {
             </div>
           </div>
         </div>
-        <div class="ora-imv-f">
+        <div class="ora-imv-f ora-imv-f--cat">
           <span class="ora-imv-lab">الفئة</span>
           <div class="ora-multi" id="ora-imv-cat-multi" data-ora-name="category_id" data-ora-empty="كل الفئات">
             <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الفئات</button>
@@ -1042,7 +1040,7 @@ const handler = async (req, res) => {
             </div>
           </div>
         </div>
-        <div class="ora-imv-f">
+        <div class="ora-imv-f ora-imv-f--item">
           <span class="ora-imv-lab">المادة</span>
           <div class="ora-multi" id="ora-imv-item-multi" data-ora-name="item_code" data-ora-empty="كل المواد">
             <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل المواد</button>
@@ -1056,7 +1054,7 @@ const handler = async (req, res) => {
             </div>
           </div>
         </div>
-        <label class="ora-imv-f">العرض
+        <label class="ora-imv-f ora-imv-f--mode">العرض
           <select class="si-field" name="mode">
             <option value="summary"${mode === 'summary' ? ' selected' : ''}>ملخص</option>
             <option value="detail"${mode === 'detail' ? ' selected' : ''}>تفصيلي</option>
@@ -1097,6 +1095,11 @@ const handler = async (req, res) => {
       <div class="si-print-area ora-imv-result">${run ? tableHtml : ''}</div>
     </div>
     <style>
+      html:has(.si-report-page.ora-imv-page),
+      body:has(.si-report-page.ora-imv-page) {
+        height: 100% !important;
+        overflow: hidden !important;
+      }
       body:has(.si-report-page.ora-imv-page) .main.si-main,
       body:has(.si-report-page.ora-imv-page) main.main {
         display: flex !important;
@@ -1107,68 +1110,83 @@ const handler = async (req, res) => {
         max-height: 100% !important;
       }
       body:has(.si-report-page.ora-imv-page) .hx-ora-screen,
-      body:has(.si-report-page.ora-imv-page) .hx-ora-screen-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
+      body:has(.si-report-page.ora-imv-page) .hx-ora-screen-body,
+      body:has(.si-report-page.ora-imv-page) .main.si-main > .si-stage {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
       }
       .si-report-page.ora-imv-page {
         flex: 1 1 auto;
         min-height: 0;
         height: 100%;
+        max-height: 100%;
         display: flex;
         flex-direction: column;
         overflow: hidden;
       }
+      .ora-imv-page .si-hero {
+        margin: 0 0 0.35rem !important;
+        padding: 0.45rem 0.75rem !important;
+      }
+      .ora-imv-page .si-hero h1 { font-size: 1.15rem !important; margin: 0 !important; }
+      .ora-imv-page .si-sub, .ora-imv-page .si-kicker { display: none !important; }
       .ora-imv-sticky {
         flex: 0 0 auto;
         z-index: 8;
         background: #eef2f7;
       }
+      .ora-imv-chrome { margin: 0 !important; }
       .ora-imv-lead {
-        margin: 0.2rem 1rem 0.45rem;
-        font-size: 0.88rem;
+        margin: 0.15rem 0.75rem 0.35rem;
+        font-size: 0.82rem;
       }
       .ora-imv-result {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow: auto !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: auto !important;
+        overflow-x: auto !important;
+        overflow-y: scroll !important;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
-        padding: 0 0.35rem 1rem;
+        padding: 0 0.35rem 1.25rem;
+        scrollbar-gutter: stable;
       }
+      .ora-imv-result::-webkit-scrollbar { width: 12px; height: 12px; }
+      .ora-imv-result::-webkit-scrollbar-thumb {
+        background: #94a3b8;
+        border-radius: 6px;
+        border: 2px solid #e2e8f0;
+      }
+      .ora-imv-result::-webkit-scrollbar-track { background: #e2e8f0; }
       .ora-imv-filter {
         display: flex;
-        flex-wrap: wrap;
-        gap: 0.65rem 0.75rem;
+        flex-wrap: nowrap;
+        gap: 0.45rem 0.55rem;
         align-items: flex-end;
-        padding: 0.75rem 1rem 0.9rem;
-      }
-      .ora-imv-period {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.55rem 0.7rem;
-        align-items: flex-end;
-        flex: 1 1 100%;
-        padding: 0.55rem 0.7rem;
-        background: #f8fafc;
-        border: 1px solid #cbd5e1;
-        border-radius: 10px;
+        padding: 0.55rem 0.7rem 0.65rem;
+        overflow-x: auto;
+        overflow-y: visible;
       }
       .ora-imv-f {
         display: grid;
-        gap: 0.28rem;
-        min-width: 8.5rem;
-        flex: 1 1 9rem;
-        max-width: 14rem;
+        gap: 0.2rem;
+        min-width: 6.5rem;
+        flex: 0 0 auto;
+        max-width: none;
       }
-      .ora-imv-f--year { flex: 0 1 8rem; min-width: 7rem; max-width: 9.5rem; }
-      .ora-imv-f--month { flex: 0 1 10rem; min-width: 8.5rem; max-width: 12rem; }
-      .ora-imv-f--day { flex: 0 1 8.5rem; min-width: 7rem; max-width: 10rem; }
-      .ora-imv-f--store { flex: 0 0 6.5rem; min-width: 6rem; max-width: 7.5rem; }
-      .ora-imv-f--actions { flex: 0 0 auto; max-width: none; align-self: flex-end; }
+      .ora-imv-f--year { width: 6.8rem; min-width: 6.8rem; }
+      .ora-imv-f--month { width: 8.2rem; min-width: 8.2rem; }
+      .ora-imv-f--day { width: 7.2rem; min-width: 7.2rem; }
+      .ora-imv-f--store { width: 5.5rem; min-width: 5.5rem; }
+      .ora-imv-f--rep { width: 9.5rem; min-width: 9.5rem; }
+      .ora-imv-f--cat { width: 9rem; min-width: 9rem; }
+      .ora-imv-f--item { width: 10rem; min-width: 10rem; }
+      .ora-imv-f--mode { width: 7rem; min-width: 7rem; }
+      .ora-imv-f--actions { flex: 0 0 auto; width: auto; align-self: flex-end; }
       .ora-imv-lab { font-size: 0.78rem; font-weight: 700; color: #5c6578; }
       .ora-multi { position: relative; min-width: 0; }
       .ora-multi-btn {
