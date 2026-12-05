@@ -1360,16 +1360,29 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
             + '<button type="button" class="srr-plan__daybtn" data-goto-day="'+wd+'">'
             + escHtml(dayLabels[wd]||'') + '</button>'
             + '<span class="srr-chip-count">'+rows.length+'</span>'
-            + '</div><div class="srr-plan__items">'
-            + rows.map(function(r){
-                return '<span class="srr-cust-tag" title="'+escHtml([r.region_name,r.address_name].filter(Boolean).join(' / '))+'">'
-                  + '<b>'+escHtml(r.name)+'</b>'
-                  + '<i dir="ltr">'+escHtml(r.code)+'</i>'
-                  + (posted ? '' : '<button type="button" class="srr-cust-tag__x srr-remove" data-cid="'
-                      + r.customer_id + '" data-wd="' + Number(r.weekday) + '" title="حذف">×</button>')
-                  + '</span>';
+            + '</div>'
+            + '<div class="srr-plan__table-wrap">'
+            + '<table class="srr-plan__table">'
+            + '<thead><tr>'
+            + '<th class="srr-plan__th srr-plan__th--n">#</th>'
+            + '<th class="srr-plan__th srr-plan__th--code">الرمز</th>'
+            + '<th class="srr-plan__th srr-plan__th--name">اسم العميل</th>'
+            + '<th class="srr-plan__th srr-plan__th--place">المنطقة / العنوان</th>'
+            + (posted ? '' : '<th class="srr-plan__th srr-plan__th--act">حذف</th>')
+            + '</tr></thead><tbody>'
+            + rows.map(function(r, idx){
+                var place = [r.region_name, r.address_name].filter(Boolean).join(' / ') || '—';
+                return '<tr class="srr-plan__tr">'
+                  + '<td class="srr-plan__td srr-plan__td--n" dir="ltr">'+(idx+1)+'</td>'
+                  + '<td class="srr-plan__td srr-plan__td--code" dir="ltr">'+escHtml(r.code||'—')+'</td>'
+                  + '<td class="srr-plan__td srr-plan__td--name">'+escHtml(r.name||'—')+'</td>'
+                  + '<td class="srr-plan__td srr-plan__td--place" title="'+escHtml(place)+'">'+escHtml(place)+'</td>'
+                  + (posted ? '' : '<td class="srr-plan__td srr-plan__td--act">'
+                      + '<button type="button" class="srr-plan__del srr-remove" data-cid="'
+                      + r.customer_id + '" data-wd="' + Number(r.weekday) + '" title="حذف">×</button></td>')
+                  + '</tr>';
               }).join('')
-            + '</div></div>';
+            + '</tbody></table></div></div>';
         });
         planEl.innerHTML = html;
         syncHidden();

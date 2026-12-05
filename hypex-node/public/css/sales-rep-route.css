@@ -331,8 +331,8 @@
 .srr-plan {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  max-height: 15rem;
+  gap: 0.55rem;
+  max-height: min(42vh, 28rem);
   overflow: auto;
   padding: 0.5rem 0.6rem 0.6rem;
 }
@@ -396,57 +396,106 @@
 }
 
 .srr-plan__items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
+  display: block;
 }
 
-.srr-cust-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  max-width: 100%;
-  padding: 0.2rem 0.3rem 0.2rem 0.5rem;
-  border-radius: 999px;
-  background: #f8fafc;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  font-size: 0.76rem;
+.srr-plan__table-wrap {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #fff;
 }
 
-.srr-cust-tag b {
-  font-weight: 700;
-  color: #1e293b;
-  max-width: 12rem;
+.srr-plan__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.78rem;
+}
+
+.srr-plan__th {
+  background: #1e3a5f;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.72rem;
+  text-align: right;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid #16304d;
+  white-space: nowrap;
+}
+
+.srr-plan__th--n,
+.srr-plan__td--n {
+  width: 2.2rem;
+  text-align: center;
+}
+
+.srr-plan__th--code,
+.srr-plan__td--code {
+  width: 6.2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.srr-plan__th--act,
+.srr-plan__td--act {
+  width: 2.6rem;
+  text-align: center;
+}
+
+.srr-plan__td {
+  padding: 0.35rem 0.45rem;
+  border-bottom: 1px solid #e8eef6;
+  color: #0f172a;
+  vertical-align: middle;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.srr-cust-tag i {
-  font-style: normal;
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: #94a3b8;
-  font-variant-numeric: tabular-nums;
+.srr-plan__tr:nth-child(even) .srr-plan__td {
+  background: #f8fbff;
 }
 
-.srr-cust-tag__x {
+.srr-plan__tr:hover .srr-plan__td {
+  background: #eef5ff;
+}
+
+.srr-plan__td--name {
+  font-weight: 700;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.srr-plan__td--place {
+  color: #64748b;
+  font-size: 0.72rem;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.srr-plan__del {
   appearance: none;
   border: 0;
-  background: rgba(180, 35, 24, 0.08);
+  background: rgba(180, 35, 24, 0.1);
   color: #b42318;
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 50%;
-  font-size: 0.85rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
   line-height: 1;
   cursor: pointer;
-  flex: 0 0 auto;
 }
 
-.srr-cust-tag__x:hover {
+.srr-plan__del:hover {
   background: #b42318;
   color: #fff;
+}
+
+/* توافق قديم إن وُجدت وسوم */
+.srr-cust-tag {
+  display: none;
 }
 
 .srr-plan__sum {
