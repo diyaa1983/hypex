@@ -78,6 +78,160 @@ function haversineM(lat1, lng1, lat2, lng2) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
+
+function pointToSegmentM(lat, lng, lat1, lng1, lat2, lng2) {
+  const toR = (d) => (d * Math.PI) / 180;
+  const x = toR(lng);
+  const y = toR(lat);
+  const x1 = toR(lng1);
+  const y1 = toR(lat1);
+  const x2 = toR(lng2);
+  const y2 = toR(lat2);
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  if (Math.abs(dx) < 1e-12 && Math.abs(dy) < 1e-12) {
+    return haversineM(lat, lng, lat1, lng1);
+  }
+  let t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy);
+  t = Math.max(0, Math.min(1, t));
+  const projLat = ((y1 + t * dy) * 180) / Math.PI;
+  const projLng = ((x1 + t * dx) * 180) / Math.PI;
+  return haversineM(lat, lng, projLat, projLng);
+}
+
+/** طيّ تذبذب GPS أثناء التوقف — لا تُرسم خطوط عشوائية في نفس الموقع */
+function collapseStationary(points, radiusMeters = 65) {
+  const n = points.length;
+  if (n < 3) return points;
+  const out = [];
+  let anchor = points[0];
+  out.push(anchor);
+  let lastInCluster = null;
+  for (let i = 1; i < n; i++) {
+    const cur = points[i];
+    const d = haversineM(anchor.latitude, anchor.longitude, cur.latitude, cur.longitude);
+    if (d <= radiusMeters) {
+      lastInCluster = cur;
+      continue;
+    }
+    if (lastInCluster) {
+      const leaveTs = Number(lastInCluster.ts || 0);
+      const anchorTs = Number(anchor.ts || 0);
+      if (leaveTs > anchorTs) out.push(lastInCluster);
+    }
+    out.push(cur);
+    anchor = cur;
+    lastInCluster = null;
+  }
+  if (lastInCluster) {
+    const leaveTs = Number(lastInCluster.ts || 0);
+    const anchorTs = Number(anchor.ts || 0);
+    const lastOut = out[out.length - 1];
+    const lastOutTs = Number(lastOut.ts || 0);
+    if (leaveTs > anchorTs && leaveTs > lastOutTs) out.push(lastInCluster);
+  }
+  return out.length >= 2 ? out : points;
+}
+
+function removeGpsSpikes(points) {
+  const n = points.length;
+  if (n < 3) return points;
+  const clean = [points[0]];
+  for (let i = 1; i < n - 1; i++) {
+    const prev = clean[clean.length - 1];
+    const cur = points[i];
+    const next = points[i + 1];
+    const dPrev = haversineM(prev.latitude, prev.longitude, cur.latitude, cur.longitude);
+    const dNext = haversineM(cur.latitude, cur.longitude, next.latitude, next.longitude);
+    const dDirect = haversineM(prev.latitude, prev.longitude, next.latitude, next.longitude);
+    const gap = Math.max(1, Number(cur.ts || 0) - Number(prev.ts || 0));
+    if (dPrev > 30 && dNext > 30 && dDirect < dPrev * 0.5 && gap <= 90) continue;
+    if (dDirect > 5 && dPrev + dNext > dDirect * 2.1 && dDirect < 100) continue;
+    clean.push(cur);
+  }
+  clean.push(points[n - 1]);
+  return clean;
+}
+
+function cleanTrackPoints(points) {
+  if (!points || points.length < 3) return points || [];
+  let filtered = [];
+  for (const pt of points) {
+    const acc = pt.gps_accuracy;
+    if (acc != null && Number(acc) > 120) continue;
+    filtered.push(pt);
+  }
+  if (filtered.length < 2) filtered = points.slice();
+  filtered = collapseStationary(filtered, 65);
+  return removeGpsSpikes(filtered);
+}
+
+function dedupePath(path, minMeters = 18) {
+  if (!path || path.length < 2) return path || [];
+  const out = [path[0]];
+  for (let i = 1; i < path.length; i++) {
+    const prev = out[out.length - 1];
+    const cur = path[i];
+    const lat1 = Number(prev.latitude != null ? prev.latitude : prev.lat);
+    const lng1 = Number(prev.longitude != null ? prev.longitude : prev.lng);
+    const lat2 = Number(cur.latitude != null ? cur.latitude : cur.lat);
+    const lng2 = Number(cur.longitude != null ? cur.longitude : cur.lng);
+    if (haversineM(lat1, lng1, lat2, lng2) < minMeters) continue;
+    out.push(cur);
+  }
+  const last = path[path.length - 1];
+  const lastOut = out[out.length - 1];
+  if (last !== lastOut) out.push(last);
+  return out;
+}
+
+function simplifyPath(path, toleranceMeters = 14) {
+  const n = path.length;
+  if (n < 3) return path;
+  const keep = new Array(n).fill(false);
+  keep[0] = true;
+  keep[n - 1] = true;
+  const stack = [[0, n - 1]];
+  while (stack.length) {
+    const [start, end] = stack.pop();
+    if (end <= start + 1) continue;
+    let maxDist = -1;
+    let index = start;
+    const a = path[start];
+    const b = path[end];
+    const aLat = Number(a.latitude != null ? a.latitude : a.lat);
+    const aLng = Number(a.longitude != null ? a.longitude : a.lng);
+    const bLat = Number(b.latitude != null ? b.latitude : b.lat);
+    const bLng = Number(b.longitude != null ? b.longitude : b.lng);
+    for (let i = start + 1; i < end; i++) {
+      const p = path[i];
+      const lat = Number(p.latitude != null ? p.latitude : p.lat);
+      const lng = Number(p.longitude != null ? p.longitude : p.lng);
+      const d = pointToSegmentM(lat, lng, aLat, aLng, bLat, bLng);
+      if (d > maxDist) {
+        maxDist = d;
+        index = i;
+      }
+    }
+    if (maxDist > toleranceMeters) {
+      keep[index] = true;
+      stack.push([start, index], [index, end]);
+    }
+  }
+  const out = [];
+  for (let i = 0; i < n; i++) if (keep[i]) out.push(path[i]);
+  return out;
+}
+
+function prepareTrackLine(path) {
+  const deduped = dedupePath(path, 20);
+  if (deduped.length < 2) return [];
+  const simplified = simplifyPath(deduped, 16);
+  if (simplified.length < 2) return deduped;
+  return dedupePath(simplified, 10);
+}
+
+
 function mapMarkerRow(r, onlineSeconds) {
   const lat = Number(r.latitude);
   const lng = Number(r.longitude);
@@ -503,20 +657,27 @@ async function trackDayPayload({ userId = 0, date = '' } = {}) {
     });
   }
 
+  // تنظيف المسار: طيّ التوقف + إزالة نتوءات GPS قبل الرسم
+  const rawPoints = points;
+  const cleaned = cleanTrackPoints(rawPoints);
+  const drawPoints = cleaned.length >= 2 ? cleaned : rawPoints;
+
   let totalM = 0;
   const segments = [];
   let current = [];
   const gapBreakSec = 30 * 60;
-  for (let i = 0; i < points.length; i++) {
+  for (let i = 0; i < drawPoints.length; i++) {
     if (i === 0) {
       current = [0];
       continue;
     }
-    const prev = points[i - 1];
-    const cur = points[i];
+    const prev = drawPoints[i - 1];
+    const cur = drawPoints[i];
     const gap = Math.max(0, cur.ts - prev.ts);
     const dist = haversineM(prev.latitude, prev.longitude, cur.latitude, cur.longitude);
-    if (gap > gapBreakSec && dist > 200) {
+    // قفزة كبيرة بسرعة غير منطقية أو فجوة زمنية طويلة = مقطع جديد
+    const impossible = gap > 0 && dist / gap > 33 && dist > 250; // > ~120 كم/س
+    if ((gap > gapBreakSec && dist > 180) || impossible) {
       if (current.length >= 2) segments.push(current.slice());
       current = [i];
     } else {
@@ -526,31 +687,42 @@ async function trackDayPayload({ userId = 0, date = '' } = {}) {
   }
   if (current.length >= 2) segments.push(current);
 
-  const track_lines = segments.map((idxs) =>
-    idxs.map((i) => ({ lat: points[i].latitude, lng: points[i].longitude }))
-  );
+  const track_lines = segments
+    .map((idxs) => {
+      const path = idxs.map((i) => ({
+        lat: drawPoints[i].latitude,
+        lng: drawPoints[i].longitude,
+        latitude: drawPoints[i].latitude,
+        longitude: drawPoints[i].longitude,
+      }));
+      return prepareTrackLine(path).map((p) => ({
+        lat: Number(p.lat != null ? p.lat : p.latitude),
+        lng: Number(p.lng != null ? p.lng : p.longitude),
+      }));
+    })
+    .filter((line) => line.length >= 2);
 
-  // توقفات مبسطة: سلسلة نقاط ضمن 70م لأكثر من 5 دقائق
+  // توقفات مبسطة من النقاط الخام: سلسلة ضمن 70م لأكثر من 5 دقائق
   const stops = [];
   let si = 0;
-  while (si < points.length) {
+  while (si < rawPoints.length) {
     let ei = si;
-    let cx = points[si].latitude;
-    let cy = points[si].longitude;
-    while (ei + 1 < points.length) {
-      const d = haversineM(cx, cy, points[ei + 1].latitude, points[ei + 1].longitude);
+    let cx = rawPoints[si].latitude;
+    let cy = rawPoints[si].longitude;
+    while (ei + 1 < rawPoints.length) {
+      const d = haversineM(cx, cy, rawPoints[ei + 1].latitude, rawPoints[ei + 1].longitude);
       if (d > 70) break;
       ei++;
-      cx = (cx + points[ei].latitude) / 2;
-      cy = (cy + points[ei].longitude) / 2;
+      cx = (cx + rawPoints[ei].latitude) / 2;
+      cy = (cy + rawPoints[ei].longitude) / 2;
     }
-    const dwell = points[ei].ts - points[si].ts;
+    const dwell = rawPoints[ei].ts - rawPoints[si].ts;
     if (dwell >= 5 * 60 && ei > si) {
       stops.push({
         latitude: cx,
         longitude: cy,
-        start_time: points[si].time,
-        end_time: points[ei].time,
+        start_time: rawPoints[si].time,
+        end_time: rawPoints[ei].time,
         duration_sec: dwell,
         duration_label: ageLabel(dwell).replace('قبل ', ''),
         index: stops.length + 1,
@@ -562,21 +734,21 @@ async function trackDayPayload({ userId = 0, date = '' } = {}) {
   const km = totalM / 1000;
   const label = (users.find((u) => Number(u.user_id) === Number(userId)) || {}).user_label || '';
 
-  empty.points = points;
+  empty.points = drawPoints;
   empty.segments = segments;
   empty.stops = stops;
   empty.track_lines = track_lines;
   empty.user_id = userId;
   empty.user_label = label;
   empty.summary = {
-    points_count: points.length,
+    points_count: drawPoints.length,
     distance_km: Math.round(km * 100) / 100,
     distance_label: (Math.round(km * 10) / 10) + ' كم',
-    first_time: points[0] ? points[0].time : '',
-    last_time: points.length ? points[points.length - 1].time : '',
+    first_time: drawPoints[0] ? drawPoints[0].time : '',
+    last_time: drawPoints.length ? drawPoints[drawPoints.length - 1].time : '',
     active_label:
-      points.length > 1
-        ? ageLabel(points[points.length - 1].ts - points[0].ts).replace('قبل ', '')
+      drawPoints.length > 1
+        ? ageLabel(drawPoints[drawPoints.length - 1].ts - drawPoints[0].ts).replace('قبل ', '')
         : '',
     stops_count: stops.length,
     road_matched: false,
@@ -586,7 +758,7 @@ async function trackDayPayload({ userId = 0, date = '' } = {}) {
     max_speed_kmh: null,
     avg_speed_label: '',
     max_speed_label: '',
-    coverage_note: points.length ? '' : 'لا نقاط لهذا اليوم.',
+    coverage_note: drawPoints.length ? '' : 'لا نقاط لهذا اليوم.',
   };
 
   return empty;

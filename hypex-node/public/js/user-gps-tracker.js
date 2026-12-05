@@ -164,7 +164,7 @@
     this.moveAnims = {};
     this._animRaf = null;
     this.maxTrailPoints = 400;
-    this.minTrailMoveMeters = 5;
+    this.minTrailMoveMeters = 30;
     this.maxTrailJumpMeters = 800;
     this.smoothMoveMs = Math.max(900, (this.pollSec * 1000) * 0.92);
     this.livePulseTimers = {};
@@ -906,7 +906,11 @@
     }
     var last = trail[trail.length - 1];
     var dist = this._haversineMeters(last, point);
-    if (dist < this.minTrailMoveMeters) return;
+    // أثناء التوقف: تجاهل انحراف GPS (حد أعلى إن كان مسار اليوم محمّلاً)
+    var minMove = this.dayTrailLoaded[key]
+      ? Math.max(this.minTrailMoveMeters, 40)
+      : this.minTrailMoveMeters;
+    if (dist < minMove) return;
     if (dist > this.maxTrailJumpMeters) {
       // لا تمحُ مسار اليوم المحمّل — أضف النقطة فقط إن كانت قريبة منطقياً، وإلا تجاهل القفزة.
       if (this.dayTrailLoaded[key]) {
@@ -922,6 +926,35 @@
       trail.splice(0, trail.length - this.maxTrailPoints);
     }
     this.syncTrailLine(userId);
+  };
+
+  /** طيّ انحراف GPS في نفس الموقع قبل رسم خط السير */
+  Tracker.prototype._collapseTrailStationary = function (pts, radiusM) {
+    if (!pts || pts.length < 3) return pts || [];
+    var r = Number(radiusM) || 55;
+    var out = [pts[0]];
+    var anchor = pts[0];
+    var lastIn = null;
+    for (var i = 1; i < pts.length; i++) {
+      var cur = pts[i];
+      var d = this._haversineMeters(anchor, cur);
+      if (d <= r) {
+        lastIn = cur;
+        continue;
+      }
+      if (lastIn) {
+        var prev = out[out.length - 1];
+        if (this._haversineMeters(prev, lastIn) > 1) out.push(lastIn);
+      }
+      out.push(cur);
+      anchor = cur;
+      lastIn = null;
+    }
+    if (lastIn) {
+      var tail = out[out.length - 1];
+      if (this._haversineMeters(tail, lastIn) > 1) out.push(lastIn);
+    }
+    return out.length >= 2 ? out : pts;
   };
 
   Tracker.prototype.syncTrailLine = function (userId) {
@@ -1014,7 +1047,7 @@
           }
         }
         if (pts.length >= 2) {
-          self.trailsById[key] = pts;
+          self.trailsById[key] = self._collapseTrailStationary(pts, 55);
           self.dayTrailLoaded[key] = true;
           self.syncTrailLine(uid);
         }

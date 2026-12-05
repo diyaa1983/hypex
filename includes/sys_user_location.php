@@ -780,7 +780,7 @@ function sys_user_location_track_clean_points(array $points): array
     }
 
     // دمج تذبذب GPS أثناء التوقف: مئات النبضات في دائرة ~50م تصبح نقطة وصول + مغادرة.
-    $filtered = sys_user_location_track_collapse_stationary($filtered, 50.0);
+    $filtered = sys_user_location_track_collapse_stationary($filtered, 65.0);
 
     // إزالة نتوءات: A→B→C حيث B بعيدة عن مسار A–C ثم تعود.
     $clean = [$filtered[0]];
@@ -831,7 +831,7 @@ function sys_user_location_track_clean_points(array $points): array
  * @param list<array<string,mixed>> $points
  * @return list<array<string,mixed>>
  */
-function sys_user_location_track_collapse_stationary(array $points, float $radiusMeters = 50.0): array
+function sys_user_location_track_collapse_stationary(array $points, float $radiusMeters = 65.0): array
 {
     $n = count($points);
     if ($n < 3) {
@@ -893,8 +893,8 @@ function sys_user_location_track_collapse_stationary(array $points, float $radiu
 function sys_user_location_track_prepare_line(array $path, bool $roadSnapped = false): array
 {
     // أثناء التوقف يُفضَّل دمج أقوى حتى لا يظهر «سباغيتي» GPS.
-    $minDedupe = $roadSnapped ? 3.0 : 18.0;
-    $tolerance = $roadSnapped ? 2.5 : 14.0;
+    $minDedupe = $roadSnapped ? 3.0 : 22.0;
+    $tolerance = $roadSnapped ? 2.5 : 18.0;
     $deduped = sys_user_location_track_dedupe_path($path, $minDedupe);
     if (count($deduped) < 2) {
         return [];
