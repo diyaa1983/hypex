@@ -955,8 +955,7 @@ const handler = async (req, res) => {
       : '';
 
     const periodLabel = `${isoToDmy(range.from)} → ${isoToDmy(range.to)}`;
-    const bodyHtml = `
-    <p class="si-lead" style="margin:.25rem 1rem .5rem;font-size:.88rem">فترة ${esc(
+    const leadHtml = `<p class="si-lead ora-imv-lead">فترة ${esc(
       periodLabel
     )} · مستودع ${esc(store)}${
       yearCompare
@@ -964,55 +963,55 @@ const handler = async (req, res) => {
         : compareYears.length === 1
           ? ` · سنة ${esc(String(compareYears[0]))}`
           : ''
-    }${esc(repNote)} · Oracle (قراءة فقط)</p>
-    ${errHtml}
-    <div class="si-print-area">${run ? tableHtml : ''}</div>`;
+    }${esc(repNote)} · Oracle (قراءة فقط)</p>`;
 
     const filterForm = `
       <form method="post" action="${BASE}" class="ora-imv-filter" id="ora-imv-filter" autocomplete="off">
-        <div class="ora-imv-f">
-          <span class="ora-imv-lab">السنة</span>
-          <div class="ora-multi" id="ora-imv-year-multi" data-ora-name="report_year" data-ora-empty="كل السنوات">
-            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل السنوات</button>
-            <div class="ora-multi-panel" data-ora-multi-panel hidden>
-              <div class="ora-multi-actions">
-                <button type="button" data-ora-all>تحديد الكل</button>
-                <button type="button" data-ora-none>إلغاء الكل</button>
+        <div class="ora-imv-period" role="group" aria-label="الفترة">
+          <div class="ora-imv-f ora-imv-f--year">
+            <span class="ora-imv-lab">السنة</span>
+            <div class="ora-multi" id="ora-imv-year-multi" data-ora-name="report_year" data-ora-empty="كل السنوات" data-ora-labels="1">
+              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل السنوات</button>
+              <div class="ora-multi-panel" data-ora-multi-panel hidden>
+                <div class="ora-multi-actions">
+                  <button type="button" data-ora-all>تحديد الكل</button>
+                  <button type="button" data-ora-none>إلغاء الكل</button>
+                </div>
+                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن سنة…" autocomplete="off">
+                <div class="ora-multi-list" data-ora-multi-list></div>
               </div>
-              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن سنة…" autocomplete="off">
-              <div class="ora-multi-list" data-ora-multi-list></div>
+            </div>
+          </div>
+          <div class="ora-imv-f ora-imv-f--month">
+            <span class="ora-imv-lab">الشهر</span>
+            <div class="ora-multi" id="ora-imv-month-multi" data-ora-name="report_month" data-ora-empty="كل الأشهر" data-ora-labels="1">
+              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأشهر</button>
+              <div class="ora-multi-panel" data-ora-multi-panel hidden>
+                <div class="ora-multi-actions">
+                  <button type="button" data-ora-all>تحديد الكل</button>
+                  <button type="button" data-ora-none>إلغاء الكل</button>
+                </div>
+                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن شهر…" autocomplete="off">
+                <div class="ora-multi-list" data-ora-multi-list></div>
+              </div>
+            </div>
+          </div>
+          <div class="ora-imv-f ora-imv-f--day">
+            <span class="ora-imv-lab">اليوم</span>
+            <div class="ora-multi" id="ora-imv-day-multi" data-ora-name="report_day" data-ora-empty="كل الأيام" data-ora-labels="1">
+              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأيام</button>
+              <div class="ora-multi-panel" data-ora-multi-panel hidden>
+                <div class="ora-multi-actions">
+                  <button type="button" data-ora-all>تحديد الكل</button>
+                  <button type="button" data-ora-none>إلغاء الكل</button>
+                </div>
+                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن يوم…" autocomplete="off">
+                <div class="ora-multi-list" data-ora-multi-list></div>
+              </div>
             </div>
           </div>
         </div>
-        <div class="ora-imv-f">
-          <span class="ora-imv-lab">الشهر</span>
-          <div class="ora-multi" id="ora-imv-month-multi" data-ora-name="report_month" data-ora-empty="كل الأشهر">
-            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأشهر</button>
-            <div class="ora-multi-panel" data-ora-multi-panel hidden>
-              <div class="ora-multi-actions">
-                <button type="button" data-ora-all>تحديد الكل</button>
-                <button type="button" data-ora-none>إلغاء الكل</button>
-              </div>
-              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن شهر…" autocomplete="off">
-              <div class="ora-multi-list" data-ora-multi-list></div>
-            </div>
-          </div>
-        </div>
-        <div class="ora-imv-f">
-          <span class="ora-imv-lab">اليوم</span>
-          <div class="ora-multi" id="ora-imv-day-multi" data-ora-name="report_day" data-ora-empty="كل الأيام">
-            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأيام</button>
-            <div class="ora-multi-panel" data-ora-multi-panel hidden>
-              <div class="ora-multi-actions">
-                <button type="button" data-ora-all>تحديد الكل</button>
-                <button type="button" data-ora-none>إلغاء الكل</button>
-              </div>
-              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن يوم…" autocomplete="off">
-              <div class="ora-multi-list" data-ora-multi-list></div>
-            </div>
-          </div>
-        </div>
-        <label class="ora-imv-f">المستودع
+        <label class="ora-imv-f ora-imv-f--store">المستودع
           <input class="si-field si-field--mono" type="number" name="store" min="1" value="${esc(store)}" dir="ltr">
         </label>
         <div class="ora-imv-f">
@@ -1070,36 +1069,93 @@ const handler = async (req, res) => {
 
 
     const pageHtml = `
-    <div class="si-stage si-report-page report-sales-page" data-report-route="${PERM}" data-hx-print-landscape="1">
-      <header class="si-hero no-print">
-        <div class="si-brand-lockup">
-          <div class="si-brand-text">
-            <p class="si-kicker">Hypex Sales · Oracle</p>
-            <h1>كشف حركات مادة (Oracle)</h1>
-            <p class="si-sub">مبيعات ومرتجعات مادة من Oracle حسب الفترة والفلاتر</p>
+    <div class="si-stage si-report-page report-sales-page ora-imv-page" data-report-route="${PERM}" data-hx-print-landscape="1">
+      <div class="ora-imv-sticky no-print">
+        <header class="si-hero">
+          <div class="si-brand-lockup">
+            <div class="si-brand-text">
+              <p class="si-kicker">Hypex Sales · Oracle</p>
+              <h1>كشف حركات مادة (Oracle)</h1>
+              <p class="si-sub">مبيعات ومرتجعات مادة من Oracle حسب الفترة والفلاتر</p>
+            </div>
           </div>
-        </div>
-        <div class="si-hero-actions no-print">
-          <div class="si-export-bar no-print" role="group" aria-label="طباعة وتصدير">
-            ${ui.siListLinkHtml('/sales', 'لوحة المبيعات')}
-            ${ui.siPrintBtnHtml('طباعة')}
-            <button type="button" class="si-btn si-btn--icon si-btn--export si-btn--excel no-print" id="ora-imv-excel-btn" data-excel="1" aria-label="Excel" title="Excel"${run ? '' : ' disabled'}>${ui.EXCEL_ICON_SVG}</button>
-            ${ui.siPdfBtnHtml('PDF')}
+          <div class="si-hero-actions">
+            <div class="si-export-bar" role="group" aria-label="طباعة وتصدير">
+              ${ui.siListLinkHtml('/sales', 'لوحة المبيعات')}
+              ${ui.siPrintBtnHtml('طباعة')}
+              <button type="button" class="si-btn si-btn--icon si-btn--export si-btn--excel" id="ora-imv-excel-btn" data-excel="1" aria-label="Excel" title="Excel"${run ? '' : ' disabled'}>${ui.EXCEL_ICON_SVG}</button>
+              ${ui.siPdfBtnHtml('PDF')}
+            </div>
           </div>
-        </div>
-      </header>
-      <section class="si-surface no-print ora-imv-chrome">
-        ${filterForm}
-      </section>
-      ${bodyHtml}
+        </header>
+        <section class="si-surface ora-imv-chrome">
+          ${filterForm}
+        </section>
+        ${leadHtml}
+      </div>
+      ${errHtml}
+      <div class="si-print-area ora-imv-result">${run ? tableHtml : ''}</div>
     </div>
     <style>
+      body:has(.si-report-page.ora-imv-page) .main.si-main,
+      body:has(.si-report-page.ora-imv-page) main.main {
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+      }
+      body:has(.si-report-page.ora-imv-page) .hx-ora-screen,
+      body:has(.si-report-page.ora-imv-page) .hx-ora-screen-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .si-report-page.ora-imv-page {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .ora-imv-sticky {
+        flex: 0 0 auto;
+        z-index: 8;
+        background: #eef2f7;
+      }
+      .ora-imv-lead {
+        margin: 0.2rem 1rem 0.45rem;
+        font-size: 0.88rem;
+      }
+      .ora-imv-result {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding: 0 0.35rem 1rem;
+      }
       .ora-imv-filter {
         display: flex;
         flex-wrap: wrap;
         gap: 0.65rem 0.75rem;
         align-items: flex-end;
-        padding: 0.85rem 1rem 1rem;
+        padding: 0.75rem 1rem 0.9rem;
+      }
+      .ora-imv-period {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem 0.7rem;
+        align-items: flex-end;
+        flex: 1 1 100%;
+        padding: 0.55rem 0.7rem;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
       }
       .ora-imv-f {
         display: grid;
@@ -1108,17 +1164,30 @@ const handler = async (req, res) => {
         flex: 1 1 9rem;
         max-width: 14rem;
       }
+      .ora-imv-f--year { flex: 0 1 8rem; min-width: 7rem; max-width: 9.5rem; }
+      .ora-imv-f--month { flex: 0 1 10rem; min-width: 8.5rem; max-width: 12rem; }
+      .ora-imv-f--day { flex: 0 1 8.5rem; min-width: 7rem; max-width: 10rem; }
+      .ora-imv-f--store { flex: 0 0 6.5rem; min-width: 6rem; max-width: 7.5rem; }
       .ora-imv-f--actions { flex: 0 0 auto; max-width: none; align-self: flex-end; }
       .ora-imv-lab { font-size: 0.78rem; font-weight: 700; color: #5c6578; }
       .ora-multi { position: relative; min-width: 0; }
-      .ora-multi-btn { width: 100%; text-align: right; cursor: pointer; }
+      .ora-multi-btn {
+        width: 100%;
+        text-align: right;
+        cursor: pointer;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 700;
+      }
       .ora-multi-panel {
         background: #fff;
-        border: 1px solid rgba(15, 23, 42, 0.12);
+        border: 1px solid rgba(15, 23, 42, 0.18);
         border-radius: 10px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-        padding: 0.45rem;
-        max-height: 18rem;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+        padding: 0.5rem;
+        max-height: min(22rem, 70vh);
+        overflow: auto;
       }
       .ora-multi-panel[hidden] { display: none !important; }
       .ora-multi-actions { display: flex; gap: 0.35rem; margin-bottom: 0.35rem; flex-wrap: wrap; }
@@ -1143,8 +1212,8 @@ const handler = async (req, res) => {
       .ora-multi-item:hover { background: #f1f5f9; }
       .ora-multi-name { flex: 1; text-align: right; min-width: 0; }
       .ora-multi-code { font-size: 0.75rem; color: #64748b; direction: ltr; }
-      .si-print-area .si-table-wrap {
-        overflow: auto;
+      .ora-imv-result .si-table-wrap {
+        overflow: visible;
         border: 1px solid #94a3b8;
         background: #fff;
       }
@@ -1196,11 +1265,28 @@ const handler = async (req, res) => {
         padding: 0.55rem 0.75rem;
         border: 1px solid #1e3a5f;
       }
+      .ora-imv-result .ora-imv-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+      .ora-imv-result .ora-imv-table thead tr.ora-imv-cat-banner th { top: 0; z-index: 3; }
       @media print {
-        @page { size: A4 landscape; margin: 6mm 5mm 8mm 5mm; }
-        .ora-imv-table { font-size: 0.72rem !important; width: 100% !important; }
+        body:has(.si-report-page.ora-imv-page) .main.si-main,
+        body:has(.si-report-page.ora-imv-page) main.main,
+        .si-report-page.ora-imv-page,
+        .ora-imv-result {
+          overflow: visible !important;
+          height: auto !important;
+          max-height: none !important;
+          min-height: 0 !important;
+        }
+        .ora-imv-result .ora-imv-table thead th { position: static !important; }
+        @page { size: A4 landscape; margin: 5mm 5mm 7mm 5mm; }
+        .ora-imv-table { font-size: 0.72rem !important; width: 100% !important; page-break-after: avoid; }
         .ora-imv-table th, .ora-imv-table td { padding: 0.22rem 0.28rem !important; }
-        .si-print-area .si-table-wrap { border-color: #000; overflow: visible; }
+        .ora-imv-table tfoot tr.si-total { page-break-after: avoid !important; break-after: avoid-page !important; }
+        .si-print-area .si-table-wrap { border-color: #000; overflow: visible; page-break-after: avoid !important; }
         .ora-imv-table th,
         .ora-imv-table td {
           border: 1px solid #000 !important;
@@ -1242,9 +1328,13 @@ const handler = async (req, res) => {
       function labelOf() {
         var ids = selectedIds();
         if (!ids.length) return emptyLabel;
-        if (ids.length === 1) {
-          var one = allItems.find(function (it) { return String(it.id) === ids[0]; });
-          return one ? one.label : ids[0];
+        var showLabels = root.getAttribute('data-ora-labels') === '1';
+        var maxLabels = showLabels ? 6 : 1;
+        if (ids.length <= maxLabels) {
+          return ids.map(function (id) {
+            var one = allItems.find(function (it) { return String(it.id) === String(id); });
+            return one ? one.label : id;
+          }).join('، ');
         }
         return ids.length + ' محدد';
       }
@@ -1301,11 +1391,22 @@ const handler = async (req, res) => {
       function place() {
         var rect = btn.getBoundingClientRect();
         if (panel.parentElement !== document.body) document.body.appendChild(panel);
-        var width = Math.max(rect.width, 280);
+        var width = Math.max(rect.width, 300);
+        var maxW = Math.min(360, Math.max(240, window.innerWidth - 16));
+        if (width > maxW) width = maxW;
+        var left = rect.right - width;
+        if (left < 8) left = 8;
+        if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - width);
+        var top = rect.bottom + 4;
+        var maxH = Math.min(360, Math.max(180, window.innerHeight - top - 12));
+        if (top + 160 > window.innerHeight && rect.top > 180) {
+          top = Math.max(8, rect.top - maxH - 4);
+        }
         panel.style.position = 'fixed';
-        panel.style.top = Math.round(rect.bottom + 4) + 'px';
-        panel.style.left = Math.round(Math.max(8, rect.left)) + 'px';
+        panel.style.top = Math.round(top) + 'px';
+        panel.style.left = Math.round(left) + 'px';
         panel.style.width = Math.round(width) + 'px';
+        panel.style.maxHeight = Math.round(maxH) + 'px';
         panel.style.zIndex = '100600';
       }
       function setVisible(next) {

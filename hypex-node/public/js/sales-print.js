@@ -305,8 +305,8 @@
       '@page{size:A4 ' +
       (landscape ? 'landscape' : 'portrait') +
       ';margin:' +
-      (landscape ? '6mm 5mm 10mm 5mm' : '10mm 8mm 12mm 8mm') +
-      ';@bottom-center{content:counter(page) "/" counter(pages);font-family:Arial,Helvetica,sans-serif;font-size:9pt;font-weight:700;color:#0f172a}}';
+      (landscape ? '5mm 5mm 7mm 5mm' : '10mm 8mm 10mm 8mm') +
+      ';@bottom-center{content:counter(page) "/" counter(pages);font-family:Arial,Helvetica,sans-serif;font-size:8pt;font-weight:700;color:#0f172a}}';
     var repTable =
       landscape
         ? 'table{width:100%;border-collapse:collapse;font-size:7.5pt;table-layout:auto}' +
@@ -345,7 +345,11 @@
       '.ora-stmt-kicker{display:none!important}' +
       '.ora-stmt-head__period{text-align:center;font:700 9.5pt Arial,Helvetica,sans-serif;margin:6px 0 0}' +
       '.ora-stmt-meta{font-size:9pt;color:#334155;margin:2px 0 0}' +
-      '.hx-print-foot{margin:10px 0 0;padding:4px 0 0;border-top:0;font:500 6.5pt Arial,Helvetica,sans-serif;color:#94a3b8;text-align:left;direction:rtl}' +
+      '.hx-print-foot{margin:2px 0 0;padding:0;border:0;font:500 6pt Arial,Helvetica,sans-serif;color:#94a3b8;text-align:left;direction:rtl;' +
+      'page-break-before:avoid!important;break-before:avoid-page!important;page-break-after:avoid!important;break-after:avoid-page!important}' +
+      '.hx-print-doc{page-break-after:avoid!important;break-after:avoid-page!important}' +
+      '.hx-print-doc .si-table-wrap:last-of-type,.hx-print-doc table:last-of-type{page-break-after:avoid!important}' +
+      'tfoot tr.si-total,tr.si-total{page-break-after:avoid!important;break-after:avoid-page!important}' +
       '.inv-print-lines{display:block;margin:0 0 8px}' +
       '.inv-print-totals,.ora-stmt-totals.inv-print-totals{display:table!important;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:6px 0;margin:12px 0 0!important;page-break-inside:avoid}' +
       '.inv-print-totals>.ora-stat,.ora-stmt-totals.inv-print-totals>.ora-stat{display:table-cell!important;width:33%;vertical-align:top;border:1px solid #cbd5e1;padding:4px 6px;background:#fff}' +
@@ -392,7 +396,7 @@
       '.si-table-wrap,.ora-stmt,.hx-print-doc,.inv-print-doc{overflow:visible!important;position:relative}' +
       /* absolute وليس fixed — fixed+inset:0 يسبب صفحة فارغة أولى في Chromium */
       '.hx-logo-wm{display:none!important}' +
-      '.hx-print-doc{padding-bottom:2mm;margin:0;position:relative;z-index:1;page-break-before:auto;break-before:auto}' +
+      '.hx-print-doc{padding-bottom:0;margin:0;position:relative;z-index:1;page-break-before:auto;break-before:auto}' +
       '.hx-print-head{page-break-after:avoid;break-after:avoid;page-break-inside:avoid;position:relative;z-index:1;margin:0 0 8px}' +
       '.si-hero,.sidebar,.no-print,.si-rail,.ora-filters,.si-btn{display:none!important}' +
       'img.hx-print-logo,.hx-print-head img{width:96px!important;max-width:110px!important;max-height:96px!important;height:auto!important;object-fit:contain!important}'
@@ -439,8 +443,8 @@
       buildHeader(b) +
       '<div class="hx-print-doc">' +
       content +
-      '</div>' +
       buildPrintFoot(b, when) +
+      '</div>' +
       '</body></html>'
     );
   }
