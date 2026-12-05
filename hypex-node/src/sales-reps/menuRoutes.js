@@ -1344,12 +1344,14 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
             d.classList.toggle('is-active', on);
             if(on) activeDayEl = d;
           });
-          if(activeDayEl){
+          // تمرير داخل #srr-plan فقط (صعوداً ونزولاً) دون تحريك الصفحة
+          if(activeDayEl && planEl){
             try {
-              activeDayEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            } catch (eScroll) {
-              try { activeDayEl.scrollIntoView(true); } catch (e2) {}
-            }
+              var prect = planEl.getBoundingClientRect();
+              var drect = activeDayEl.getBoundingClientRect();
+              var nextTop = planEl.scrollTop + (drect.top - prect.top) - 8;
+              planEl.scrollTop = Math.max(0, nextTop);
+            } catch (eScroll) {}
           }
         }
         renderCustList();
