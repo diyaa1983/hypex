@@ -1336,28 +1336,11 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
               : 'اليوم النشط: ' + (dayLabels[activeWeekday] || '') + ' — أضف عملاء هذا اليوم فقط.';
           }
         }
-        if(planEl){
-          var activeDayEl = null;
-          planEl.querySelectorAll('.srr-plan__day').forEach(function(d){
-            var b = d.querySelector('[data-goto-day]');
-            var on = !!b && Number(b.getAttribute('data-goto-day')) === activeWeekday;
-            d.classList.toggle('is-active', on);
-            if(on) activeDayEl = d;
-          });
-          // تمرير داخل #srr-plan فقط (صعوداً ونزولاً) دون تحريك الصفحة
-          if(activeDayEl && planEl){
-            try {
-              var prect = planEl.getBoundingClientRect();
-              var drect = activeDayEl.getBoundingClientRect();
-              var nextTop = planEl.scrollTop + (drect.top - prect.top) - 8;
-              planEl.scrollTop = Math.max(0, nextTop);
-            } catch (eScroll) {}
-          }
-        }
+        renderSelected();
         renderCustList();
       }
 
-      /** عملاء الخطة مجمّعين تحت كل يوم أسبوع */
+      /** عملاء الخطة — عند اختيار يوم يُعرض جدول ذلك اليوم فقط */
       function renderSelected(){
         if(!planEl) return;
         if(!selected.length){
@@ -1366,17 +1349,27 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
           return;
         }
         var order = [6,0,1,2,3,4,5];
+        var daysToShow = order.slice();
+        if(activeWeekday !== null && activeWeekday !== undefined && !isNaN(activeWeekday)){
+          daysToShow = [Number(activeWeekday)];
+        }
         var html = '';
-        order.forEach(function(wd){
+        daysToShow.forEach(function(wd){
           var rows = selected.filter(function(r){ return Number(r.weekday)===wd; });
-          if(!rows.length) return;
+          if(!rows.length){
+            if(daysToShow.length === 1){
+              html += '<p class="srr-plan__empty">لا عملاء ليوم '
+                + escHtml(dayLabels[wd]||'') + '.</p>';
+            }
+            return;
+          }
           rows.sort(function(a,b){
             return String(a.name||'').localeCompare(String(b.name||''),'ar');
           });
-          html += '<div class="srr-plan__day'+(wd===activeWeekday?' is-active':'')+'">'
+          html += '<div class="srr-plan__day is-active">'
             + '<div class="srr-plan__dayhead">'
-            + '<button type="button" class="srr-plan__daybtn" data-goto-day="'+wd+'">'
-            + escHtml(dayLabels[wd]||'') + '</button>'
+            + '<span class="srr-plan__daybtn" data-goto-day="'+wd+'">'
+            + escHtml(dayLabels[wd]||'') + '</span>'
             + '<span class="srr-chip-count">'+rows.length+'</span>'
             + '</div>'
             + '<div class="srr-plan__table-wrap">'
@@ -1402,7 +1395,11 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
               }).join('')
             + '</tbody></table></div></div>';
         });
+        if(!html){
+          html = '<p class="srr-plan__empty">اختر يوماً من أيام الأسبوع لعرض عملائه.</p>';
+        }
         planEl.innerHTML = html;
+        try { planEl.scrollTop = 0; } catch (eTop) {}
         syncHidden();
       }
 

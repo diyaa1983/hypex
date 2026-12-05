@@ -389,6 +389,10 @@
   border-radius: 8px;
   cursor: pointer;
 }
+span.srr-plan__daybtn {
+  display: inline-block;
+  cursor: default;
+}
 
 .srr-plan__daybtn:hover {
   background: #dbeafe;
