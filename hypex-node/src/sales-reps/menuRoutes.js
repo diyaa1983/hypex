@@ -917,7 +917,7 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
   const weekdayChips = dayOrder
     .map(
       (wd) =>
-        `<button type="button" class="srr-day-chip" data-weekday="${wd}" ${isPosted ? 'disabled' : ''}>
+        `<button type="button" class="srr-day-chip" data-weekday="${wd}" title="${isPosted ? 'عرض عملاء هذا اليوم' : 'اختيار اليوم لإضافة العملاء'}">
           <span class="srr-day-chip__lab">${esc(dayLabels[wd])}</span>
           <b class="srr-day-chip__n" data-count-for="${wd}">0</b>
         </button>`
@@ -1326,15 +1326,31 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
           dayLabelEl.textContent = activeWeekday === null ? '— اختر يوماً —' : (dayLabels[activeWeekday] || '');
         }
         if(dayHint){
-          dayHint.textContent = activeWeekday === null
-            ? 'حدد يوماً من أيام الأسبوع لبدء إضافة العملاء.'
-            : 'اليوم النشط: ' + (dayLabels[activeWeekday] || '') + ' — أضف عملاء هذا اليوم فقط.';
+          if(activeWeekday === null){
+            dayHint.textContent = posted
+              ? 'اختر يوماً لعرض عملاء ذلك اليوم.'
+              : 'حدد يوماً من أيام الأسبوع لبدء إضافة العملاء.';
+          } else {
+            dayHint.textContent = posted
+              ? 'عرض عملاء يوم ' + (dayLabels[activeWeekday] || '') + ' (الجولة مرحّلة — للقراءة فقط).'
+              : 'اليوم النشط: ' + (dayLabels[activeWeekday] || '') + ' — أضف عملاء هذا اليوم فقط.';
+          }
         }
         if(planEl){
+          var activeDayEl = null;
           planEl.querySelectorAll('.srr-plan__day').forEach(function(d){
             var b = d.querySelector('[data-goto-day]');
-            d.classList.toggle('is-active', !!b && Number(b.getAttribute('data-goto-day')) === activeWeekday);
+            var on = !!b && Number(b.getAttribute('data-goto-day')) === activeWeekday;
+            d.classList.toggle('is-active', on);
+            if(on) activeDayEl = d;
           });
+          if(activeDayEl){
+            try {
+              activeDayEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (eScroll) {
+              try { activeDayEl.scrollIntoView(true); } catch (e2) {}
+            }
+          }
         }
         renderCustList();
       }
@@ -1507,7 +1523,7 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
       if(chips){
         chips.addEventListener('click', function(e){
           var btn = e.target.closest('.srr-day-chip');
-          if(!btn || posted) return;
+          if(!btn || btn.disabled) return;
           setActiveDay(Number(btn.getAttribute('data-weekday')));
         });
       }
@@ -1540,7 +1556,7 @@ router.get('/sales-reps/route', guard('sales_rep_route'), async (req, res) => {
             return;
           }
           var go = e.target.closest('[data-goto-day]');
-          if(go && !posted) setActiveDay(Number(go.getAttribute('data-goto-day')));
+          if(go) setActiveDay(Number(go.getAttribute('data-goto-day')));
         });
       }
 

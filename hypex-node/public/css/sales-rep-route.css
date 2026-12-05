@@ -254,6 +254,19 @@
   cursor: default;
 }
 
+/* أيام الأسبوع قابلة للضغط حتى في الجولة المرحّلة (عرض فقط) */
+.srr-tour-form .srr-day-chip {
+  cursor: pointer;
+}
+.srr-tour-form .srr-day-chip:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+  color: #1d4ed8;
+}
+.srr-tour-form .srr-day-chip.is-active:hover {
+  color: #fff;
+  border-color: #2563eb;
+}
+
 .srr-weekdays__hint {
   margin: 0;
   font-size: 0.75rem;
