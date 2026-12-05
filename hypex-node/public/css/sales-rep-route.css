@@ -332,8 +332,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  max-height: min(42vh, 28rem);
-  overflow: auto;
+  max-height: none;
+  overflow: visible;
   padding: 0.5rem 0.6rem 0.6rem;
 }
 
@@ -704,7 +704,7 @@
   border: 1px solid rgba(15, 23, 42, 0.1);
   border-radius: 12px;
   background: #fafbfc;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .srr-selected-panel__head {
@@ -885,12 +885,15 @@ body.si-2027:has(.srr-tour-form) .main.si-main > .si-stage.srr-tour-page {
   height: 100%;
   max-height: 100%;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: auto !important;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  scrollbar-gutter: stable;
+  padding-bottom: 1.25rem;
+  box-sizing: border-box;
 }
 
 .srr-tour-form .srr-step {
@@ -943,29 +946,30 @@ body.si-2027:has(.srr-tour-form) .main.si-main > .si-stage.srr-tour-page {
 }
 
 .srr-tour-form .srr-selected-panel {
-  flex: 1 1 0;
+  /* يتمدد مع الجداول — التمرير من عمود الحقول الأب */
+  flex: 0 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .srr-tour-form .srr-selected-panel__head {
   flex: 0 0 auto;
   padding: 0.4rem 0.6rem;
   font-size: 0.8rem;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
 }
 
 .srr-tour-form .srr-plan {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-height: 0;
   max-height: none;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-gutter: stable;
-  padding: 0.4rem 0.5rem 0.5rem;
+  overflow: visible;
+  padding: 0.4rem 0.5rem 0.85rem;
 }
 
 .srr-tour-form .srr-plan::-webkit-scrollbar {
@@ -1070,3 +1074,18 @@ body.si-2027:has(.srr-tour-form) .main.si-main > .si-stage.srr-tour-page {
   }
 }
 
+
+
+/* تمرير واضح لعمود تفاصيل الجولة / عملاء الخطة */
+.srr-tour-form .srr-form__fields::-webkit-scrollbar {
+  width: 12px;
+}
+.srr-tour-form .srr-form__fields::-webkit-scrollbar-thumb {
+  background: #1a4480;
+  border: 3px solid #f8fafc;
+  border-radius: 8px;
+}
+.srr-tour-form .srr-form__fields::-webkit-scrollbar-track {
+  background: #eef2f7;
+  border-radius: 8px;
+}
