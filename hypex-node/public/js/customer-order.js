@@ -1357,15 +1357,24 @@
       } catch (e0) {}
       return;
     }
+    var table = (target.closest && target.closest('table')) || wrap.querySelector('table');
+    var thead = table && table.tHead ? table.tHead : null;
+    var headH = 0;
+    if (thead) {
+      var hr = thead.getBoundingClientRect();
+      headH = Math.max(0, Math.round(hr.height) || 0);
+    }
     var wr = wrap.getBoundingClientRect();
     var er = target.getBoundingClientRect();
-    var pad = 10;
-    if (er.bottom > wr.bottom - pad) {
-      wrap.scrollTop += er.bottom - wr.bottom + pad;
-    } else if (er.top < wr.top + pad) {
-      wrap.scrollTop -= wr.top - er.top + pad;
+    var padBottom = 10;
+    var padTop = headH + 8;
+    if (er.bottom > wr.bottom - padBottom) {
+      wrap.scrollTop += er.bottom - wr.bottom + padBottom;
+    } else if (er.top < wr.top + padTop) {
+      wrap.scrollTop -= wr.top + padTop - er.top;
     }
   }
+
 
   function focusLineField(idx, selector, doSelect) {
     if (!tbody) return;
