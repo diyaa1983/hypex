@@ -125,13 +125,16 @@
       }
     }
 
+    /* فتح القوائم بالنقر فقط (بدون hover) */
     root.querySelectorAll('.hx-nav-item').forEach(function (item) {
-      item.addEventListener('mouseenter', function () {
-        closeMenus(item);
-        setItemOpen(item, true);
-      });
-      item.addEventListener('mouseleave', function () {
-        setItemOpen(item, false);
+      var trigger = item.querySelector('[data-nav-menu]');
+      if (!trigger) return;
+      trigger.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var willOpen = !item.classList.contains('is-open');
+        closeMenus(willOpen ? item : null);
+        setItemOpen(item, willOpen);
       });
     });
 
@@ -140,21 +143,22 @@
       var fly = sub.querySelector('.hx-nav-fly');
       if (!subBtn || !fly) return;
 
-      function openFly() {
+      function setFlyOpen(open) {
         root.querySelectorAll('.hx-nav-sub.is-open').forEach(function (other) {
-          if (other !== sub && !other.contains(sub)) {
-            other.classList.remove('is-open');
-            resetFlyPlace(other.querySelector('.hx-nav-fly'));
-          }
+          if (other === sub) return;
+          if (open && other.contains(sub)) return;
+          other.classList.remove('is-open');
+          resetFlyPlace(other.querySelector('.hx-nav-fly'));
         });
-        sub.classList.add('is-open');
-        placeFlyInView(fly);
+        sub.classList.toggle('is-open', open);
+        if (open) placeFlyInView(fly);
+        else resetFlyPlace(fly);
       }
 
-      sub.addEventListener('mouseenter', openFly);
-      sub.addEventListener('mouseleave', function () {
-        sub.classList.remove('is-open');
-        resetFlyPlace(fly);
+      subBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        setFlyOpen(!sub.classList.contains('is-open'));
       });
     });
 
