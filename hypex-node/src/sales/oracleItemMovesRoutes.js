@@ -1098,35 +1098,59 @@ const handler = async (req, res) => {
       html:has(.si-report-page.ora-imv-page),
       body:has(.si-report-page.ora-imv-page) {
         height: 100% !important;
+        max-height: 100% !important;
         overflow: hidden !important;
       }
-      body:has(.si-report-page.ora-imv-page) .main.si-main,
+      body:has(.si-report-page.ora-imv-page) .app-shell {
+        height: 100% !important;
+        max-height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      body.app-body:has(.si-report-page.ora-imv-page) .main.si-main,
+      body.co-ora-body:has(.si-report-page.ora-imv-page) .main.si-main,
       body:has(.si-report-page.ora-imv-page) main.main {
         display: flex !important;
         flex-direction: column !important;
         overflow: hidden !important;
+        overflow-y: hidden !important;
         min-height: 0 !important;
         height: 100% !important;
         max-height: 100% !important;
       }
       body:has(.si-report-page.ora-imv-page) .hx-ora-screen,
-      body:has(.si-report-page.ora-imv-page) .hx-ora-screen-body,
-      body:has(.si-report-page.ora-imv-page) .main.si-main > .si-stage {
+      body.co-ora-body:has(.si-report-page.ora-imv-page) .hx-ora-screen {
         flex: 1 1 auto !important;
         min-height: 0 !important;
         height: 100% !important;
+        max-height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+      }
+      body:has(.si-report-page.ora-imv-page) .hx-ora-screen-title {
+        flex: 0 0 auto !important;
+        position: relative !important;
+        top: auto !important;
+      }
+      body:has(.si-report-page.ora-imv-page) .hx-ora-screen-body,
+      body.co-ora-body:has(.si-report-page.ora-imv-page) .hx-ora-screen-body {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
         display: flex !important;
         flex-direction: column !important;
         overflow: hidden !important;
       }
       .si-report-page.ora-imv-page {
-        flex: 1 1 auto;
-        min-height: 0;
-        height: 100%;
-        max-height: 100%;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
       }
       .ora-imv-page .si-hero {
         margin: 0 0 0.35rem !important;
@@ -1147,7 +1171,7 @@ const handler = async (req, res) => {
       .ora-imv-result {
         flex: 1 1 auto !important;
         min-height: 0 !important;
-        height: auto !important;
+        height: 0 !important; /* force flex child to take remaining viewport */
         overflow-x: auto !important;
         overflow-y: scroll !important;
         -webkit-overflow-scrolling: touch;
