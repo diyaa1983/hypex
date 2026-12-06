@@ -819,7 +819,45 @@
     });
   }
 
-  function setMsg(text, type) {
+  function flashCenterMsg(text, kind, ms) {
+    text = String(text || '')
+      .split('\n')[0]
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!text) return;
+    if (text.length > 140) text = text.slice(0, 137) + '…';
+    if (window.HypexUI && typeof window.HypexUI.toast === 'function') {
+      var k = kind === 'error' ? 'error' : kind === 'warn' || kind === 'warning' ? 'warn' : 'ok';
+      window.HypexUI.toast(text, k, ms != null ? ms : 3000, { center: true });
+    }
+  }
+
+  function stashFlashMsg(text, kind) {
+    try {
+      sessionStorage.setItem(
+        'hx_co_flash',
+        JSON.stringify({
+          msg: String(text || ''),
+          kind: kind || 'ok',
+          t: Date.now(),
+        })
+      );
+    } catch (e) {}
+  }
+
+  function consumeFlashMsg() {
+    try {
+      var raw = sessionStorage.getItem('hx_co_flash');
+      if (!raw) return;
+      sessionStorage.removeItem('hx_co_flash');
+      var f = JSON.parse(raw);
+      if (!f || !f.msg) return;
+      if (f.t && Date.now() - Number(f.t) > 20000) return;
+      setMsg(f.msg, f.kind === 'error' ? 'error' : 'ok');
+    } catch (e) {}
+  }
+
+  function setMsg(text, type, opts) {
     if (!msgEl) return;
     text = String(text || '');
     if (/<!doctype html|<h2|database\.local\.php/i.test(text)) {
@@ -831,6 +869,12 @@
     }
     msgEl.textContent = text || '';
     msgEl.className = 'si-msg' + (type === 'error' ? ' is-error' : type === 'ok' ? ' is-ok' : '');
+    opts = opts || {};
+    if (opts.silent) return;
+    if (!text || /^جاري/.test(text)) return;
+    if (type === 'ok' || type === 'error') {
+      flashCenterMsg(text, type, opts.ms || 3000);
+    }
   }
 
   function setBusy(on, message) {
@@ -862,8 +906,14 @@
   function hxAlert(msg, opts) {
     opts = opts || {};
     var kind = opts.kind || 'warning';
+    if (kind === 'success') kind = 'ok';
     var title = opts.title || (kind === 'error' ? 'تعذّر الإكمال' : kind === 'ok' ? 'تم' : 'تحذير');
-    setMsg(msg || '', kind === 'ok' ? 'ok' : 'error');
+    if (kind === 'ok') {
+      setMsg(String(msg || '').split('\n')[0], 'ok');
+      return Promise.resolve(true);
+    }
+    /* الحوار يغني عن التوست هنا */
+    setMsg(msg || '', 'error', { silent: true });
     if (window.AppDialog) {
       if (kind === 'error' && typeof window.AppDialog.error === 'function') {
         return window.AppDialog.error(String(msg || ''), { title: title, theme: 'oracle' });
@@ -913,7 +963,8 @@
     );
   }
 
-  function refreshOrderPageSoon() {
+  function refreshOrderPageSoon(flashMsg, flashKind) {
+    if (flashMsg) stashFlashMsg(flashMsg, flashKind || 'ok');
     window.setTimeout(function () {
       window.location.reload();
     }, 400);
@@ -976,7 +1027,9 @@
       return;
     }
 
-    setMsg(text, 'error');
+    var openDlg =
+      isUndef || String(text).length > 80 || String(text).indexOf('\n') >= 0;
+    setMsg(text, 'error', { silent: !!openDlg });
     if (isUndef) {
       var body = items.length
         ? items.join('\n')
@@ -984,7 +1037,7 @@
             .replace(/^المادة غير معرفة على النظام\s*/, '')
             .trim();
       hxAlert(body, { title: 'المادة غير معرفة على النظام', kind: 'error' });
-    } else if (String(text).length > 80 || String(text).indexOf('\n') >= 0) {
+    } else if (openDlg) {
       hxAlert(text, { title: 'تنبيه النظام', kind: 'error' });
     }
 
@@ -3063,7 +3116,7 @@
       });
   }
 
-  function postAction(url, okRedirect) {
+  function postAction(url, okRedirect, okMsg) {
     setMsg('جاري التنفيذ…');
     setBusy(true);
     return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
@@ -3076,6 +3129,7 @@
           showActionError(data);
           return;
         }
+        stashFlashMsg(okMsg || data.message || 'تم بنجاح', 'ok');
         if (okRedirect) window.location.href = hxPath(okRedirect);
         else window.location.reload();
       })
@@ -3191,7 +3245,8 @@
         var runApprove = function () {
           postAction(
             '/api/sales/customer-orders/' + state.id + '/approve',
-            '/sales/orders/' + state.id
+            '/sales/orders/' + state.id,
+            'تم اعتماد الطلب'
           );
         };
         if (formDirty) {
@@ -3216,7 +3271,8 @@
         if (!ok) return;
         postAction(
           '/api/sales/customer-orders/' + state.id + '/unapprove',
-          '/sales/orders/' + state.id
+          '/sales/orders/' + state.id,
+          'تم فك الاعتماد'
         );
       });
     });
@@ -3265,12 +3321,10 @@
             }
             state.oracle_v_num = 0;
             state.oracle_vyear = 0;
-            hxAlert(data.message || 'تم إلغاء ترحيل Oracle. يمكنك إعادة الترحيل بعد التعديل.', {
-              title: 'إلغاء ترحيل Oracle',
-              kind: 'success',
-            }).then(function () {
-              refreshOrderPageSoon();
-            });
+            var unpostMsg =
+              data.message || 'تم إلغاء ترحيل Oracle. يمكنك إعادة الترحيل بعد التعديل.';
+            setMsg(unpostMsg.split('\n')[0], 'ok');
+            refreshOrderPageSoon(unpostMsg.split('\n')[0], 'ok');
           })
           .catch(function () {
             setBusy(false);
@@ -3975,6 +4029,7 @@
           return;
         }
         closeBatchModal();
+        stashFlashMsg(data.message || 'تم الترحيل إلى Oracle', 'ok');
         window.location.reload();
       })
       .catch(function () {
@@ -4107,21 +4162,15 @@
           if (data.deleted) {
             formDirty = false;
             var goId = Number(data.redirect_id || data.next_id || data.prev_id || 0);
-            hxAlert(data.message || 'تم إلغاء الربط وحذف الطلب.', {
-              title: 'تم',
-              kind: 'success',
-            }).then(function () {
-              if (goId > 0) window.location.href = hxPath('/sales/orders/' + goId);
-              else window.location.href = hxPath('/sales/orders/new');
-            });
+            stashFlashMsg(data.message || 'تم إلغاء الربط وحذف الطلب.', 'ok');
+            if (goId > 0) window.location.href = hxPath('/sales/orders/' + goId);
+            else window.location.href = hxPath('/sales/orders/new');
             return;
           }
-          hxAlert(data.message || 'تم إلغاء الربط. يمكنك إعادة الترحيل أو حذف الطلب.', {
-            title: 'تم إلغاء الربط',
-            kind: 'success',
-          }).then(function () {
-            refreshOrderPageSoon();
-          });
+          var unlinkMsg =
+            data.message || 'تم إلغاء الربط. يمكنك إعادة الترحيل أو حذف الطلب.';
+          setMsg(unlinkMsg.split('\n')[0], 'ok');
+          refreshOrderPageSoon(unlinkMsg.split('\n')[0], 'ok');
         })
         .catch(function () {
           setBusy(false);
@@ -4224,6 +4273,8 @@
     });
   }
 
+  consumeFlashMsg();
+
   // عند فتح طلب مرتبط بفاتورة Oracle: إن كانت محذوفة أظهر الإشعار فوراً
   if (state.id && Number(state.oracle_v_num || 0) > 0) {
     checkOracleInvoiceLink({ openIfExists: false });
@@ -4267,6 +4318,7 @@
                   return;
                 }
                 formDirty = false;
+                stashFlashMsg(res.message || 'تم حذف الطلب', 'ok');
                 var goId = Number(res.redirect_id || res.next_id || res.prev_id || 0);
                 if (goId > 0) {
                   window.location.href = hxPath('/sales/orders/' + goId);

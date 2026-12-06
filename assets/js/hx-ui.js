@@ -33,7 +33,17 @@
     return root;
   }
 
-  function ensureToastHost() {
+  var toastHostCenter = null;
+
+  function ensureToastHost(center) {
+    if (center) {
+      if (toastHostCenter && document.body.contains(toastHostCenter)) return toastHostCenter;
+      toastHostCenter = document.createElement('div');
+      toastHostCenter.className = 'hx-ui-toast-host is-center';
+      toastHostCenter.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toastHostCenter);
+      return toastHostCenter;
+    }
     if (toastHost && document.body.contains(toastHost)) return toastHost;
     toastHost = document.createElement('div');
     toastHost.className = 'hx-ui-toast-host';
@@ -331,10 +341,18 @@
     });
   }
 
-  function toast(message, kind, ms) {
-    var host = ensureToastHost();
+  function toast(message, kind, ms, opts) {
+    if (ms && typeof ms === 'object') {
+      opts = ms;
+      ms = opts.ms;
+    }
+    opts = opts || {};
+    var host = ensureToastHost(!!(opts.center || opts.position === 'center'));
     var el = document.createElement('div');
-    el.className = 'hx-ui-toast' + (kind ? ' is-' + kind : '');
+    el.className =
+      'hx-ui-toast' +
+      (kind ? ' is-' + kind : '') +
+      (opts.center || opts.position === 'center' ? ' is-center' : '');
     el.textContent = String(message || '');
     host.appendChild(el);
     var duration =

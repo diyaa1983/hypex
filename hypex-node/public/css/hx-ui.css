@@ -233,6 +233,22 @@
   pointer-events: none;
 }
 
+/* وسط الشاشة (مثل رسالة الحفظ) */
+.hx-ui-toast-host.is-center {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  width: min(460px, calc(100% - 2rem));
+  z-index: 20080;
+}
+
+.hx-ui-toast.is-center {
+  border-radius: 12px;
+  padding: 0.95rem 1.45rem;
+  font-size: 1.05rem;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.38);
+}
+
 .hx-ui-toast {
   pointer-events: auto;
   padding: 0.65rem 1.05rem;
