@@ -3514,3 +3514,20 @@ body.co-ora-body .si-stage #si-lines thead .co-price-hint,
   opacity: 0.92;
   white-space: nowrap;
 }
+
+/* تنقل السندات بدون ارتجاج — انتقال خفيف بدل إعادة تحميل */
+body.co-ora-body .si-stage.is-nav-loading,
+.co-ora-skin.si-stage.is-nav-loading {
+  opacity: 0.92 !important;
+  filter: none !important;
+  transition: opacity 0.08s linear !important;
+}
+body.co-ora-body .si-stage.is-nav-flash,
+.co-ora-skin.si-stage.is-nav-flash {
+  animation: none !important;
+  opacity: 1 !important;
+}
+body.co-ora-body .si-stage,
+.co-ora-skin.si-stage {
+  overflow-anchor: none;
+}

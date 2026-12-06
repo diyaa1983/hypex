@@ -4493,8 +4493,248 @@
     }
   });
 
+
+  var docNavApi = null;
+  var navLoading = false;
+
+  function setLockedField(el, lock) {
+    if (!el) return;
+    if (el.tagName === 'SELECT' || el.tagName === 'BUTTON') {
+      el.disabled = !!lock;
+    } else {
+      el.readOnly = !!lock;
+    }
+  }
+
+  function setBtnEnabled(id, on) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.disabled = !on;
+  }
+
+  function updateOrderStatusBadge(order) {
+    var st = document.getElementById('co-doc-status');
+    if (!st) return;
+    var txt = st.querySelector('.co-doc-status__txt');
+    var vnum = Number((order && order.oracle_v_num) || 0) || 0;
+    var vyear = Number((order && order.oracle_vyear) || 0) || 0;
+    if (vnum > 0) {
+      st.className = 'co-doc-status co-doc-status--oracle';
+      st.setAttribute('data-status', 'oracle');
+      st.setAttribute('title', 'مرحّل إلى Oracle #' + vnum + (vyear ? ' / ' + vyear : ''));
+      if (txt) txt.textContent = 'مرحّل Oracle';
+    } else if (order && order.is_approved) {
+      st.className = 'co-doc-status co-doc-status--approved';
+      st.setAttribute('data-status', 'approved');
+      st.setAttribute('title', 'حالة الطلب: معتمد — قراءة فقط');
+      if (txt) txt.textContent = 'معتمد';
+    } else {
+      st.className = 'co-doc-status co-doc-status--draft';
+      st.setAttribute('data-status', 'draft');
+      st.setAttribute('title', 'حالة الطلب: مسودة');
+      if (txt) txt.textContent = 'مسودة';
+    }
+  }
+
+  function applyToolbarState() {
+    var hasId = !!(Number(state.id) > 0);
+    var c = state.caps || {};
+    var isLocked = !!locked;
+    var vnum = Number(state.oracle_v_num || 0) || 0;
+    var canSave = c.canSave != null ? !!c.canSave : !isLocked;
+    var canApprove = c.canApprove != null ? !!c.canApprove : !!(state.can_approve && hasId && !isLocked);
+    var canUnapprove = c.canUnapprove != null ? !!c.canUnapprove : !!(state.can_approve && isLocked);
+    var canDelete = c.canDelete != null ? !!c.canDelete : !!(hasId && !isLocked && state.can_delete);
+    var canPost =
+      c.canPostOracle != null
+        ? !!c.canPostOracle
+        : !!(state.can_post_oracle && hasId && isLocked && !(vnum > 0));
+    var canUnpost =
+      c.canUnpostOracle != null
+        ? !!c.canUnpostOracle
+        : !!(state.can_unpost_oracle && hasId && vnum > 0);
+    setBtnEnabled('co-save', canSave);
+    setBtnEnabled('co-approve', canApprove);
+    setBtnEnabled('co-unapprove', canUnapprove);
+    setBtnEnabled('co-delete', canDelete);
+    setBtnEnabled('co-print', hasId);
+    setBtnEnabled('co-pdf', hasId);
+    setBtnEnabled('co-excel', hasId);
+    var oraBtn = document.getElementById('co-oracle');
+    if (oraBtn) {
+      oraBtn.disabled = !(canPost || vnum > 0);
+      var lbl = oraBtn.querySelector('.si-tb-lbl');
+      if (lbl) lbl.textContent = vnum > 0 ? 'Oracle #' + vnum : 'ترحيل Oracle';
+      oraBtn.title =
+        vnum > 0
+          ? 'فاتورة Oracle ' + vnum + (state.oracle_vyear ? ' / ' + state.oracle_vyear : '')
+          : isLocked
+            ? 'ترحيل إلى Oracle — تحويل الطلب المعتمد إلى فاتورة بيع'
+            : 'ترحيل إلى Oracle — فعّال بعد اعتماد الطلب';
+    }
+    setBtnEnabled('co-oracle-unpost', canUnpost);
+    var bar = document.getElementById('co-doc-bar');
+    if (bar) {
+      bar.setAttribute('data-order-id', String(state.id || 0));
+      bar.setAttribute('data-approved', isLocked ? '1' : '0');
+    }
+  }
+
+  function applyOrderToForm(order, nav, caps) {
+    if (!order) return;
+    locked = !!order.is_approved;
+    state.id = Number(order.id) || 0;
+    state.order_no = order.order_no || '';
+    state.is_approved = locked;
+    state.status_label = order.status_label || (locked ? 'معتمد' : 'مسودة');
+    state.customer_id = Number(order.customer_id) || 0;
+    state.use_wholesale_price = Number(order.use_wholesale_price) === 1 ? 1 : 0;
+    state.oracle_v_num = Number(order.oracle_v_num || 0) || 0;
+    state.oracle_vyear = Number(order.oracle_vyear || 0) || 0;
+    state.lines = mergeSplitLines(
+      order.lines && order.lines.length
+        ? order.lines
+        : [
+            {
+              item_id: 0,
+              item_code: '',
+              item_sku: '',
+              item_barcode: '',
+              name_ar: '',
+              qty: '',
+              qty_extra: '',
+              unit_price: 0,
+              discount_pct: '',
+              tax_rate_percent: (state.defaults && state.defaults.tax) || 0,
+            },
+          ]
+    );
+    if (nav) {
+      state.prev_id = nav.prev_id || 0;
+      state.next_id = nav.next_id || 0;
+      state.first_id = nav.first_id || 0;
+      state.last_id = nav.last_id || 0;
+    }
+    if (caps) {
+      state.caps = Object.assign({}, state.caps || {}, caps);
+      if (caps.canDelete != null) state.can_delete = !!caps.canDelete;
+      if (caps.allowPostOracle != null) state.can_post_oracle = !!caps.allowPostOracle;
+      if (caps.allowUnpostOracle != null) state.can_unpost_oracle = !!caps.allowUnpostOracle;
+    }
+
+    var dateEl = document.getElementById('co_date');
+    if (dateEl) {
+      var od = String(order.order_date || '').slice(0, 10);
+      dateEl.value = od;
+    }
+    var payEl = document.getElementById('co_pay');
+    if (payEl) payEl.value = order.payment_type === 'cash' ? 'cash' : 'credit';
+    var rep = document.getElementById('co_rep');
+    if (rep) rep.value = order.sales_rep_id != null ? String(order.sales_rep_id) : '';
+    var wh = document.getElementById('co_wh');
+    if (wh) wh.value = order.warehouse_id != null ? String(order.warehouse_id) : '';
+    var cid = document.getElementById('co_customer_id');
+    if (cid) cid.value = order.customer_id || '';
+    var cust = document.getElementById('co_customer');
+    if (cust) {
+      cust.value =
+        String(order.customer_name || '').trim() || String(order.customer_code || '').trim();
+    }
+    var notes = document.getElementById('co_notes');
+    if (notes) notes.value = order.notes || '';
+    var deliv = document.getElementById('co_delivery_date');
+    if (deliv) deliv.value = order.delivery_date ? String(order.delivery_date).slice(0, 10) : '';
+    var discEl = document.getElementById('co_discount');
+    if (discEl) discEl.value = order.invoice_discount_input || '';
+
+    setLockedField(dateEl, locked);
+    setLockedField(payEl, locked);
+    setLockedField(rep, locked);
+    setLockedField(wh, locked);
+    setLockedField(cust, locked);
+    setLockedField(notes, locked);
+    setLockedField(deliv, locked);
+    setLockedField(discEl, locked);
+
+    setSelectOptionLabels(rep, 'closed');
+    setSelectOptionLabels(wh, 'closed');
+    setSelectOptionLabels(payEl, 'closed');
+
+    setCustomerPriceMode({ use_wholesale_price: order.use_wholesale_price }, { reprice: false });
+    syncCustomerFieldByRep();
+    updateDocNoStyle();
+    updateOrderStatusBadge(order);
+    renderLines();
+    recomputeFooter();
+    applyToolbarState();
+    clearFormDirty();
+
+    if (docNavApi) {
+      docNavApi.setState({
+        firstId: state.first_id,
+        prevId: state.prev_id,
+        nextId: state.next_id,
+        lastId: state.last_id,
+        currentId: state.id,
+        currentNo: state.order_no || '',
+      });
+    }
+
+    try {
+      history.replaceState({ orderId: state.id }, '', hxPath('/sales/orders/' + state.id));
+    } catch (e) {}
+
+    var linesWrap =
+      document.querySelector('.si-lines-wrap:has(#co-lines)') ||
+      (document.getElementById('co-lines') &&
+        document.getElementById('co-lines').closest('.si-lines-wrap'));
+    if (linesWrap) linesWrap.scrollTop = 0;
+
+    loadCustomerAr(state.customer_id, { scroll: false });
+    if (state.id && Number(state.oracle_v_num || 0) > 0) {
+      checkOracleInvoiceLink({ openIfExists: false });
+    }
+  }
+
+  function loadOrderSoft(id) {
+    id = Number(id);
+    if (!id || navLoading) return Promise.resolve();
+    if (Number(state.id) === id) return Promise.resolve();
+    navLoading = true;
+    var stage = document.querySelector('.si-stage');
+    if (stage) {
+      stage.classList.add('is-nav-loading');
+      stage.classList.remove('is-nav-flash');
+    }
+    return fetch('/api/sales/customer-orders/' + id, { headers: { Accept: 'application/json' } })
+      .then(function (r) {
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data || !data.ok || !data.order) {
+          throw new Error((data && data.error) || 'الطلب غير موجود');
+        }
+        applyOrderToForm(data.order, data.nav, data.caps);
+        if (stage) {
+          stage.classList.remove('is-nav-loading');
+          stage.classList.add('is-nav-flash');
+          setTimeout(function () {
+            stage.classList.remove('is-nav-flash');
+          }, 180);
+        }
+        setMsg('', '');
+      })
+      .catch(function (err) {
+        if (stage) stage.classList.remove('is-nav-loading');
+        throw err;
+      })
+      .finally(function () {
+        navLoading = false;
+      });
+  }
+
   if (window.HypexDocNav) {
-    window.HypexDocNav.bind({
+    docNavApi = window.HypexDocNav.bind({
       input: 'co_no',
       prevBtn: 'co_prev',
       nextBtn: 'co_next',
@@ -4506,6 +4746,20 @@
       findApi: '/api/sales/customer-orders/by-no',
       currentNo: state.order_no || '',
       currentId: state.id || 0,
+      onOpen: function (id) {
+        return new Promise(function (resolve, reject) {
+          var go = function () {
+            loadOrderSoft(id).then(resolve).catch(reject);
+          };
+          if (!formDirty || locked) {
+            go();
+            return;
+          }
+          confirmUnsavedChanges(go, function () {
+            resolve();
+          });
+        });
+      },
     });
   }
 })();

@@ -994,7 +994,18 @@ router.get('/api/sales/customer-orders/:id', async (req, res) => {
   try {
     const order = await svc.getOrder(req.params.id);
     if (!order) return res.status(404).json({ ok: false, error: 'not_found' });
-    res.json({ ok: true, order });
+    const nav = await svc.browseNeighbors(order.id);
+    res.json({
+      ok: true,
+      order,
+      nav: {
+        prev_id: nav.prev_id || 0,
+        next_id: nav.next_id || 0,
+        first_id: nav.first_id || 0,
+        last_id: nav.last_id || 0,
+      },
+      caps: toolbarCaps(req.session.user, order),
+    });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }
