@@ -3563,3 +3563,178 @@ body.co-ora-body .si-stage,
 .co-ora-skin.si-stage {
   overflow-anchor: none;
 }
+
+
+/* =====================================================================
+   شريط الأزرار — ألوان النظام (Oracle Forms): نص أزرق داكن + أيقونات ملوّنة
+   ===================================================================== */
+body.co-ora-body #co-doc-bar.co-unified-bar,
+.co-ora-skin #co-doc-bar.co-unified-bar,
+body.co-ora-body #si-doc-bar.co-unified-bar,
+.co-ora-skin #si-doc-bar.co-unified-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0.15rem 0.75rem !important;
+  width: 100% !important;
+  min-height: 38px !important;
+  padding: 6px 12px !important;
+  margin: 0 !important;
+  background: #f3f4f6 !important;
+  border: 0 !important;
+  border-bottom: 1px solid #c5cdd8 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body.co-ora-body #co-doc-bar .si-tb-group--actions,
+body.co-ora-body #si-doc-bar .si-tb-group--actions,
+.co-ora-skin #co-doc-bar .si-tb-group--actions,
+.co-ora-skin #si-doc-bar .si-tb-group--actions {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0.15rem 1rem !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text,
+.co-ora-skin #co-doc-bar .si-tb.si-tb--text,
+.co-ora-skin #si-doc-bar .si-tb.si-tb--text,
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text.si-tb--save,
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text.si-tb--post,
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text.si-tb--approve,
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text.si-tb--oracle,
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text.si-tb--unpost,
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text.si-tb--unapprove,
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text.si-tb--new,
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text.si-tb--ghost,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text.si-tb--save,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text.si-tb--post,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text.si-tb--oracle {
+  appearance: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+  min-height: 30px !important;
+  height: auto !important;
+  padding: 0.2rem 0.15rem !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #1a3066 !important;
+  font-family: Arial, Tahoma, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+}
+
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text .si-tb-lbl,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text .si-tb-lbl,
+.co-ora-skin #co-doc-bar .si-tb.si-tb--text .si-tb-lbl,
+.co-ora-skin #si-doc-bar .si-tb.si-tb--text .si-tb-lbl {
+  color: inherit !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text:hover:not(:disabled),
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text:hover:not(:disabled),
+.co-ora-skin #co-doc-bar .si-tb.si-tb--text:hover:not(:disabled),
+.co-ora-skin #si-doc-bar .si-tb.si-tb--text:hover:not(:disabled) {
+  background: transparent !important;
+  border: 0 !important;
+  color: #0b2a5c !important;
+  text-decoration: underline !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text:disabled,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text:disabled,
+.co-ora-skin #co-doc-bar .si-tb.si-tb--text:disabled,
+.co-ora-skin #si-doc-bar .si-tb.si-tb--text:disabled {
+  background: transparent !important;
+  border: 0 !important;
+  color: #9aa3b2 !important;
+  opacity: 1 !important;
+  cursor: default !important;
+  text-decoration: none !important;
+}
+
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text.si-tb--danger,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text.si-tb--danger,
+.co-ora-skin #co-doc-bar .si-tb.si-tb--text.si-tb--danger,
+.co-ora-skin #si-doc-bar .si-tb.si-tb--text.si-tb--danger {
+  color: #b42318 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text.si-tb--danger:hover:not(:disabled),
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text.si-tb--danger:hover:not(:disabled) {
+  color: #912018 !important;
+  background: transparent !important;
+}
+
+body.co-ora-body #co-doc-bar .si-tb-act-ico,
+body.co-ora-body #si-doc-bar .si-tb-act-ico,
+.co-ora-skin #co-doc-bar .si-tb-act-ico,
+.co-ora-skin #si-doc-bar .si-tb-act-ico {
+  width: 16px !important;
+  height: 16px !important;
+  flex: 0 0 16px !important;
+  opacity: 1 !important;
+}
+
+body.co-ora-body #co-doc-bar .si-tb.si-tb--new .si-tb-act-ico,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--new .si-tb-act-ico { color: #1a4480 !important; }
+body.co-ora-body #co-doc-bar .si-tb.si-tb--save .si-tb-act-ico,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--save .si-tb-act-ico { color: #0f766e !important; }
+body.co-ora-body #co-doc-bar .si-tb.si-tb--approve .si-tb-act-ico,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--approve .si-tb-act-ico,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--post .si-tb-act-ico { color: #15803d !important; }
+body.co-ora-body #co-doc-bar .si-tb.si-tb--oracle .si-tb-act-ico,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--oracle .si-tb-act-ico { color: #b45309 !important; }
+body.co-ora-body #co-doc-bar .si-tb.si-tb--unpost .si-tb-act-ico,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--unpost .si-tb-act-ico { color: #a16207 !important; }
+body.co-ora-body #co-doc-bar .si-tb.si-tb--unapprove .si-tb-act-ico,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--unapprove .si-tb-act-ico { color: #7c3aed !important; }
+body.co-ora-body #co-doc-bar .si-tb.si-tb--danger .si-tb-act-ico,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--danger .si-tb-act-ico { color: #b42318 !important; }
+
+body.co-ora-body #co-doc-bar .si-tb.si-tb--text:disabled .si-tb-act-ico,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--text:disabled .si-tb-act-ico {
+  color: #9aa3b2 !important;
+  opacity: 1 !important;
+}
+
+/* أيقونات التصدير في نفس الشريط */
+body.co-ora-body #co-doc-bar .si-tb.si-tb--icon,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--icon {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #1a3066 !important;
+  min-height: 30px !important;
+  padding: 0.2rem 0.35rem !important;
+}
+body.co-ora-body #co-doc-bar .si-tb.si-tb--icon:hover:not(:disabled),
+body.co-ora-body #si-doc-bar .si-tb.si-tb--icon:hover:not(:disabled) {
+  background: transparent !important;
+  color: #0b2a5c !important;
+}
+body.co-ora-body #co-doc-bar .si-tb.si-tb--icon:disabled,
+body.co-ora-body #si-doc-bar .si-tb.si-tb--icon:disabled {
+  color: #9aa3b2 !important;
+  opacity: 1 !important;
+}
