@@ -1345,6 +1345,28 @@
     }
   }
 
+
+  function scrollLineIntoView(el) {
+    if (!el || !el.getBoundingClientRect) return;
+    var tr = el.closest ? el.closest('tr[data-idx]') : null;
+    var target = tr || el;
+    var wrap = (target.closest && target.closest('.si-lines-wrap')) || null;
+    if (!wrap) {
+      try {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } catch (e0) {}
+      return;
+    }
+    var wr = wrap.getBoundingClientRect();
+    var er = target.getBoundingClientRect();
+    var pad = 10;
+    if (er.bottom > wr.bottom - pad) {
+      wrap.scrollTop += er.bottom - wr.bottom + pad;
+    } else if (er.top < wr.top + pad) {
+      wrap.scrollTop -= wr.top - er.top + pad;
+    }
+  }
+
   function focusLineField(idx, selector, doSelect) {
     if (!tbody) return;
     var tr = tbody.querySelector('tr[data-idx="' + String(idx) + '"]');
@@ -1371,6 +1393,7 @@
         /* ignore */
       }
     }
+    scrollLineIntoView(el);
   }
 
   /** بعد اختيار المادة: التركيز على كمية الكرتونة والإبقاء عليه حتى يبدأ المستخدم بالكتابة */
@@ -1516,11 +1539,17 @@
   function focusElement(el, doSelect) {
     if (!el) return;
     try {
-      el.focus();
+      el.focus({ preventScroll: true });
       if (doSelect && typeof el.select === 'function' && el.tagName === 'INPUT') el.select();
     } catch (e) {
-      /* ignore */
+      try {
+        el.focus();
+        if (doSelect && typeof el.select === 'function' && el.tagName === 'INPUT') el.select();
+      } catch (e2) {
+        /* ignore */
+      }
     }
+    if (el.closest && el.closest('tr[data-idx]')) scrollLineIntoView(el);
   }
 
   function openSuggestForRow(tr) {
