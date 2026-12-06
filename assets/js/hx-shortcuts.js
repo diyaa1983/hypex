@@ -1192,14 +1192,7 @@
       }
       if (kind === 'items') openItems();
       else if (kind === 'select') openNativeSelect(el);
-      else if (kind === 'customers' && (el.id === 'co_customer' || el.id === 'inv_customer')) {
-        /* مثل قائمة المندوب: افتح القائمة المنسدلة تحت الحقل */
-        try {
-          document.dispatchEvent(new CustomEvent('hx:open-customer-suggest', { bubbles: true }));
-        } catch (err2) {
-          openPartyList();
-        }
-      } else openPartyList();
+      else openPartyList();
     });
     host.appendChild(btn);
   }
@@ -1210,7 +1203,7 @@
     );
     partyInputs.forEach(function (el) {
       var isSup = el.id === 'df_party' || (el.matches && el.matches('[data-hx-party-input]'));
-      attachLovButton(el, isSup ? 'suppliers' : 'customers', isSup ? 'قائمة الموردين (F7)' : 'قائمة العملاء (F7)');
+      attachLovButton(el, isSup ? 'suppliers' : 'customers', isSup ? 'قائمة الموردين (F7)' : 'قائمة العملاء');
     });
 
     var headerSelects = document.querySelectorAll(

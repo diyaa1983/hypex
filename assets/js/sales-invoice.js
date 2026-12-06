@@ -1836,18 +1836,23 @@
       });
   }
 
-  function openCustomerSuggest(opts) {
-    if (!custInput || !custBox || posted) return;
-    var all = opts && opts.all;
-    searchCustomers(all ? '' : custInput.value || '');
+  function openCustomerListModal() {
+    if (posted) return;
+    if (custBox) {
+      custBox.hidden = true;
+      custBox.setAttribute('hidden', '');
+      custBox.innerHTML = '';
+    }
+    if (window.HypexShortcuts && typeof window.HypexShortcuts.customers === 'function') {
+      window.HypexShortcuts.customers();
+      return;
+    }
   }
 
   if (custInput && custBox && !posted) {
-    custInput.addEventListener('focus', function () {
-      openCustomerSuggest({ all: true });
-    });
+    /* مثل قائمة المواد: الضغط/السهم يفتح نافذة القائمة */
     custInput.addEventListener('click', function () {
-      openCustomerSuggest({ all: true });
+      openCustomerListModal();
     });
     custInput.addEventListener('input', function () {
       if (custId) custId.value = '';
@@ -1859,8 +1864,7 @@
       }, 220);
     });
     document.addEventListener('hx:open-customer-suggest', function () {
-      openCustomerSuggest({ all: true });
-      try { custInput.focus(); } catch (eF) {}
+      openCustomerListModal();
     });
     document.addEventListener('click', function (e) {
       if (!custBox.contains(e.target) && e.target !== custInput) {
