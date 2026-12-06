@@ -437,24 +437,33 @@ async function renderStandalonePrintPage({
       pointer-events:none;z-index:5
     }
     .inv-v1-printmeta span[dir="ltr"]{unicode-bidi:embed}
-    /* معاينة الشاشة: أسفل يسار ورقة A4 */
-    .hx-doc-sheet{position:relative;min-height:277mm;padding-bottom:14mm}
-    .hx-doc-sheet > .inv-v1-printmeta{
-      position:absolute;left:8mm;bottom:6mm;margin:0;width:auto
+    /* معاينة الشاشة فقط — min-height في الطباعة يسبب صفحة فارغة */
+    .hx-doc-sheet{position:relative}
+    @media screen{
+      .hx-doc-sheet{min-height:277mm;padding-bottom:14mm}
+      body[data-hx-page="landscape"] .hx-doc-sheet{min-height:190mm}
+      .hx-doc-sheet > .inv-v1-printmeta{
+        position:absolute;left:8mm;bottom:6mm;margin:0;width:auto
+      }
     }
     @media print{
       .inv-v1-table thead th{background:#5b6b7c!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      /* بدون min-height/fixed حتى لا تُنشأ صفحة فارغة */
-      .hx-doc-sheet{min-height:0!important;height:auto!important;padding-bottom:8mm!important}
+      .hx-doc-sheet,.hx-print-content,.si-print-area,.inv-v1{
+        min-height:0!important;height:auto!important;max-height:none!important;
+        padding-bottom:0!important;margin-bottom:0!important;
+        page-break-after:avoid!important;break-after:avoid-page!important
+      }
+      .inv-v1-sign{margin-top:.8rem!important}
+      .inv-v1-sign-label{margin-bottom:.7rem!important}
+      /* في التدفق العادي — absolute/bottom مع ارتفاع الورقة يولّد صفحة فارغة */
       .hx-doc-sheet > .inv-v1-printmeta,
       .inv-v1-printmeta{
-        position:absolute!important;
-        left:2mm!important;
-        bottom:2mm!important;
-        right:auto!important;
-        margin:0!important;
-        width:auto!important;
-        text-align:left!important
+        position:static!important;
+        display:block!important;
+        margin:8px 0 0!important;
+        left:auto!important;bottom:auto!important;right:auto!important;
+        width:auto!important;text-align:left!important;
+        page-break-before:avoid!important;page-break-after:avoid!important
       }
     }
     @media (max-width:720px){
@@ -503,7 +512,7 @@ async function renderStandalonePrintPage({
     .hx-doc-btn--icon,.si-btn--icon{min-width:2.25rem;min-height:2.25rem;padding:.35rem;display:inline-flex;align-items:center;justify-content:center;line-height:0}
     .hx-doc-btn--icon svg,.si-btn--icon svg{display:block;flex-shrink:0}
     .hx-doc-btn--pri{background:linear-gradient(180deg,#0ea5e9 0%,#0369a1 100%);color:#fff}
-    body[data-hx-page="landscape"] .hx-doc-sheet{max-width:297mm;min-height:190mm}
+    body[data-hx-page="landscape"] .hx-doc-sheet{max-width:297mm}
     .hx-doc-sheet{max-width:210mm;margin:1rem auto 2rem;background:#fff;padding:10mm 8mm;
       box-shadow:0 8px 28px rgba(15,23,42,.1);position:relative}
     .hx-doc-head{margin:0 0 12px;padding:0 0 10px;border-bottom:1px solid #222}
@@ -519,16 +528,17 @@ async function renderStandalonePrintPage({
     ${watermarkCss()}
     ${invCss}
     @media print{
-      html,body{background:#fff!important;height:auto!important;min-height:0!important;overflow:visible!important}
+      html,body{background:#fff!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}
       .no-print,.hx-doc-bar{display:none!important}
       .hx-doc-sheet{
-        max-width:none!important;width:auto!important;margin:0!important;padding:0 0 6mm!important;
+        max-width:none!important;width:auto!important;margin:0!important;padding:0!important;
         box-shadow:none!important;position:relative!important;
-        min-height:0!important;height:auto!important;overflow:visible!important;
+        min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
         page-break-after:avoid!important;break-after:avoid-page!important
       }
-      body[data-hx-page="landscape"] .hx-doc-sheet{min-height:0!important}
-      @page{size:A4 ${pageSize === 'landscape' ? 'landscape' : 'portrait'};margin:8mm 7mm 14mm 7mm;@bottom-center{content:counter(page) "/" counter(pages);font-family:Arial,Helvetica,sans-serif;font-size:9pt;font-weight:700;color:#0f172a}}
+      body[data-hx-page="landscape"] .hx-doc-sheet{min-height:0!important;height:auto!important}
+      .hx-logo-wm{height:auto!important;max-height:100%!important;inset:0!important;bottom:auto!important}
+      @page{size:A4 ${pageSize === 'landscape' ? 'landscape' : 'portrait'};margin:8mm 7mm 10mm 7mm;@bottom-center{content:counter(page) "/" counter(pages);font-family:Arial,Helvetica,sans-serif;font-size:9pt;font-weight:700;color:#0f172a}}
     }
   </style>
 </head>
