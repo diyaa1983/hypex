@@ -967,7 +967,7 @@
     bind();
   }
 
-  function openUrlPdf(path, fileName) {
+  function openUrlPdf(path, fileName, autoPrint) {
     var url = baseUrl(String(path || ''));
     if (!url) {
       window.alert('رابط PDF غير صالح.');
@@ -991,7 +991,7 @@
         return r.blob();
       })
       .then(function (blob) {
-        showPdfInPage(blob, safeName, false);
+        showPdfInPage(blob, safeName, !!autoPrint);
       })
       .catch(function (err) {
         window.alert((err && err.message) || 'تعذر فتح PDF');

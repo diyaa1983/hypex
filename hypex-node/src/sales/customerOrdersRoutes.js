@@ -502,14 +502,8 @@ async function buildOrderPrintHtml(req, orderId) {
         </div>
         <div class="inv-v1-meta inv-v1-meta--grid" role="group" aria-label="بيانات الطلب">
           <div class="inv-v1-meta-row">
-            <div class="inv-v1-kv inv-v1-kv--pair">
-              <div class="inv-v1-pair">
-                <span>رقم الطلب</span><strong dir="ltr">${esc(order.order_no || '—')}</strong>
-              </div>
-              <div class="inv-v1-pair">
-                <span>المندوب</span><strong>${esc(order.sales_rep_name || '—')}</strong>
-              </div>
-            </div>
+            <div class="inv-v1-kv"><span>رقم الطلب</span><strong dir="ltr">${esc(order.order_no || '—')}</strong></div>
+            <div class="inv-v1-kv"><span>المندوب</span><strong>${esc(order.sales_rep_name || '—')}</strong></div>
             <div class="inv-v1-kv"><span>التاريخ</span><strong dir="ltr">${esc(isoToDmy(order.order_date))}</strong></div>
             <div class="inv-v1-kv"><span>الحالة</span><strong>${esc(statusLabel)}</strong></div>
           </div>

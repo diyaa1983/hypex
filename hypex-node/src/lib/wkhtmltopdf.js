@@ -149,6 +149,7 @@ function prepareHtmlForPdf(html) {
   out = out.replace(/<div class="hx-doc-bar[\s\S]*?<\/div>/i, '');
   // wkhtmltopdf يتجاهل opacity/min() — الشعار المائي يغطي الجداول
   out = out.replace(/<div class="hx-logo-wm[\s\S]*?<\/div>/gi, '');
+  out = out.replace(/<div class="inv-v1-printmeta[\s\S]*?<\/div>/gi, '');
   out = out.replace(/<script\b[\s\S]*?<\/script>/gi, '');
   out = out.replace(/\sdata-hx-auto-print="1"/gi, '');
   out = rewriteHtmlAssets(out);
@@ -180,10 +181,12 @@ function prepareHtmlForPdf(html) {
     '.inv-v1-headband{display:block!important;width:100%!important;text-align:center!important;margin:0 0 10px!important}' +
     '.inv-v1-meta--grid{display:table!important;width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0 0 12px!important}' +
     '.inv-v1-meta-row{display:table-row!important}' +
-    '.inv-v1-meta--grid .inv-v1-kv{display:table-cell!important;width:33.33%!important;vertical-align:top!important;padding:6px 10px!important;border:1px solid #e2e8f0!important}' +
-    '.inv-v1-meta--grid .inv-v1-kv--pair{padding:6px 8px!important;white-space:nowrap!important}' +
-    '.inv-v1-meta--grid .inv-v1-pair{display:inline-block!important;vertical-align:top!important;width:48%!important;box-sizing:border-box!important}' +
-    '.inv-v1-meta--grid .inv-v1-pair + .inv-v1-pair{padding-right:8px!important;border-right:1px solid #e2e8f0!important}' +
+    '.inv-v1-meta--grid .inv-v1-kv{display:table-cell!important;width:33.33%!important;vertical-align:top!important;padding:5px 8px!important;border:1px solid #e2e8f0!important}' +
+    '.inv-v1-meta--grid .inv-v1-meta-row:first-child .inv-v1-kv{width:25%!important}' +
+    '.inv-v1-sign{margin-top:8px!important}' +
+    '.inv-v1-sign-label{margin-bottom:10px!important}' +
+    '.inv-v1-printmeta,.hx-logo-wm{display:none!important}' +
+    '.hx-doc-sheet,.inv-v1,.si-print-area,.hx-print-content{min-height:0!important;height:auto!important;page-break-after:auto!important}' +
     '.inv-v1-qr{display:table-cell!important;width:36%!important;vertical-align:top!important;text-align:left!important}' +
     '.inv-v1-foot{display:block!important;width:100%!important;text-align:right!important}' +
     '.inv-v1-sumwrap{display:inline-block!important;vertical-align:top!important;text-align:right!important}' +
@@ -261,8 +264,8 @@ async function htmlToPdf(html, opts = {}) {
   const prepared = prepareHtmlForPdf(html);
   fs.writeFileSync(htmlFile, prepared, 'utf8');
 
-  const margin = opts.margins || '8mm';
-  const marginBottom = opts.marginBottom || '10mm';
+  const margin = opts.margins || '6mm';
+  const marginBottom = opts.marginBottom || '8mm';
   const args = [
     '--quiet',
     '--enable-local-file-access',
@@ -288,7 +291,7 @@ async function htmlToPdf(html, opts = {}) {
     '--footer-font-name',
     'Arial',
     '--footer-spacing',
-    '4',
+    '2',
     '--disable-smart-shrinking',
     htmlFile,
     pdfFile,

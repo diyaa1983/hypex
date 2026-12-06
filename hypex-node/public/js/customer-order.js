@@ -3189,8 +3189,15 @@
       setMsg('احفظ الطلب أولاً.', 'error');
       return;
     }
+    /* طباعة Snappy PDF (wkhtmltopdf) — نفس شكل زر PDF */
+    var pdfPath = '/sales/orders/' + state.id + '/pdf';
+    var fileName = 'order-' + String(state.order_no || state.id || 'doc').replace(/[^\w.-]+/g, '_') + '.pdf';
+    if (window.HypexPrint && typeof window.HypexPrint.openUrl === 'function') {
+      window.HypexPrint.openUrl(pdfPath, fileName, true);
+      return;
+    }
     var openPrintNav = window.__hypexOpenPrint || function (u) { window.location.assign(u); };
-    openPrintNav('/sales/orders/' + state.id + '/print');
+    openPrintNav(pdfPath);
   }
 
   function openPdf() {

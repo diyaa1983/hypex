@@ -309,6 +309,7 @@ async function renderStandalonePrintPage({
       display:table-cell;width:33.33%;vertical-align:top;
       padding:6px 10px;border:1px solid #e2e8f0;font-size:9.5pt;line-height:1.35
     }
+    .inv-v1-meta--grid .inv-v1-meta-row:first-child .inv-v1-kv{width:25%}
     .inv-v1-meta--grid .inv-v1-kv span{
       display:block;color:#64748b;font-size:7.5pt;font-weight:700;margin:0 0 2px
     }
@@ -423,12 +424,12 @@ async function renderStandalonePrintPage({
     }
     .inv-v1-notes span{font-weight:700;color:#1e3a5f}
     .inv-v1-sign{
-      margin-top:2.8rem;width:100%;display:block;text-align:left
+      margin-top:1.2rem;width:100%;display:block;text-align:left
     }
     @media print{
-      .inv-v1-sign{margin-top:1.4rem}
+      .inv-v1-sign{margin-top:.55rem!important}
     }
-    .inv-v1-sign-label{display:inline-block;font-size:10pt;font-weight:700;color:#1e3a5f;margin-bottom:1.8rem;text-align:center;width:12rem}
+    .inv-v1-sign-label{display:inline-block;font-size:10pt;font-weight:700;color:#1e3a5f;margin-bottom:.85rem;text-align:center;width:12rem}
     .inv-v1-sign-line{display:inline-block;border-bottom:1px solid #0f172a;width:12rem;margin:0}
     /* تاريخ الطباعة + المستخدم — زاوية الصفحة السفلية اليسرى (ليس تحت المحتوى) */
     .inv-v1-printmeta{
