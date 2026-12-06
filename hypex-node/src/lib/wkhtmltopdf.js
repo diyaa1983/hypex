@@ -181,6 +181,9 @@ function prepareHtmlForPdf(html) {
     '.inv-v1-meta--grid{display:table!important;width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0 0 12px!important}' +
     '.inv-v1-meta-row{display:table-row!important}' +
     '.inv-v1-meta--grid .inv-v1-kv{display:table-cell!important;width:33.33%!important;vertical-align:top!important;padding:6px 10px!important;border:1px solid #e2e8f0!important}' +
+    '.inv-v1-meta--grid .inv-v1-kv--pair{padding:6px 8px!important;white-space:nowrap!important}' +
+    '.inv-v1-meta--grid .inv-v1-pair{display:inline-block!important;vertical-align:top!important;width:48%!important;box-sizing:border-box!important}' +
+    '.inv-v1-meta--grid .inv-v1-pair + .inv-v1-pair{padding-right:8px!important;border-right:1px solid #e2e8f0!important}' +
     '.inv-v1-qr{display:table-cell!important;width:36%!important;vertical-align:top!important;text-align:left!important}' +
     '.inv-v1-foot{display:block!important;width:100%!important;text-align:right!important}' +
     '.inv-v1-sumwrap{display:inline-block!important;vertical-align:top!important;text-align:right!important}' +

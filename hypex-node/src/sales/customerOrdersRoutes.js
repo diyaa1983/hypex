@@ -490,9 +490,10 @@ async function buildOrderPrintHtml(req, orderId) {
             }
           </div>`;
 
-  const deliveryKv = order.delivery_date
-    ? `<div class="inv-v1-kv"><span>تاريخ التسليم</span><strong dir="ltr">${esc(isoToDmy(order.delivery_date))}</strong></div>`
-    : `<div class="inv-v1-kv inv-v1-kv--empty"></div>`;
+  const warehouseInner = order.delivery_date
+    ? `<span>المستودع</span><strong>${esc(order.warehouse_name || '—')}</strong>
+               <span class="inv-v1-kv-sub">تاريخ التسليم</span><strong dir="ltr">${esc(isoToDmy(order.delivery_date))}</strong>`
+    : `<span>المستودع</span><strong>${esc(order.warehouse_name || '—')}</strong>`;
 
   const contentHtml = `
       <div class="inv-v1 inv-v1--draft inv-v1--order" dir="rtl">
@@ -501,19 +502,21 @@ async function buildOrderPrintHtml(req, orderId) {
         </div>
         <div class="inv-v1-meta inv-v1-meta--grid" role="group" aria-label="بيانات الطلب">
           <div class="inv-v1-meta-row">
-            <div class="inv-v1-kv"><span>رقم الطلب</span><strong dir="ltr">${esc(order.order_no || '—')}</strong></div>
+            <div class="inv-v1-kv inv-v1-kv--pair">
+              <div class="inv-v1-pair">
+                <span>رقم الطلب</span><strong dir="ltr">${esc(order.order_no || '—')}</strong>
+              </div>
+              <div class="inv-v1-pair">
+                <span>المندوب</span><strong>${esc(order.sales_rep_name || '—')}</strong>
+              </div>
+            </div>
             <div class="inv-v1-kv"><span>التاريخ</span><strong dir="ltr">${esc(isoToDmy(order.order_date))}</strong></div>
             <div class="inv-v1-kv"><span>الحالة</span><strong>${esc(statusLabel)}</strong></div>
           </div>
           <div class="inv-v1-meta-row">
             <div class="inv-v1-kv"><span>العميل</span><strong>${esc(custLabel)}</strong></div>
             <div class="inv-v1-kv"><span>النوع</span><strong>${esc(order.payment_type === 'cash' ? 'نقدي' : 'ذمم')}</strong></div>
-            <div class="inv-v1-kv"><span>المندوب</span><strong>${esc(order.sales_rep_name || '—')}</strong></div>
-          </div>
-          <div class="inv-v1-meta-row">
-            <div class="inv-v1-kv"><span>المستودع</span><strong>${esc(order.warehouse_name || '—')}</strong></div>
-            ${deliveryKv}
-            <div class="inv-v1-kv inv-v1-kv--empty"></div>
+            <div class="inv-v1-kv">${warehouseInner}</div>
           </div>
         </div>
 

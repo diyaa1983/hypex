@@ -312,8 +312,16 @@ async function renderStandalonePrintPage({
     .inv-v1-meta--grid .inv-v1-kv span{
       display:block;color:#64748b;font-size:7.5pt;font-weight:700;margin:0 0 2px
     }
+    .inv-v1-meta--grid .inv-v1-kv span.inv-v1-kv-sub{margin-top:4px}
     .inv-v1-meta--grid .inv-v1-kv strong{
       display:block;color:#0f172a;font-weight:800;word-break:break-word
+    }
+    .inv-v1-meta--grid .inv-v1-kv--pair{padding:6px 8px;white-space:nowrap}
+    .inv-v1-meta--grid .inv-v1-pair{
+      display:inline-block;vertical-align:top;width:48%;box-sizing:border-box
+    }
+    .inv-v1-meta--grid .inv-v1-pair + .inv-v1-pair{
+      padding-right:8px;border-right:1px solid #e2e8f0
     }
     .inv-v1-meta--grid .inv-v1-kv--empty{border-color:transparent;background:transparent}
     .inv-v1-table{width:100%;border-collapse:collapse;font-size:7.5pt;margin:0 0 6px}
@@ -321,7 +329,9 @@ async function renderStandalonePrintPage({
       background:#5b6b7c;color:#fff;font-weight:700;font-size:7pt;
       border:1px solid #4a5568;padding:4px 2px;text-align:center;white-space:nowrap
     }
-    .inv-v1-table tbody td{border:1px solid #94a3b8;padding:3px 2px;vertical-align:middle;background:#fff}
+    .inv-v1-table tbody td{border:1px solid #94a3b8;padding:2px 2px;vertical-align:middle;background:#fff;line-height:1.15}
+    .inv-v1-table--lines tbody tr{height:20px}
+    .inv-v1-table--lines tbody td{height:20px;max-height:20px;overflow:hidden}
     .inv-v1-table .c-idx,.inv-v1-table .c-code,.inv-v1-table .c-barcode,.inv-v1-table .c-num{text-align:center;font-variant-numeric:tabular-nums}
     .inv-v1-table .c-name{text-align:right;font-weight:600}
     .inv-v1-table .c-unit{text-align:center}
@@ -350,8 +360,8 @@ async function renderStandalonePrintPage({
     }
     .inv-v1-table--lines thead th.c-h span{display:inline!important;writing-mode:horizontal-tb!important;transform:none!important}
     .inv-v1-table--lines .c-name{
-      max-width:0;width:22%;white-space:normal;word-break:break-word;overflow-wrap:anywhere;
-      line-height:1.25;font-size:7pt;padding:3px 4px
+      max-width:0;width:22%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      line-height:1.2;font-size:7pt;padding:2px 4px;vertical-align:middle
     }
     .inv-v1-table--lines .c-unit{
       white-space:normal;word-break:break-word;line-height:1.15;font-size:6.5pt;padding:2px 1px
@@ -379,9 +389,16 @@ async function renderStandalonePrintPage({
       background:#e8eef6!important;color:#334155;font-size:6pt;font-weight:700;padding:2px 1px;
       -webkit-print-color-adjust:exact;print-color-adjust:exact
     }
-    .inv-v1-table--order .c-name{width:auto;max-width:none;overflow:visible}
-    .inv-v1-table--order td{overflow:visible;vertical-align:middle}
-    .inv-v1-table--order .c-num{white-space:nowrap;padding:3px 2px!important;text-align:center}
+    .inv-v1-table--order tbody tr{height:20px}
+    .inv-v1-table--order tbody td{
+      height:20px;max-height:20px;padding:1px 3px!important;vertical-align:middle;
+      overflow:hidden;line-height:1.15
+    }
+    .inv-v1-table--order .c-name{
+      width:auto;max-width:0;white-space:nowrap!important;overflow:hidden!important;
+      text-overflow:ellipsis;word-break:normal;overflow-wrap:normal
+    }
+    .inv-v1-table--order .c-num{white-space:nowrap;padding:1px 2px!important;text-align:center}
     .inv-v1-table--order td.c-num{border-color:#c5d0de}
     .inv-v1-table--order td.c-num b{
       display:inline;font-style:normal;font-weight:800;font-size:7.5pt;line-height:1.2;
