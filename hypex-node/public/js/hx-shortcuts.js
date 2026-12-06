@@ -1192,7 +1192,14 @@
       }
       if (kind === 'items') openItems();
       else if (kind === 'select') openNativeSelect(el);
-      else openPartyList();
+      else if (kind === 'customers' && (el.id === 'co_customer' || el.id === 'inv_customer')) {
+        /* مثل قائمة المندوب: افتح القائمة المنسدلة تحت الحقل */
+        try {
+          document.dispatchEvent(new CustomEvent('hx:open-customer-suggest', { bubbles: true }));
+        } catch (err2) {
+          openPartyList();
+        }
+      } else openPartyList();
     });
     host.appendChild(btn);
   }

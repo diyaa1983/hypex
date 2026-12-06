@@ -1836,12 +1836,18 @@
       });
   }
 
+  function openCustomerSuggest(opts) {
+    if (!custInput || !custBox || posted) return;
+    var all = opts && opts.all;
+    searchCustomers(all ? '' : custInput.value || '');
+  }
+
   if (custInput && custBox && !posted) {
     custInput.addEventListener('focus', function () {
-      searchCustomers(custInput.value || '');
+      openCustomerSuggest({ all: true });
     });
     custInput.addEventListener('click', function () {
-      if (custBox.hidden) searchCustomers(custInput.value || '');
+      openCustomerSuggest({ all: true });
     });
     custInput.addEventListener('input', function () {
       if (custId) custId.value = '';
@@ -1852,8 +1858,13 @@
         searchCustomers(custInput.value || '');
       }, 220);
     });
+    document.addEventListener('hx:open-customer-suggest', function () {
+      openCustomerSuggest({ all: true });
+      try { custInput.focus(); } catch (eF) {}
+    });
     document.addEventListener('click', function (e) {
       if (!custBox.contains(e.target) && e.target !== custInput) {
+        if (e.target.closest && e.target.closest('.hx-lov-btn, .hx-lov-wrap')) return;
         custBox.hidden = true;
         custBox.setAttribute('hidden', '');
       }

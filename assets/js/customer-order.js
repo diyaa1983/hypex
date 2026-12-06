@@ -2656,12 +2656,18 @@
   }
   syncCustomerFieldByRep();
 
+  function openCustomerSuggest(opts) {
+    if (!custInput || !custBox || locked) return;
+    var all = opts && opts.all;
+    searchCustomers(all ? '' : custInput.value || '');
+  }
+
   if (custInput && custBox && !locked) {
     custInput.addEventListener('focus', function () {
-      searchCustomers(custInput.value || '');
+      openCustomerSuggest({ all: true });
     });
     custInput.addEventListener('click', function () {
-      if (custBox.hidden) searchCustomers(custInput.value || '');
+      openCustomerSuggest({ all: true });
     });
     custInput.addEventListener('input', function () {
       if (custId) custId.value = '';
@@ -2672,14 +2678,19 @@
         searchCustomers(custInput.value || '');
       }, 220);
     });
+    document.addEventListener('hx:open-customer-suggest', function () {
+      openCustomerSuggest({ all: true });
+      try { custInput.focus(); } catch (eF) {}
+    });
   }
 
   document.addEventListener('click', function (e) {
     if (!document.getElementById('co-doc-bar')) return;
-    if (custBox && custInput && !custBox.contains(e.target) && e.target !== custInput) {
-      custBox.hidden = true;
-      custBox.setAttribute('hidden', '');
-    }
+    if (!custBox || !custInput) return;
+    if (custBox.contains(e.target) || e.target === custInput) return;
+    if (e.target.closest && e.target.closest('.hx-lov-btn, .hx-lov-wrap')) return;
+    custBox.hidden = true;
+    custBox.setAttribute('hidden', '');
   });
 
   document.addEventListener('mousedown', function (e) {
