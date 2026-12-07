@@ -879,9 +879,7 @@ body.has-topnav .hx-nav-sub {
   position: relative;
 }
 
-body.has-topnav .hx-nav-drop {
-  overflow: visible !important;
-}
+body.has-topnav .hx-nav-drop,
 body.has-topnav .hx-nav-sub {
   overflow: visible !important;
 }
@@ -893,19 +891,23 @@ body.has-topnav .hx-nav-fly {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  inset-inline-start: 100%;
+  inset-inline-end: auto;
+  margin: 0;
+  transform: translateX(8px);
 }
 html[dir='rtl'] body.has-topnav .hx-nav-fly {
   inset-inline-start: auto;
   inset-inline-end: 100%;
-  margin-inline-end: -2px;
-  margin-inline-start: 0;
-  transform: translateX(8px);
-}
-html[dir='ltr'] body.has-topnav .hx-nav-fly {
-  inset-inline-start: 100%;
-  inset-inline-end: auto;
-  margin-inline-start: -2px;
   transform: translateX(-8px);
+}
+body.has-topnav .hx-nav-fly.hx-nav-fly--flip {
+  inset-inline-start: 100% !important;
+  inset-inline-end: auto !important;
+}
+html[dir='rtl'] body.has-topnav .hx-nav-fly.hx-nav-fly--flip {
+  inset-inline-start: 100% !important;
+  inset-inline-end: auto !important;
 }
 
 /* العلوية بالنقر فقط؛ الجانبية بالتمرير بعد فتح العلوية */
@@ -915,7 +917,7 @@ body.has-topnav .hx-nav-sub.is-open > .hx-nav-fly {
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
-  transform: translate(0, 0);
+  transform: none;
 }
 
 body.has-topnav .hx-nav-drop__item,

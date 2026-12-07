@@ -70,6 +70,7 @@
   var root = document.querySelector('.hx-topnav');
   if (root) {
 
+
     function resetFlyPlace(fly) {
       if (!fly) return;
       fly.style.position = '';
@@ -82,69 +83,50 @@
       fly.style.margin = '';
       fly.style.insetInlineStart = '';
       fly.style.insetInlineEnd = '';
+      fly.classList.remove('hx-nav-fly--flip');
     }
 
-    /** تثبيت القائمة الجانبية بجانب العنصر (حتى آخر عنصر) — لا تُفتح للأسفل */
+    /** القائمة الجانبية بجانب العنصر — محاذاة رأسية داخل الشاشة دون فتحها للأسفل */
     function placeFlyInView(fly, sub) {
       if (!fly) return;
-      var trigger =
-        (sub && sub.querySelector('.hx-nav-drop__item--has-sub')) ||
-        (fly.parentElement && fly.parentElement.querySelector('.hx-nav-drop__item--has-sub'));
-      var anchor = trigger || sub || fly.parentElement;
-      if (!anchor || !anchor.getBoundingClientRect) return;
-
-      fly.style.position = 'fixed';
-      fly.style.margin = '0';
+      fly.style.position = '';
+      fly.style.left = '';
+      fly.style.right = '';
+      fly.style.bottom = '';
       fly.style.transform = 'none';
-      fly.style.insetInlineStart = 'auto';
-      fly.style.insetInlineEnd = 'auto';
-      fly.style.right = 'auto';
-      fly.style.left = 'auto';
-      fly.style.bottom = 'auto';
+      fly.style.margin = '0';
       fly.style.top = '0px';
+      fly.classList.remove('hx-nav-fly--flip');
 
       window.requestAnimationFrame(function () {
         var pad = 8;
-        var gap = 2;
         var vh = window.innerHeight || 600;
         var vw = window.innerWidth || 800;
-        var ar = anchor.getBoundingClientRect();
         var isRtl = (document.documentElement.getAttribute('dir') || '').toLowerCase() === 'rtl';
-
         var maxH = Math.min(Math.floor(vh * 0.7), vh - pad * 2);
         fly.style.maxHeight = Math.max(140, maxH) + 'px';
 
-        var fr = fly.getBoundingClientRect();
-        var flyW = Math.max(fr.width || 260, 220);
-        var flyH = Math.min(fr.height || maxH, maxH);
-
-        /* بجانب العنصر: يسار في RTL (اتجاه السهم)، يمين في LTR */
-        var openLeft = isRtl;
-        var spaceLeft = ar.left - pad;
-        var spaceRight = vw - ar.right - pad;
-        if (openLeft && spaceLeft < flyW && spaceRight > spaceLeft) openLeft = false;
-        if (!openLeft && spaceRight < flyW && spaceLeft > spaceRight) openLeft = true;
-
-        var left;
-        if (openLeft) left = ar.left - flyW - gap;
-        else left = ar.right + gap;
-        left = Math.max(pad, Math.min(left, vw - flyW - pad));
-
-        /* محاذاة أعلى القائمة مع أعلى العنصر — مع رفعها إن لزم دون إنزالها تحت العنصر */
-        var top = ar.top;
-        if (top + flyH > vh - pad) top = vh - pad - flyH;
-        if (top < pad) top = pad;
-        /* لا تنزل القائمة تحت صف العنصر المختار */
-        if (top > ar.top) top = ar.top;
-        if (top < pad) top = pad;
-
-        var avail = vh - pad - top;
-        if (avail > 0 && avail < maxH) {
-          fly.style.maxHeight = Math.max(140, Math.floor(avail)) + 'px';
+        var rect = fly.getBoundingClientRect();
+        var overflowBottom = rect.bottom - (vh - pad);
+        if (overflowBottom > 0) {
+          var nextTop = -overflowBottom;
+          var newTopEdge = rect.top - overflowBottom;
+          if (newTopEdge < pad) nextTop += pad - newTopEdge;
+          fly.style.top = Math.round(nextTop) + 'px';
+          rect = fly.getBoundingClientRect();
+        }
+        var space = vh - pad - rect.top;
+        if (space > 0 && space < maxH) {
+          fly.style.maxHeight = Math.max(140, Math.floor(space)) + 'px';
         }
 
-        fly.style.left = Math.round(left) + 'px';
-        fly.style.top = Math.round(top) + 'px';
+        /* إن خرجت أفقياً عن الشاشة اقلبها للجهة الأخرى (تبقى بجانب العنصر) */
+        rect = fly.getBoundingClientRect();
+        if (isRtl) {
+          if (rect.left < pad - 2) fly.classList.add('hx-nav-fly--flip');
+        } else {
+          if (rect.right > vw - pad + 2) fly.classList.add('hx-nav-fly--flip');
+        }
       });
     }
 
