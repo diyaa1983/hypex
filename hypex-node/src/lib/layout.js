@@ -545,6 +545,16 @@ function renderApp({
     overflow-x:auto!important;overflow-y:auto!important;
   }
   body:has(#co-ora-root) .si-doc-foot{flex:0 0 auto!important;margin-top:auto!important}
+  /* كشف حركات مادة: نتائج ظاهرة + تمرير الصفحة */
+  body:has(.ora-imv-page) .ora-imv-result{
+    display:block!important;height:auto!important;max-height:none!important;
+    min-height:8rem!important;overflow:visible!important;
+  }
+  body:has(.ora-imv-page) .si-report-page.ora-imv-page,
+  body:has(.ora-imv-page) .hx-ora-screen,
+  body:has(.ora-imv-page) .hx-ora-screen-body{
+    height:auto!important;max-height:none!important;overflow:visible!important;display:block!important;
+  }
   </style>
   <script>
   (function () {
