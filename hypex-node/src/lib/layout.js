@@ -555,6 +555,10 @@ function renderApp({
   body:has(.ora-imv-page) .hx-ora-screen-body{
     height:auto!important;max-height:none!important;overflow:visible!important;display:block!important;
   }
+  body:has(.ora-imv-page) .ora-imv-sticky{
+    position:sticky!important;top:0!important;z-index:30!important;
+    background:#eef2f7!important;
+  }
   </style>
   <script>
   (function () {

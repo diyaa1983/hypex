@@ -1137,12 +1137,22 @@ const handler = async (req, res) => {
       }
       .ora-imv-page .si-hero h1 { font-size: 1.15rem !important; margin: 0 !important; }
       .ora-imv-page .si-sub, .ora-imv-page .si-kicker { display: none !important; }
-      .ora-imv-sticky {
-        position: relative;
-        z-index: 8;
-        background: #eef2f7;
+      /* تحت شريط عنوان الشاشة إن وُجد */
+      body:has(.ora-imv-page) .hx-ora-screen-title {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 35 !important;
       }
-      .ora-imv-chrome { margin: 0 !important; }
+      .ora-imv-sticky {
+        position: sticky !important;
+        top: var(--ora-imv-title-h, 0px) !important;
+        z-index: 30 !important;
+        background: #eef2f7 !important;
+        background-color: #eef2f7 !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+        border-bottom: 1px solid #94a3b8;
+      }
+      .ora-imv-chrome { margin: 0 !important; background: #fff !important; }
       .ora-imv-lead {
         margin: 0.15rem 0.75rem 0.35rem;
         font-size: 0.82rem;
@@ -1315,7 +1325,7 @@ const handler = async (req, res) => {
       }
       body.co-ora-body .ora-imv-page .ora-imv-table thead tr.ora-imv-cat-banner th,
       .ora-imv-page .ora-imv-table thead tr.ora-imv-cat-banner th {
-        top: 0 !important;
+        top: calc(var(--ora-imv-title-h, 0px) + var(--ora-imv-chrome-h, 7.5rem)) !important;
         z-index: 22 !important;
         color: #fff !important;
         background: #1e3a5f !important;
@@ -1325,7 +1335,7 @@ const handler = async (req, res) => {
       }
       body.co-ora-body .ora-imv-page .ora-imv-table thead tr:not(.ora-imv-cat-banner) th,
       .ora-imv-page .ora-imv-table thead tr:not(.ora-imv-cat-banner) th {
-        top: var(--ora-imv-banner-h, 2.55rem) !important;
+        top: calc(var(--ora-imv-title-h, 0px) + var(--ora-imv-chrome-h, 7.5rem) + var(--ora-imv-banner-h, 2.55rem)) !important;
         z-index: 21 !important;
         color: #0f172a !important;
         background: #d8e0ea !important;
@@ -1369,19 +1379,41 @@ const handler = async (req, res) => {
     <script>
     (function () {
       function syncBannerH() {
+        var page = document.querySelector('.ora-imv-page');
+        var chrome = document.querySelector('.ora-imv-sticky');
         var banner = document.querySelector('.ora-imv-result .ora-imv-table thead tr.ora-imv-cat-banner th');
         var root = document.querySelector('.ora-imv-result');
-        var page = document.querySelector('.ora-imv-page');
+        var title = document.querySelector('.hx-ora-screen-title');
+        var scope = document.querySelector('.hx-ora-screen-body') || document.body;
         if (page) page.style.setProperty('--ora-report-sticky-h', '0px');
-        if (!banner || !root) return;
-        var h = Math.ceil(banner.getBoundingClientRect().height);
-        if (h > 0) root.style.setProperty('--ora-imv-banner-h', h + 'px');
+        var titleH = 0;
+        if (title) {
+          titleH = Math.ceil(title.getBoundingClientRect().height);
+          scope.style.setProperty('--ora-imv-title-h', titleH + 'px');
+          if (page) page.style.setProperty('--ora-imv-title-h', titleH + 'px');
+          if (root) root.style.setProperty('--ora-imv-title-h', titleH + 'px');
+        }
+        if (chrome) {
+          var ch = Math.ceil(chrome.getBoundingClientRect().height);
+          if (ch > 0) {
+            if (page) page.style.setProperty('--ora-imv-chrome-h', ch + 'px');
+            if (root) root.style.setProperty('--ora-imv-chrome-h', ch + 'px');
+            scope.style.setProperty('--ora-imv-chrome-h', ch + 'px');
+          }
+        }
+        if (banner && root) {
+          var h = Math.ceil(banner.getBoundingClientRect().height);
+          if (h > 0) root.style.setProperty('--ora-imv-banner-h', h + 'px');
+        }
       }
       syncBannerH();
       window.addEventListener('resize', syncBannerH);
+      window.addEventListener('scroll', function () { /* keep vars fresh after sticky settle */ }, { passive: true });
       try {
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncBannerH);
       } catch (e) {}
+      setTimeout(syncBannerH, 50);
+      setTimeout(syncBannerH, 300);
     })();
     </script>
     <script type="application/json" id="ora-imv-categories-json">${categoriesJson}</script>
