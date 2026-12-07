@@ -1261,7 +1261,9 @@ const handler = async (req, res) => {
       }
       .ora-imv-table {
         width: 100%;
-        border-collapse: collapse;
+        /* separate ضروري حتى لا تتسرّب صفوف tbody خلف sticky thead */
+        border-collapse: separate;
+        border-spacing: 0;
         table-layout: auto;
         background: #fff;
       }
@@ -1269,12 +1271,16 @@ const handler = async (req, res) => {
       .ora-imv-table td {
         font-size: 0.82rem;
         border: 1px solid #94a3b8;
+        border-top-width: 0;
+        border-inline-start-width: 0;
         padding: 0.38rem 0.5rem;
         vertical-align: middle;
         background: #fff;
       }
+      .ora-imv-table tr > *:first-child { border-inline-start-width: 1px; }
+      .ora-imv-table thead tr:first-child > * { border-top-width: 1px; }
       .ora-imv-table thead tr:not(.ora-imv-cat-banner) th {
-        background: #e8eef5;
+        background: #e8eef5 !important;
         color: #0f172a;
         font-weight: 800;
         text-align: center;
@@ -1307,12 +1313,34 @@ const handler = async (req, res) => {
         padding: 0.55rem 0.75rem;
         border: 1px solid #1e3a5f;
       }
+      .ora-imv-result .ora-imv-table thead {
+        position: relative;
+        z-index: 5;
+      }
+      .ora-imv-result .ora-imv-table tbody {
+        position: relative;
+        z-index: 1;
+      }
       .ora-imv-result .ora-imv-table thead th {
         position: sticky;
-        top: 0;
-        z-index: 2;
+        background-clip: padding-box;
+        -webkit-background-clip: padding-box;
       }
-      .ora-imv-result .ora-imv-table thead tr.ora-imv-cat-banner th { top: 0; z-index: 3; }
+      /* صف عنوان الفئة */
+      .ora-imv-result .ora-imv-table thead tr.ora-imv-cat-banner th {
+        top: 0;
+        z-index: 6;
+        background: #1e3a5f !important;
+        box-shadow: 0 1px 0 #1e3a5f;
+      }
+      /* صف أسماء الأعمدة تحت البانر — لا يُترك top:0 وإلا تتراكب الصفوف */
+      .ora-imv-result .ora-imv-table thead tr:not(.ora-imv-cat-banner) th {
+        top: var(--ora-imv-banner-h, 2.55rem);
+        z-index: 5;
+        background: #e8eef5 !important;
+        background-image: none !important;
+        box-shadow: 0 1px 0 #94a3b8;
+      }
       @media print {
         body:has(.si-report-page.ora-imv-page) .main.si-main,
         body:has(.si-report-page.ora-imv-page) main.main,
@@ -1346,6 +1374,22 @@ const handler = async (req, res) => {
         }
       }
     </style>
+    <script>
+    (function () {
+      function syncBannerH() {
+        var banner = document.querySelector('.ora-imv-result .ora-imv-table thead tr.ora-imv-cat-banner th');
+        var root = document.querySelector('.ora-imv-result');
+        if (!banner || !root) return;
+        var h = Math.ceil(banner.getBoundingClientRect().height);
+        if (h > 0) root.style.setProperty('--ora-imv-banner-h', h + 'px');
+      }
+      syncBannerH();
+      window.addEventListener('resize', syncBannerH);
+      try {
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncBannerH);
+      } catch (e) {}
+    })();
+    </script>
     <script type="application/json" id="ora-imv-categories-json">${categoriesJson}</script>
     <script type="application/json" id="ora-imv-items-json">${itemsJson}</script>
     <script type="application/json" id="ora-imv-years-json">${yearsJson}</script>
