@@ -341,20 +341,32 @@
     });
   }
 
+  function clearToastTimer(el) {
+    if (!el || !el._hxToastTimer) return;
+    clearTimeout(el._hxToastTimer);
+    el._hxToastTimer = null;
+  }
+
+  function scheduleToastRemove(el, duration) {
+    clearToastTimer(el);
+    el._hxToastTimer = setTimeout(function () {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity .18s ease';
+      setTimeout(function () {
+        if (el && el.parentNode) el.remove();
+      }, 200);
+    }, duration);
+  }
+
   function toast(message, kind, ms, opts) {
     if (ms && typeof ms === 'object') {
       opts = ms;
       ms = opts.ms;
     }
     opts = opts || {};
-    var host = ensureToastHost(!!(opts.center || opts.position === 'center'));
-    var el = document.createElement('div');
-    el.className =
-      'hx-ui-toast' +
-      (kind ? ' is-' + kind : '') +
-      (opts.center || opts.position === 'center' ? ' is-center' : '');
-    el.textContent = String(message || '');
-    host.appendChild(el);
+    var center = !!(opts.center || opts.position === 'center');
+    var host = ensureToastHost(center);
+    var text = String(message || '');
     var duration =
       ms != null
         ? ms
@@ -363,13 +375,49 @@
           : kind === 'error'
             ? 4200
             : 2800;
-    setTimeout(function () {
-      el.style.opacity = '0';
-      el.style.transition = 'opacity .18s ease';
-      setTimeout(function () {
-        el.remove();
-      }, 200);
-    }, duration);
+
+    /* منع تكديس نفس الرسالة (مثل سهم لأسفل المتكرر على سطر بلا مادة) */
+    var existing = null;
+    var kids = host.querySelectorAll('.hx-ui-toast');
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].textContent === text) {
+        existing = kids[i];
+        break;
+      }
+    }
+    if (existing) {
+      existing.className =
+        'hx-ui-toast' +
+        (kind ? ' is-' + kind : '') +
+        (center ? ' is-center' : '');
+      existing.style.opacity = '1';
+      existing.style.transition = '';
+      scheduleToastRemove(existing, duration);
+      return;
+    }
+
+    /* وسط الشاشة: توست واحد فقط */
+    if (center) {
+      while (host.firstChild) {
+        clearToastTimer(host.firstChild);
+        host.removeChild(host.firstChild);
+      }
+    } else {
+      /* حد أقصى 3 توستات جانبية */
+      while (host.children.length >= 3) {
+        clearToastTimer(host.firstChild);
+        host.removeChild(host.firstChild);
+      }
+    }
+
+    var el = document.createElement('div');
+    el.className =
+      'hx-ui-toast' +
+      (kind ? ' is-' + kind : '') +
+      (center ? ' is-center' : '');
+    el.textContent = text;
+    host.appendChild(el);
+    scheduleToastRemove(el, duration);
   }
 
   function extractConfirmMsg(attr) {
