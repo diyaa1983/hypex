@@ -1197,6 +1197,59 @@ const handler = async (req, res) => {
         background-color: #eef2f7 !important;
         box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
         border-bottom: 1px solid #94a3b8;
+        transition: box-shadow 0.18s ease;
+      }
+      .ora-imv-sticky--compact {
+        box-shadow: 0 1px 5px rgba(15, 23, 42, 0.14);
+      }
+      .ora-imv-sticky--compact .si-hero {
+        margin: 0 !important;
+        padding: 0.18rem 0.55rem !important;
+        min-height: 0 !important;
+      }
+      .ora-imv-sticky--compact .si-hero h1 {
+        font-size: 0.92rem !important;
+        line-height: 1.2 !important;
+      }
+      .ora-imv-sticky--compact .ora-imv-lead {
+        display: none !important;
+      }
+      .ora-imv-sticky--compact .ora-imv-chrome {
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      .ora-imv-sticky--compact .ora-imv-filter {
+        padding: 0.22rem 0.5rem 0.28rem !important;
+        gap: 0.25rem 0.38rem !important;
+        align-items: center !important;
+      }
+      .ora-imv-sticky--compact .ora-imv-lab {
+        display: none !important;
+      }
+      .ora-imv-sticky--compact .ora-imv-f {
+        gap: 0 !important;
+      }
+      .ora-imv-sticky--compact .ora-imv-f--mode {
+        font-size: 0 !important;
+        line-height: 0 !important;
+      }
+      .ora-imv-sticky--compact .ora-imv-f--mode > * {
+        font-size: 0.8rem !important;
+        line-height: 1.25 !important;
+      }
+      .ora-imv-sticky--compact .ora-imv-filter .si-field,
+      .ora-imv-sticky--compact .ora-imv-filter .ora-multi-btn,
+      .ora-imv-sticky--compact .ora-imv-filter select.si-field {
+        min-height: 1.85rem !important;
+        padding-top: 0.12rem !important;
+        padding-bottom: 0.12rem !important;
+        font-size: 0.8rem !important;
+      }
+      .ora-imv-sticky--compact .ora-imv-f--actions .si-btn {
+        min-height: 1.85rem !important;
+        padding: 0.18rem 0.7rem !important;
+        font-size: 0.82rem !important;
       }
       .ora-imv-chrome { margin: 0 !important; background: #fff !important; }
       .ora-imv-lead {
@@ -1424,9 +1477,13 @@ const handler = async (req, res) => {
     </style>
     <script>
     (function () {
+      var stickyEl = null;
+      var compactOn = false;
+      var COMPACT_AT = 40;
+      var EXPAND_AT = 10;
       function syncBannerH() {
         var page = document.querySelector('.ora-imv-page');
-        var chrome = document.querySelector('.ora-imv-sticky');
+        var chrome = stickyEl || document.querySelector('.ora-imv-sticky');
         var banner = document.querySelector('.ora-imv-result .ora-imv-table thead tr.ora-imv-cat-banner th');
         var root = document.querySelector('.ora-imv-result');
         var title = document.querySelector('.hx-ora-screen-title');
@@ -1452,14 +1509,43 @@ const handler = async (req, res) => {
           if (h > 0) root.style.setProperty('--ora-imv-banner-h', h + 'px');
         }
       }
+      function scrollY() {
+        var y = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+        var nodes = document.querySelectorAll('.hx-ora-screen-body, .main.si-main, .app-embed-main, .hx-ora-screen');
+        for (var i = 0; i < nodes.length; i++) {
+          var st = nodes[i].scrollTop || 0;
+          if (st > y) y = st;
+        }
+        return y;
+      }
+      function applyCompact() {
+        if (!stickyEl) stickyEl = document.querySelector('.ora-imv-sticky');
+        if (!stickyEl) return;
+        var y = scrollY();
+        var next = compactOn ? y > EXPAND_AT : y > COMPACT_AT;
+        if (next === compactOn) {
+          syncBannerH();
+          return;
+        }
+        compactOn = next;
+        stickyEl.classList.toggle('ora-imv-sticky--compact', compactOn);
+        requestAnimationFrame(function () {
+          syncBannerH();
+          setTimeout(syncBannerH, 180);
+        });
+      }
       syncBannerH();
-      window.addEventListener('resize', syncBannerH);
-      window.addEventListener('scroll', function () { /* keep vars fresh after sticky settle */ }, { passive: true });
+      window.addEventListener('resize', function () { syncBannerH(); applyCompact(); });
+      window.addEventListener('scroll', applyCompact, { passive: true });
+      ['.hx-ora-screen-body', '.main.si-main', '.app-embed-main', '.hx-ora-screen'].forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (el) el.addEventListener('scroll', applyCompact, { passive: true });
+      });
       try {
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncBannerH);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { syncBannerH(); applyCompact(); });
       } catch (e) {}
-      setTimeout(syncBannerH, 50);
-      setTimeout(syncBannerH, 300);
+      setTimeout(function () { syncBannerH(); applyCompact(); }, 50);
+      setTimeout(function () { syncBannerH(); applyCompact(); }, 300);
     })();
     </script>
     <script type="application/json" id="ora-imv-categories-json">${categoriesJson}</script>
