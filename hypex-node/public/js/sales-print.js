@@ -399,6 +399,7 @@
       '.hx-print-doc{padding-bottom:0;margin:0;position:relative;z-index:1;page-break-before:auto;break-before:auto}' +
       '.hx-print-head{page-break-after:avoid;break-after:avoid;page-break-inside:avoid;position:relative;z-index:1;margin:0 0 8px}' +
       '.si-hero,.sidebar,.no-print,.si-rail,.ora-filters,.si-btn{display:none!important}' +
+      '.print-only{display:block!important}' +
       'img.hx-print-logo,.hx-print-head img{width:96px!important;max-width:110px!important;max-height:96px!important;height:auto!important;object-fit:contain!important}'
     );
   }

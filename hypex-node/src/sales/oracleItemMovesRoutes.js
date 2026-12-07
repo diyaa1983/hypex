@@ -16,6 +16,8 @@ try {
 const router = express.Router();
 const BASE = '/sales/reports/oracle-item-moves';
 const PERM = 'report_oracle_item_moves';
+/** معاينة الشاشة فقط — التقرير الكامل عبر Excel/PDF */
+const SCREEN_PREVIEW_LIMIT = 100;
 
 function can(user, code) {
   return user?.is_admin || auth.userCan(user, code);
@@ -767,6 +769,64 @@ const handler = async (req, res) => {
     let summaryColCount = 7;
     let summaryHead = '';
     let summaryFoot = '';
+    const renderSummaryCompareRows = (rows) =>
+      rows
+        .map((r) => {
+          const bonusVals = compareYears.map((y) => Number(r.byYear?.get?.(y)?.bonus) || 0);
+          const salesVals = compareYears.map((y) => {
+            const slot = r.byYear?.get?.(y) || {};
+            return (Number(slot.sales) || 0) - (Number(slot.returns) || 0);
+          });
+          const amtVals = compareYears.map((y) => Number(r.byYear?.get?.(y)?.amount) || 0);
+          const avgVals = compareYears.map((_, i) => avgOf(salesVals[i], bonusVals[i], amtVals[i]));
+          return `<tr>
+      <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
+      <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
+      <td>${esc(r.item_name)}</td>
+      ${bonusVals.map((v) => `<td class="si-num" dir="ltr">${v ? esc(fmtQty(v)) : ''}</td>`).join('')}
+      ${salesVals.map((v) => `<td class="si-num" dir="ltr">${esc(fmtQty(v))}</td>`).join('')}
+      ${amtVals.map((v) => `<td class="si-num" dir="ltr">${esc(fmtAmt(v))}</td>`).join('')}
+      ${avgVals.map((v) => `<td class="si-num" dir="ltr">${esc(fmtAvg(v))}</td>`).join('')}
+    </tr>`;
+        })
+        .join('') || (run && !err ? ui.emptyRow(summaryColCount, 'لا توجد بيانات') : '');
+    const renderSummaryPlainRows = (rows) =>
+      rows
+        .map((r) => {
+          const netQty = (Number(r.sales) || 0) - (Number(r.returns) || 0);
+          return `<tr>
+      <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
+      <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
+      <td>${esc(r.item_name)}</td>
+      <td class="si-num" dir="ltr">${r.bonus ? esc(fmtQty(r.bonus)) : ''}</td>
+      <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
+      <td class="si-num" dir="ltr">${esc(fmtAmt(r.amount))}</td>
+      <td class="si-num" dir="ltr">${esc(fmtAvg(avgOf(netQty, r.bonus, r.amount)))}</td>
+    </tr>`;
+        })
+        .join('') || (run && !err ? ui.emptyRow(7, 'لا توجد بيانات') : '');
+    const renderDetailRows = (rows) =>
+      rows
+        .map((r) => {
+          const mv = splitMovement(r);
+          const dateLabel = String(r.sale_date || r.doc_date || '').slice(0, 10);
+          const custName = String(r.customer_name || '').trim() || String(r.customer_acc || '').trim() || '—';
+          const netQty = (Number(mv.sales) || 0) - (Number(mv.returns) || 0);
+          const avg = avgOf(netQty, mv.bonus, mv.amount);
+          return `<tr>
+      <td class="si-num" dir="ltr">${esc(dateLabel)}</td>
+      <td>${esc(custName)}</td>
+      <td class="si-num" dir="ltr">${esc(String(r.item_code || '').trim())}</td>
+      <td class="si-num" dir="ltr">${esc(barcodeOf(r))}</td>
+      <td>${esc(r.item_name || '')}</td>
+      <td class="si-num" dir="ltr">${mv.bonus ? esc(fmtQty(mv.bonus)) : ''}</td>
+      <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
+      <td class="si-num" dir="ltr">${esc(fmtAmt(mv.amount))}</td>
+      <td class="si-num" dir="ltr">${esc(fmtAvg(avg))}</td>
+    </tr>`;
+        })
+        .join('') || (run && !err ? ui.emptyRow(9, 'لا توجد بيانات') : '');
+
     if (yearCompare && mode !== 'detail') {
       summaryColCount = 3 + compareYears.length * 4;
       summaryHead = `<tr>
@@ -804,27 +864,7 @@ const handler = async (req, res) => {
                 ${footAmt.map((v) => `<th class="si-num" dir="ltr">${esc(fmtAmt(v))}</th>`).join('')}
                 ${footAvg.map((v) => `<th class="si-num" dir="ltr">${esc(fmtAvg(v))}</th>`).join('')}
               </tr>`;
-      summaryHtml =
-        summaryRows
-          .map((r) => {
-            const bonusVals = compareYears.map((y) => Number(r.byYear?.get?.(y)?.bonus) || 0);
-            const salesVals = compareYears.map((y) => {
-              const slot = r.byYear?.get?.(y) || {};
-              return (Number(slot.sales) || 0) - (Number(slot.returns) || 0);
-            });
-            const amtVals = compareYears.map((y) => Number(r.byYear?.get?.(y)?.amount) || 0);
-            const avgVals = compareYears.map((_, i) => avgOf(salesVals[i], bonusVals[i], amtVals[i]));
-            return `<tr>
-      <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
-      <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
-      <td>${esc(r.item_name)}</td>
-      ${bonusVals.map((v) => `<td class="si-num" dir="ltr">${v ? esc(fmtQty(v)) : ''}</td>`).join('')}
-      ${salesVals.map((v) => `<td class="si-num" dir="ltr">${esc(fmtQty(v))}</td>`).join('')}
-      ${amtVals.map((v) => `<td class="si-num" dir="ltr">${esc(fmtAmt(v))}</td>`).join('')}
-      ${avgVals.map((v) => `<td class="si-num" dir="ltr">${esc(fmtAvg(v))}</td>`).join('')}
-    </tr>`;
-          })
-          .join('') || (run && !err ? ui.emptyRow(summaryColCount, 'لا توجد بيانات') : '');
+      summaryHtml = renderSummaryCompareRows(summaryRows);
     } else {
       summaryColCount = 7;
       summaryHead = `<tr>
@@ -845,44 +885,24 @@ const handler = async (req, res) => {
                 <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtAvg(footAvg))}</th>
               </tr>`;
-      summaryHtml =
-        summaryRows
-          .map((r) => {
-            const netQty = (Number(r.sales) || 0) - (Number(r.returns) || 0);
-            return `<tr>
-      <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
-      <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
-      <td>${esc(r.item_name)}</td>
-      <td class="si-num" dir="ltr">${r.bonus ? esc(fmtQty(r.bonus)) : ''}</td>
-      <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
-      <td class="si-num" dir="ltr">${esc(fmtAmt(r.amount))}</td>
-      <td class="si-num" dir="ltr">${esc(fmtAvg(avgOf(netQty, r.bonus, r.amount)))}</td>
-    </tr>`;
-          })
-          .join('') || (run && !err ? ui.emptyRow(7, 'لا توجد بيانات') : '');
+      summaryHtml = renderSummaryPlainRows(summaryRows);
     }
 
-    const detailHtml =
-      detailRows
-        .map((r) => {
-          const mv = splitMovement(r);
-          const dateLabel = String(r.sale_date || r.doc_date || '').slice(0, 10);
-          const custName = String(r.customer_name || '').trim() || String(r.customer_acc || '').trim() || '—';
-          const netQty = (Number(mv.sales) || 0) - (Number(mv.returns) || 0);
-          const avg = avgOf(netQty, mv.bonus, mv.amount);
-          return `<tr>
-      <td class="si-num" dir="ltr">${esc(dateLabel)}</td>
-      <td>${esc(custName)}</td>
-      <td class="si-num" dir="ltr">${esc(String(r.item_code || '').trim())}</td>
-      <td class="si-num" dir="ltr">${esc(barcodeOf(r))}</td>
-      <td>${esc(r.item_name || '')}</td>
-      <td class="si-num" dir="ltr">${mv.bonus ? esc(fmtQty(mv.bonus)) : ''}</td>
-      <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
-      <td class="si-num" dir="ltr">${esc(fmtAmt(mv.amount))}</td>
-      <td class="si-num" dir="ltr">${esc(fmtAvg(avg))}</td>
-    </tr>`;
-        })
-        .join('') || (run && !err ? ui.emptyRow(9, 'لا توجد بيانات') : '');
+    const detailHtml = renderDetailRows(detailRows);
+
+    const totalDataRows = mode === 'detail' ? detailRows.length : summaryRows.length;
+    const previewActive = Boolean(run && !err && totalDataRows > SCREEN_PREVIEW_LIMIT);
+    let screenSummaryHtml = summaryHtml;
+    let screenDetailHtml = detailHtml;
+    if (previewActive) {
+      if (mode === 'detail') {
+        screenDetailHtml = renderDetailRows(detailRows.slice(0, SCREEN_PREVIEW_LIMIT));
+      } else if (yearCompare) {
+        screenSummaryHtml = renderSummaryCompareRows(summaryRows.slice(0, SCREEN_PREVIEW_LIMIT));
+      } else {
+        screenSummaryHtml = renderSummaryPlainRows(summaryRows.slice(0, SCREEN_PREVIEW_LIMIT));
+      }
+    }
 
     const monthNote = reportMonthsIn.length
       ? ` · أشهر: ${reportMonthsIn.map((m) => MONTH_LABELS[m] || m).join('، ')}`
@@ -901,11 +921,11 @@ const handler = async (req, res) => {
 
     const netSalesAll = (Number(foot.sales) || 0) - (Number(foot.returns) || 0);
     const footAvgAll = avgOf(netSalesAll, foot.bonus, foot.amount);
-    const tableHtml =
+    const wrapImvTable = (bodyHtml, tableId) =>
       mode === 'detail'
         ? `
         <div class="si-table-wrap">
-          <table class="si-table ora-imv-table" id="ora-imv-result-table">
+          <table class="si-table ora-imv-table" id="${tableId}">
             <thead>
               <tr class="ora-imv-cat-banner">
                 <th colspan="9">${esc(catHeadLabel)}${esc(compareNote)}</th>
@@ -922,7 +942,7 @@ const handler = async (req, res) => {
                 <th>Average</th>
               </tr>
             </thead>
-            <tbody>${detailHtml}</tbody>
+            <tbody>${bodyHtml}</tbody>
             <tfoot>
               <tr class="si-total">
                 <th colspan="5">الإجمالي</th>
@@ -936,19 +956,33 @@ const handler = async (req, res) => {
         </div>`
         : `
         <div class="si-table-wrap">
-          <table class="si-table ora-imv-table" id="ora-imv-result-table">
+          <table class="si-table ora-imv-table" id="${tableId}">
             <thead>
               <tr class="ora-imv-cat-banner">
                 <th colspan="${summaryColCount}">${esc(catHeadLabel)}${esc(compareNote)}</th>
               </tr>
               ${summaryHead}
             </thead>
-            <tbody>${summaryHtml}</tbody>
+            <tbody>${bodyHtml}</tbody>
             <tfoot>
               ${summaryFoot}
             </tfoot>
           </table>
         </div>`;
+
+    const previewBanner = previewActive
+      ? `<div class="ora-imv-preview-banner no-print" role="status">
+          يُعرض <strong>${SCREEN_PREVIEW_LIMIT}</strong> من أصل <strong>${totalDataRows}</strong> صف على الشاشة — الإجمالي أدناه كامل. للتقرير الكامل استخدم Excel أو PDF.
+        </div>`
+      : '';
+    const screenTable = wrapImvTable(
+      mode === 'detail' ? screenDetailHtml : screenSummaryHtml,
+      'ora-imv-result-table'
+    );
+    const fullTable = wrapImvTable(mode === 'detail' ? detailHtml : summaryHtml, 'ora-imv-full-table');
+    const tableHtml = previewActive
+      ? `${previewBanner}<div class="no-print">${screenTable}</div><div class="print-only">${fullTable}</div>`
+      : screenTable;
 
     const errHtml = err
       ? `<p class="si-alert si-alert--warn no-print" role="alert">${esc(err)}</p>`
@@ -1095,6 +1129,18 @@ const handler = async (req, res) => {
       <div class="si-print-area ora-imv-result">${run ? tableHtml : ''}</div>
     </div>
     <style>
+      .ora-imv-preview-banner {
+        margin: 0.65rem 0 0.85rem;
+        padding: 0.65rem 0.9rem;
+        border: 1px solid #c5d4e8;
+        border-right: 4px solid #1a4480;
+        background: #f3f7fc;
+        color: #1f2a44;
+        font-size: 0.92rem;
+        line-height: 1.45;
+        border-radius: 6px;
+      }
+      .ora-imv-preview-banner strong { font-variant-numeric: tabular-nums; }
       /* لا نستخدم height:0 بعد الآن — كان يطوي النتائج عندما تصبح الحاويات height:auto */
       html:has(.si-report-page.ora-imv-page),
       body:has(.si-report-page.ora-imv-page) {
@@ -1668,7 +1714,7 @@ const handler = async (req, res) => {
       var excelBtn = document.getElementById('ora-imv-excel-btn');
       if (excelBtn) {
         excelBtn.addEventListener('click', function () {
-          var table = document.getElementById('ora-imv-result-table');
+          var table = document.getElementById('ora-imv-full-table') || document.getElementById('ora-imv-result-table');
           if (!table) return;
           var clone = table.cloneNode(true);
           var html = '<html><head><meta charset="UTF-8"></head><body dir="rtl">' + clone.outerHTML + '</body></html>';
