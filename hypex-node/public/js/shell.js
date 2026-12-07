@@ -82,8 +82,8 @@
       fly.style.maxHeight = '';
       fly.style.transform = '';
       fly.style.margin = '';
-      fly.style.insetInlineStart = '';
-      fly.style.insetInlineEnd = '';
+      fly.style.removeProperty('inset-inline-start');
+      fly.style.removeProperty('inset-inline-end');
       fly.classList.remove('hx-nav-fly--flip');
     }
 
@@ -91,11 +91,12 @@
     function placeFlyInView(fly, sub) {
       if (!fly) return;
       fly.style.position = '';
+      fly.style.bottom = '';
+      /* لا تضبط inset-inline-* بعد right: في RTL تُلغي right لأنها نفس الخاصية */
+      fly.style.removeProperty('inset-inline-start');
+      fly.style.removeProperty('inset-inline-end');
       fly.style.left = 'auto';
       fly.style.right = '100%';
-      fly.style.bottom = '';
-      fly.style.insetInlineStart = 'auto';
-      fly.style.insetInlineEnd = 'auto';
       fly.style.transform = 'none';
       fly.style.margin = '0';
       fly.style.top = '0px';

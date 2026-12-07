@@ -82,8 +82,8 @@
       fly.style.maxHeight = '';
       fly.style.transform = '';
       fly.style.margin = '';
-      fly.style.insetInlineStart = '';
-      fly.style.insetInlineEnd = '';
+      fly.style.removeProperty('inset-inline-start');
+      fly.style.removeProperty('inset-inline-end');
       fly.classList.remove('hx-nav-fly--flip');
     }
 
@@ -91,11 +91,12 @@
     function placeFlyInView(fly, sub) {
       if (!fly) return;
       fly.style.position = '';
+      fly.style.bottom = '';
+      /* لا تضبط inset-inline-* بعد right: في RTL تُلغي right لأنها نفس الخاصية */
+      fly.style.removeProperty('inset-inline-start');
+      fly.style.removeProperty('inset-inline-end');
       fly.style.left = 'auto';
       fly.style.right = '100%';
-      fly.style.bottom = '';
-      fly.style.insetInlineStart = 'auto';
-      fly.style.insetInlineEnd = 'auto';
       fly.style.transform = 'none';
       fly.style.margin = '0';
       fly.style.top = '0px';
@@ -147,20 +148,23 @@
       }
     }
 
+    /* القائمة العلوية: فتح بالنقر فقط */
     root.querySelectorAll('.hx-nav-item').forEach(function (item) {
-      item.addEventListener('mouseenter', function () {
-        closeMenus(item);
-        setItemOpen(item, true);
-      });
-      item.addEventListener('mouseleave', function () {
-        setItemOpen(item, false);
+      var trigger = item.querySelector('[data-nav-menu]');
+      if (!trigger) return;
+      trigger.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var willOpen = !item.classList.contains('is-open');
+        closeMenus(willOpen ? item : null);
+        setItemOpen(item, willOpen);
       });
     });
 
+    /* القائمة الجانبية (فرعية): فتح عند تمرير الماوس بعد فتح العلوية */
     root.querySelectorAll('.hx-nav-sub').forEach(function (sub) {
-      var subBtn = sub.querySelector('.hx-nav-drop__item--has-sub');
       var fly = sub.querySelector('.hx-nav-fly');
-      if (!subBtn || !fly) return;
+      if (!fly) return;
 
       function openFly() {
         root.querySelectorAll('.hx-nav-sub.is-open').forEach(function (other) {
@@ -219,11 +223,18 @@
     });
   }
 
-  /** تمييز القسم النشط من المسار الحالي */
+  /** تمييز القسم النشط من المسار الحالي (أو المسار الحقيقي عند إخفاء الروابط) */
   var base = typeof window.__HYPEX_BASE__ === 'string' ? window.__HYPEX_BASE__ : '';
   if (base && base.charAt(base.length - 1) === '/') base = base.slice(0, -1);
-  var path = window.location.pathname || '';
-  if (base && (path === base || path.indexOf(base + '/') === 0)) {
+  var path =
+    typeof window.__HYPEX_PATH__ === 'string' && window.__HYPEX_PATH__
+      ? window.__HYPEX_PATH__
+      : window.location.pathname || '';
+  if (
+    !(typeof window.__HYPEX_PATH__ === 'string' && window.__HYPEX_PATH__) &&
+    base &&
+    (path === base || path.indexOf(base + '/') === 0)
+  ) {
     path = path.slice(base.length) || '/';
   }
   var sidebar = root || document.querySelector('.sidebar--2027');

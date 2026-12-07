@@ -891,23 +891,18 @@ body.has-topnav .hx-nav-fly {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  inset-inline-start: 100%;
-  inset-inline-end: auto;
+  left: auto;
+  right: 100%;
   margin: 0;
-  transform: translateX(8px);
-}
-html[dir='rtl'] body.has-topnav .hx-nav-fly {
-  inset-inline-start: auto;
-  inset-inline-end: 100%;
   transform: translateX(-8px);
 }
-body.has-topnav .hx-nav-fly.hx-nav-fly--flip {
-  inset-inline-start: 100% !important;
-  inset-inline-end: auto !important;
+html[dir='ltr'] body.has-topnav .hx-nav-fly {
+  transform: translateX(8px);
 }
+body.has-topnav .hx-nav-fly.hx-nav-fly--flip,
 html[dir='rtl'] body.has-topnav .hx-nav-fly.hx-nav-fly--flip {
-  inset-inline-start: 100% !important;
-  inset-inline-end: auto !important;
+  left: auto !important;
+  right: 100% !important;
 }
 
 /* العلوية بالنقر فقط؛ الجانبية بالتمرير بعد فتح العلوية */
@@ -3048,7 +3043,7 @@ html[dir="ltr"] [dir="rtl"] {
 }
 
 
-/* القوائم الجانبية على يسار العنصر دائماً */
+/* القوائم الجانبية على يسار العنصر دائماً — خصائص فيزيائية فقط */
 .hx-nav-drop,
 .hx-nav-sub {
   overflow: visible !important;
@@ -3057,17 +3052,12 @@ html[dir="ltr"] [dir="rtl"] {
 html[dir='rtl'] .hx-nav-fly,
 html[dir='ltr'] .hx-nav-fly,
 body.has-topnav .hx-nav-fly,
-html[dir='rtl'] body.has-topnav .hx-nav-fly {
+html[dir='rtl'] body.has-topnav .hx-nav-fly,
+.hx-nav-fly.hx-nav-fly--flip,
+html[dir='rtl'] .hx-nav-fly.hx-nav-fly--flip {
   top: 0 !important;
   left: auto !important;
   right: 100% !important;
-  inset-inline-start: auto !important;
-  inset-inline-end: auto !important;
   margin: 0 !important;
   z-index: 120 !important;
-}
-.hx-nav-fly.hx-nav-fly--flip,
-html[dir='rtl'] .hx-nav-fly.hx-nav-fly--flip {
-  left: auto !important;
-  right: 100% !important;
 }

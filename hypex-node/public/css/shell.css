@@ -503,9 +503,11 @@ body.has-topnav .app-shell,
 
 .hx-nav-fly {
   top: 0;
-  inset-inline-start: 100%;
-  margin-inline-start: -2px;
-  transform: translateX(8px);
+  /* فيزيائي دائماً: القائمة الفرعية على يسار العنصر (لا تُلغى بـ inset المنطقي في RTL) */
+  left: auto;
+  right: 100%;
+  margin: 0;
+  transform: translateX(-8px);
   /* القوائم الطويلة: ارتفاع محدود + تمرير بدل الامتداد لنهاية الشاشة */
   max-height: min(58vh, calc(100vh - 24px));
   overflow-x: hidden;
@@ -514,8 +516,8 @@ body.has-topnav .app-shell,
   -webkit-overflow-scrolling: touch;
 }
 
-html[dir='rtl'] .hx-nav-fly {
-  transform: translateX(-8px);
+html[dir='ltr'] .hx-nav-fly {
+  transform: translateX(8px);
 }
 
 /* العلوية بالنقر فقط؛ الجانبية بالتمرير أو is-open */
@@ -1293,7 +1295,8 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 
-/* القوائم الجانبية على يسار العنصر دائماً */
+/* القوائم الجانبية على يسار العنصر دائماً — خصائص فيزيائية فقط (right/left)
+   لا تستخدم inset-inline-* هنا: في RTL تُعاد كتابتها فوق right/left وتُلغي الاتجاه */
 .hx-nav-drop,
 .hx-nav-sub {
   overflow: visible !important;
@@ -1302,17 +1305,12 @@ input[type='number']::-webkit-inner-spin-button {
 html[dir='rtl'] .hx-nav-fly,
 html[dir='ltr'] .hx-nav-fly,
 body.has-topnav .hx-nav-fly,
-html[dir='rtl'] body.has-topnav .hx-nav-fly {
+html[dir='rtl'] body.has-topnav .hx-nav-fly,
+.hx-nav-fly.hx-nav-fly--flip,
+html[dir='rtl'] .hx-nav-fly.hx-nav-fly--flip {
   top: 0 !important;
   left: auto !important;
   right: 100% !important;
-  inset-inline-start: auto !important;
-  inset-inline-end: auto !important;
   margin: 0 !important;
   z-index: 120 !important;
-}
-.hx-nav-fly.hx-nav-fly--flip,
-html[dir='rtl'] .hx-nav-fly.hx-nav-fly--flip {
-  left: auto !important;
-  right: 100% !important;
 }
