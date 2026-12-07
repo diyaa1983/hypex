@@ -813,10 +813,10 @@ body.co-ora-body .si-stage .si-table-wrap.cust-list-scroll thead th {
   }
 }
 
-/* طلب العميل: ملء ارتفاع الشاشة بدون فراغ أزرق أسفل المجاميع */
-body.co-ora-body .hx-ora-screen,
-body.co-ora-body .hx-ora-screen-body,
-body.co-ora-body .hx-ora-screen-body > .hx-print-content {
+/* طلب العميل فقط: ملء ارتفاع الشاشة بدون فراغ أزرق أسفل المجاميع */
+body.co-ora-body:has(#co-ora-root) .hx-ora-screen,
+body.co-ora-body:has(#co-ora-root) .hx-ora-screen-body,
+body.co-ora-body:has(#co-ora-root) .hx-ora-screen-body > .hx-print-content {
   display: flex !important;
   flex-direction: column !important;
   flex: 1 1 auto !important;
@@ -845,5 +845,77 @@ body.has-topnav .hx-topnav__title,
   color: #e8ebf2 !important;
   text-shadow: none !important;
   letter-spacing: normal !important;
+}
+
+/* ===== تمرير عمودي عام: لا تُقصّ الشاشات/التقارير أسفل الشاشة ===== */
+html:has(body.co-ora-body),
+html:has(body.app-body) {
+  height: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+body.co-ora-body,
+body.app-body.co-ora-body,
+body.app-body:not(.app-body--embed) {
+  height: auto !important;
+  min-height: 100% !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+body.co-ora-body .app-shell,
+body.co-ora-body .main.si-main,
+body.co-ora-body .main.main--wide,
+body.co-ora-body main.main,
+body.co-ora-body .hx-ora-screen,
+body.co-ora-body .hx-ora-screen-body,
+body.co-ora-body .hx-print-content[data-hx-print-shell],
+body.app-body:not(.app-body--embed) .app-shell,
+body.app-body:not(.app-body--embed) .main.si-main,
+body.app-body:not(.app-body--embed) main.main {
+  height: auto !important;
+  max-height: none !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+
+/* تقارير: تأكد أن المحتوى الطويل يظهر بالتمرير */
+body.app-body:has(.si-report-page),
+body.app-body:has(.report-sales-page) {
+  overflow-y: auto !important;
+  height: auto !important;
+  max-height: none !important;
+}
+body.app-body:has(.si-report-page) .app-shell,
+body.app-body:has(.report-sales-page) .app-shell {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+body.app-body:has(.si-report-page) .main.si-main,
+body.app-body:has(.report-sales-page) .main.si-main,
+body.app-body:has(.si-report-page) main.main,
+body.app-body:has(.report-sales-page) main.main,
+body.co-ora-body:has(.si-report-page) .main.si-main,
+body.co-ora-body:has(.report-sales-page) .main.si-main {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+
+/* مستندات: الصفحة تتمرر؛ جدول البنود له تمرير داخلي محدود */
+body.co-ora-body #si-ora-root.co-inv-layout,
+body.co-ora-body #co-ora-root.co-inv-layout,
+body.co-ora-body .hx-ora-screen-body #si-ora-root,
+body.co-ora-body .hx-ora-screen-body #co-ora-root {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+body.co-ora-body #si-ora-root .co-ora-ar-panel,
+body.co-ora-body #inv-ora-ar-panel {
+  max-height: none !important;
 }
 

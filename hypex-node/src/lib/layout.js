@@ -284,6 +284,12 @@ function renderApp({
   }
   if (user) {
     setFavoritesScreen(resolvedCode, user);
+    if (resolvedCode) {
+      try {
+        const screenUsage = require('./screenUsageService');
+        void screenUsage.recordHit(user.id, resolvedCode);
+      } catch (_) {}
+    }
   }
 
   let bellHtml = notifyBellHtml || '';

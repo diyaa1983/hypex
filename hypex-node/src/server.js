@@ -352,7 +352,48 @@ app.get('/app', auth.requireAuth, async (req, res) => {
       </section>`;
     };
 
+    const quickLinks = dash.quick_links || [];
+    const quickHtml = quickLinks.length
+      ? `<section class="dash-quick" aria-label="الأكثر استخداماً">
+        <div class="dash-quick__head">
+          <div class="dash-quick__head-main">
+            <h2 class="dash-quick__title">الأكثر استخداماً</h2>
+            <span class="dash-quick__hint">أسرع وصول لـ 8 شاشات وتقارير حسب استخدامك</span>
+          </div>
+        </div>
+        <div class="dash-quick__grid">
+          ${quickLinks
+            .map((q, i) => {
+              const kind = q.kind === 'report' ? 'report' : 'screen';
+              const kindLabel = kind === 'report' ? 'تقرير' : 'شاشة';
+              const delay = Math.min(i, 7) * 40;
+              return `<a class="dash-quick__tile dash-quick__tile--${esc(kind)}" href="${esc(q.href)}" style="--dq-i:${delay}" title="${esc(q.label)}">
+            <span class="dash-quick__idx" aria-hidden="true">${i + 1}</span>
+            <span class="dash-quick__icon" aria-hidden="true"><span class="dash-quick__glyph">${esc(q.icon || '·')}</span></span>
+            <span class="dash-quick__body">
+              <span class="dash-quick__label">${esc(q.label)}</span>
+              <span class="dash-quick__meta">
+                <span class="dash-quick__chip dash-quick__chip--${esc(kind)}">${esc(kindLabel)}</span>
+                ${q.domain ? `<span class="dash-quick__domain">${esc(q.domain)}</span>` : ''}
+              </span>
+            </span>
+            <span class="dash-quick__go" aria-hidden="true">›</span>
+          </a>`;
+            })
+            .join('')}
+        </div>
+      </section>`
+      : `<section class="dash-quick dash-quick--empty" aria-label="الأكثر استخداماً">
+        <div class="dash-quick__head">
+          <div class="dash-quick__head-main">
+            <h2 class="dash-quick__title">الأكثر استخداماً</h2>
+            <span class="dash-quick__hint">ستظهر هنا تلقائياً الشاشات والتقارير التي تفتحها أكثر — أو أضف مفضلة من نجمة الشاشة</span>
+          </div>
+        </div>
+      </section>`;
+
     const bodyHtml = `
+      ${quickHtml}
       ${kpis ? `<section class="kpi-grid">${kpis}</section>` : ''}
       ${panelHtml(
         panels.recent_sales,

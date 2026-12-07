@@ -2,6 +2,8 @@
 
 const db = require('./db');
 const auth = require('./auth');
+const fav = require('./favorites/favoritesService');
+const screenUsage = require('./lib/screenUsageService');
 
 function fmt(n) {
   const x = Number(n) || 0;
@@ -225,8 +227,17 @@ async function collectDashboard(user) {
     });
   }
 
+  let quick_links = [];
+  try {
+    const favCodes = await fav.codesForUser(user && user.id);
+    quick_links = await screenUsage.topLinksForUser(user, 8, favCodes);
+  } catch (_) {
+    quick_links = [];
+  }
+
   return {
     kpis,
+    quick_links,
     panels: {
       recent_sales: showSalesInv,
       recent_orders: showOrders,
