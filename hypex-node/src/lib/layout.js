@@ -479,43 +479,72 @@ function renderApp({
   <link rel="stylesheet" href="/assets/css/shell.css?v=${assetVersion('css/shell.css')}">
   ${cssLinks}
   <style id="hx-scroll-fix">
-  /* فرض التمرير العمودي — يغلب تعارضات overflow:hidden */
-  html:has(body.app-body:not(.app-body--embed)),
-  body.app-body:not(.app-body--embed),
-  body.co-ora-body:not(.app-body--embed){
+  /* فرض التمرير العمودي — ما عدا طلب شراء العميل (#co-ora-root) */
+  html:has(body.app-body:not(.app-body--embed):not(:has(#co-ora-root))),
+  body.app-body:not(.app-body--embed):not(:has(#co-ora-root)),
+  body.co-ora-body:not(.app-body--embed):not(:has(#co-ora-root)){
     height:auto!important;max-height:none!important;
     overflow-x:hidden!important;overflow-y:scroll!important;
   }
-  body.app-body:not(.app-body--embed) .app-shell,
-  body.app-body:not(.app-body--embed) main.main,
-  body.app-body:not(.app-body--embed) .main.si-main,
-  body.app-body:not(.app-body--embed) .hx-ora-screen,
-  body.app-body:not(.app-body--embed) .hx-ora-screen-body{
+  body.app-body:not(.app-body--embed):not(:has(#co-ora-root)) .app-shell,
+  body.app-body:not(.app-body--embed):not(:has(#co-ora-root)) main.main,
+  body.app-body:not(.app-body--embed):not(:has(#co-ora-root)) .main.si-main,
+  body.app-body:not(.app-body--embed):not(:has(#co-ora-root)) .hx-ora-screen,
+  body.app-body:not(.app-body--embed):not(:has(#co-ora-root)) .hx-ora-screen-body{
     height:auto!important;max-height:none!important;overflow:visible!important;
   }
-  html:has(body.app-body--embed){height:100%!important;overflow:hidden!important}
-  body.app-body--embed{
+  html:has(body.app-body--embed:not(:has(#co-ora-root))){height:100%!important;overflow:hidden!important}
+  body.app-body--embed:not(:has(#co-ora-root)){
     height:100%!important;max-height:100%!important;overflow:hidden!important;
     display:flex!important;flex-direction:column!important;
   }
-  body.app-body--embed .app-shell{
+  body.app-body--embed:not(:has(#co-ora-root)) .app-shell{
     flex:1 1 auto!important;min-height:0!important;height:100%!important;
     overflow:hidden!important;display:flex!important;flex-direction:column!important;
   }
-  body.app-body--embed main.main,
-  body.app-body--embed .main.si-main,
-  body.app-body--embed .app-embed-main{
+  body.app-body--embed:not(:has(#co-ora-root)) main.main,
+  body.app-body--embed:not(:has(#co-ora-root)) .main.si-main,
+  body.app-body--embed:not(:has(#co-ora-root)) .app-embed-main{
     flex:1 1 auto!important;min-height:0!important;max-height:100%!important;
     overflow-x:clip!important;overflow-y:scroll!important;
     -webkit-overflow-scrolling:touch!important;
   }
-  body.app-body--embed .hx-ora-screen,
-  body.app-body--embed .hx-ora-screen-body,
-  body.app-body--embed .si-stage,
-  body.app-body--embed #si-ora-root,
-  body.app-body--embed #co-ora-root{
+  body.app-body--embed:not(:has(#co-ora-root)) .hx-ora-screen,
+  body.app-body--embed:not(:has(#co-ora-root)) .hx-ora-screen-body,
+  body.app-body--embed:not(:has(#co-ora-root)) .si-stage,
+  body.app-body--embed:not(:has(#co-ora-root)) #si-ora-root{
     height:auto!important;max-height:none!important;overflow:visible!important;
   }
+  /* طلب شراء عميل فقط: بدون شريط تمرير للصفحة — المجاميع ثابتة والبنود تملأ الفراغ */
+  html:has(body:has(#co-ora-root)),
+  body:has(#co-ora-root){
+    height:100%!important;max-height:100%!important;overflow:hidden!important;
+  }
+  body:has(#co-ora-root){
+    display:flex!important;flex-direction:column!important;
+  }
+  body:has(#co-ora-root) .app-shell,
+  body:has(#co-ora-root) main.main,
+  body:has(#co-ora-root) .main.si-main,
+  body:has(#co-ora-root) .app-embed-main,
+  body:has(#co-ora-root) .hx-ora-screen,
+  body:has(#co-ora-root) .hx-ora-screen-body,
+  body:has(#co-ora-root) .hx-print-content[data-hx-print-shell],
+  body:has(#co-ora-root) #co-ora-root{
+    flex:1 1 auto!important;min-height:0!important;height:100%!important;max-height:100%!important;
+    overflow:hidden!important;display:flex!important;flex-direction:column!important;
+  }
+  body:has(#co-ora-root) .co-ora-canvas--body,
+  body:has(#co-ora-root) .co-ora-canvas--body > .si-surface,
+  body:has(#co-ora-root) .co-ora-canvas--body > .oracle-rec-block{
+    flex:1 1 auto!important;min-height:0!important;overflow:hidden!important;
+    display:flex!important;flex-direction:column!important;
+  }
+  body:has(#co-ora-root) .si-lines-wrap:has(#co-lines){
+    flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+    overflow-x:auto!important;overflow-y:auto!important;
+  }
+  body:has(#co-ora-root) .si-doc-foot{flex:0 0 auto!important;margin-top:auto!important}
   </style>
   <script>
   (function () {

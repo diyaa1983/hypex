@@ -921,9 +921,8 @@ body.app-body--embed .si-stage {
   overflow: visible !important;
 }
 
-/* مستندات: لا تقصّ المجاميع */
-body.co-ora-body #si-ora-root.co-inv-layout,
-body.co-ora-body #co-ora-root.co-inv-layout {
+/* فاتورة مبيعات: لا تقصّ المجاميع */
+body.co-ora-body #si-ora-root.co-inv-layout {
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
@@ -931,5 +930,63 @@ body.co-ora-body #co-ora-root.co-inv-layout {
 body.co-ora-body #si-ora-root .co-ora-ar-panel,
 body.co-ora-body #inv-ora-ar-panel {
   max-height: none !important;
+}
+
+/* طلب شراء عميل فقط: بدون شريط تمرير للصفحة */
+html:has(body:has(#co-ora-root)),
+body.app-body:has(#co-ora-root),
+body.co-ora-body:has(#co-ora-root) {
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+body.app-body:has(#co-ora-root),
+body.co-ora-body:has(#co-ora-root) {
+  display: flex !important;
+  flex-direction: column !important;
+}
+body:has(#co-ora-root) .app-shell,
+body:has(#co-ora-root) .main.si-main,
+body:has(#co-ora-root) main.main,
+body:has(#co-ora-root) .app-embed-main,
+body:has(#co-ora-root) .hx-ora-screen,
+body:has(#co-ora-root) .hx-ora-screen-body,
+body:has(#co-ora-root) .hx-print-content[data-hx-print-shell],
+body:has(#co-ora-root) #co-ora-root,
+body:has(#co-ora-root) #co-ora-root.co-inv-layout {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+body:has(#co-ora-root) .co-ora-canvas--body,
+body:has(#co-ora-root) .co-ora-canvas--body > .si-surface,
+body:has(#co-ora-root) .co-ora-canvas--body > .oracle-rec-block {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+  max-height: none !important;
+}
+body:has(#co-ora-root) .si-lines-wrap:has(#co-lines) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+}
+body:has(#co-ora-root) .si-doc-foot {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+}
+body.app-body--embed:has(#co-ora-root) main.main,
+body.app-body--embed:has(#co-ora-root) .main.si-main,
+body.app-body--embed:has(#co-ora-root) .app-embed-main {
+  overflow: hidden !important;
 }
 

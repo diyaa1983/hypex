@@ -2575,7 +2575,7 @@ body.co-ora-body .co-ora-canvas--body .si-lines-wrap:has(#co-lines),
   min-height: 8rem !important;
   overflow-x: auto !important;
   overflow-y: auto !important;
-  max-height: min(52vh, 28rem) !important;
+  max-height: none !important;
   background: #fff !important;
   border: none !important;
   -webkit-overflow-scrolling: touch;
@@ -2816,7 +2816,7 @@ body.co-ora-body .co-ora-canvas--body .si-lines-wrap:has(#co-lines) {
   flex: 1 1 auto !important;
   min-height: 8rem !important;
   overflow: auto !important;
-  max-height: min(52vh, 28rem) !important;
+  max-height: none !important;
   background: #fff !important;
   border: 0 !important;
 }
@@ -3340,7 +3340,7 @@ body.co-ora-body #si-ora-root .co-ora-canvas--body .si-lines-wrap:has(#si-lines)
   flex: 1 1 auto !important;
   min-height: 8rem !important;
   overflow: auto !important;
-  max-height: min(52vh, 28rem) !important;
+  max-height: none !important;
   border: none !important;
   background: #fff !important;
 }
@@ -3745,4 +3745,59 @@ body.co-ora-body #co-doc-bar .si-tb.si-tb--icon:disabled,
 body.co-ora-body #si-doc-bar .si-tb.si-tb--icon:disabled {
   color: #9aa3b2 !important;
   opacity: 1 !important;
+}
+
+/* ===== طلب شراء عميل فقط: بدون شريط تمرير للصفحة ===== */
+html:has(body:has(#co-ora-root)),
+body.co-ora-body:has(#co-ora-root),
+body.app-body:has(#co-ora-root) {
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+body.co-ora-body:has(#co-ora-root),
+body.app-body:has(#co-ora-root) {
+  display: flex !important;
+  flex-direction: column !important;
+}
+body:has(#co-ora-root) .app-shell,
+body:has(#co-ora-root) .main.si-main,
+body:has(#co-ora-root) main.main,
+body:has(#co-ora-root) .app-embed-main,
+body:has(#co-ora-root) .hx-ora-screen,
+body:has(#co-ora-root) .hx-ora-screen-body,
+body:has(#co-ora-root) .hx-print-content[data-hx-print-shell],
+body:has(#co-ora-root) #co-ora-root,
+body:has(#co-ora-root) #co-ora-root.co-inv-layout {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  background: #fff !important;
+}
+body:has(#co-ora-root) .co-ora-canvas--body,
+body:has(#co-ora-root) .co-ora-canvas--body > .si-surface,
+body:has(#co-ora-root) .co-ora-canvas--body > .oracle-rec-block,
+body:has(#co-ora-root) .co-ora-canvas--body > section.si-surface {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: hidden !important;
+}
+body:has(#co-ora-root) .si-lines-wrap:has(#co-lines) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+}
+body:has(#co-ora-root) .si-doc-foot {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
 }
