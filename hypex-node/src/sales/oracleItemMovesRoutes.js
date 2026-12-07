@@ -1313,33 +1313,49 @@ const handler = async (req, res) => {
         padding: 0.55rem 0.75rem;
         border: 1px solid #1e3a5f;
       }
-      .ora-imv-result .ora-imv-table thead {
+      /* يغطي قواعد sales-2027 (rgba + backdrop-filter) وora-global (gradient + top موحّد) */
+      body.co-ora-body .ora-imv-page .ora-imv-table thead,
+      .ora-imv-page .ora-imv-table thead {
         position: relative;
-        z-index: 5;
+        z-index: 20;
       }
-      .ora-imv-result .ora-imv-table tbody {
+      body.co-ora-body .ora-imv-page .ora-imv-table tbody,
+      .ora-imv-page .ora-imv-table tbody {
         position: relative;
         z-index: 1;
       }
-      .ora-imv-result .ora-imv-table thead th {
-        position: sticky;
-        background-clip: padding-box;
-        -webkit-background-clip: padding-box;
-      }
-      /* صف عنوان الفئة */
-      .ora-imv-result .ora-imv-table thead tr.ora-imv-cat-banner th {
-        top: 0;
-        z-index: 6;
-        background: #1e3a5f !important;
-        box-shadow: 0 1px 0 #1e3a5f;
-      }
-      /* صف أسماء الأعمدة تحت البانر — لا يُترك top:0 وإلا تتراكب الصفوف */
-      .ora-imv-result .ora-imv-table thead tr:not(.ora-imv-cat-banner) th {
-        top: var(--ora-imv-banner-h, 2.55rem);
-        z-index: 5;
-        background: #e8eef5 !important;
+      body.co-ora-body .si-report-page.ora-imv-page .ora-imv-table thead th,
+      body.co-ora-body .report-sales-page.ora-imv-page .ora-imv-table thead th,
+      .ora-imv-page .ora-imv-table thead th {
+        position: sticky !important;
+        opacity: 1 !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         background-image: none !important;
-        box-shadow: 0 1px 0 #94a3b8;
+        background-clip: border-box !important;
+        -webkit-background-clip: border-box !important;
+        transform: translateZ(0);
+        isolation: isolate;
+      }
+      body.co-ora-body .ora-imv-page .ora-imv-table thead tr.ora-imv-cat-banner th,
+      .ora-imv-page .ora-imv-table thead tr.ora-imv-cat-banner th {
+        top: 0 !important;
+        z-index: 22 !important;
+        color: #fff !important;
+        background: #1e3a5f !important;
+        background-color: #1e3a5f !important;
+        background-image: none !important;
+        box-shadow: 0 1px 0 #1e3a5f !important;
+      }
+      body.co-ora-body .ora-imv-page .ora-imv-table thead tr:not(.ora-imv-cat-banner) th,
+      .ora-imv-page .ora-imv-table thead tr:not(.ora-imv-cat-banner) th {
+        top: var(--ora-imv-banner-h, 2.55rem) !important;
+        z-index: 21 !important;
+        color: #0f172a !important;
+        background: #d8e0ea !important;
+        background-color: #d8e0ea !important;
+        background-image: none !important;
+        box-shadow: inset 0 0 0 999px #d8e0ea, 0 1px 0 #94a3b8 !important;
       }
       @media print {
         body:has(.si-report-page.ora-imv-page) .main.si-main,
@@ -1379,6 +1395,8 @@ const handler = async (req, res) => {
       function syncBannerH() {
         var banner = document.querySelector('.ora-imv-result .ora-imv-table thead tr.ora-imv-cat-banner th');
         var root = document.querySelector('.ora-imv-result');
+        var page = document.querySelector('.ora-imv-page');
+        if (page) page.style.setProperty('--ora-report-sticky-h', '0px');
         if (!banner || !root) return;
         var h = Math.ceil(banner.getBoundingClientRect().height);
         if (h > 0) root.style.setProperty('--ora-imv-banner-h', h + 'px');

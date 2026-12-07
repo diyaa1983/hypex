@@ -297,6 +297,26 @@ body.co-ora-body .report-ora12-workspace .data-table thead th {
   box-shadow: 0 1px 0 #808080;
 }
 
+/* كشف حركات مادة: صفين sticky بخلفية معتمة بدون blur */
+body.co-ora-body .ora-imv-page .ora-imv-table thead th {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+body.co-ora-body .ora-imv-page .ora-imv-table thead tr.ora-imv-cat-banner th {
+  top: 0 !important;
+  z-index: 22 !important;
+  background: #1e3a5f !important;
+  background-color: #1e3a5f !important;
+}
+body.co-ora-body .ora-imv-page .ora-imv-table thead tr:not(.ora-imv-cat-banner) th {
+  top: var(--ora-imv-banner-h, 2.55rem) !important;
+  z-index: 21 !important;
+  background: #d8e0ea !important;
+  background-color: #d8e0ea !important;
+}
+
 @media print {
   html:has(body.app-body:has(.si-report-page)),
   html:has(body.app-body:has(.report-sales-page)),

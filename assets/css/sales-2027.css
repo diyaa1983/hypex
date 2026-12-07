@@ -702,9 +702,10 @@ body.si-2027 .si-main::before {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--si-muted);
-  background: rgba(243, 241, 235, 0.95);
+  background: #f3f1eb;
   border-bottom: 1px solid var(--si-line);
-  backdrop-filter: blur(8px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .si-table tbody td {

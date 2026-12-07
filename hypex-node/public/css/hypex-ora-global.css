@@ -158,36 +158,29 @@ body.co-ora-body .si-table thead th {
 }
 
 /*
- * تقارير: sticky لا يعمل إذا كان body يتمرر وmain عليه overflow بدون ارتفاع ثابت.
- * نجعل main هو حاوية التمرير الوحيدة داخل التقارير.
+ * تقارير/شاشات: الصفحة تتمرر دائماً (أو main داخل embed/MDI).
  */
 html:has(body.app-body:has(.si-report-page)),
 html:has(body.app-body:has(.report-sales-page)) {
-  height: 100%;
-  overflow: hidden;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 body.app-body:has(.si-report-page),
-body.app-body:has(.report-sales-page),
-body.app-body--embed:has(.si-report-page),
-body.app-body--embed:has(.report-sales-page) {
-  height: 100% !important;
-  max-height: 100% !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
+body.app-body:has(.report-sales-page) {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
 }
 
 body.app-body:has(.si-report-page) .app-shell,
 body.app-body:has(.report-sales-page) .app-shell {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  max-height: 100% !important;
   height: auto !important;
-  overflow: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 body.app-body:has(.si-report-page) .main.si-main,
@@ -195,12 +188,10 @@ body.app-body:has(.report-sales-page) .main.si-main,
 body.app-body:has(.si-report-page) main.main,
 body.app-body:has(.report-sales-page) main.main,
 body.si-2027:has(.si-report-page) .main.si-main {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
   height: auto !important;
-  max-height: 100% !important;
+  max-height: none !important;
   overflow-x: clip !important;
-  overflow-y: auto !important;
+  overflow-y: visible !important;
 }
 
 body.co-ora-body:has(.si-report-page) .hx-ora-screen,
@@ -288,95 +279,6 @@ body .si-report-page[data-report-route="report_oracle_rep_item_sales"] .ora-port
   background: #c5d6ea !important;
 }
 
-/* كشف حركات مادة Oracle: تمرير النتائج مع شريط جانبي */
-body.app-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]),
-body.co-ora-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]),
-html:has(.si-report-page[data-report-route="report_oracle_item_moves"]) {
-  height: 100% !important;
-  max-height: 100% !important;
-  overflow: hidden !important;
-}
-body.app-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]) .app-shell,
-body.co-ora-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]) .app-shell {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  max-height: 100% !important;
-  overflow: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-body.app-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]) .main.si-main,
-body.app-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]) main.main,
-body.co-ora-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]) .main.si-main,
-body.si-2027:has(.si-report-page[data-report-route="report_oracle_item_moves"]) .main.si-main {
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  overflow-y: hidden !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  max-height: 100% !important;
-}
-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]) .hx-ora-screen,
-body.co-ora-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]) .hx-ora-screen {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  max-height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-}
-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]) .hx-ora-screen-title {
-  flex: 0 0 auto !important;
-  position: relative !important;
-  top: auto !important;
-}
-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]) .hx-ora-screen-body,
-body.co-ora-body:has(.si-report-page[data-report-route="report_oracle_item_moves"]) .hx-ora-screen-body {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  height: auto !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-}
-body .si-report-page[data-report-route="report_oracle_item_moves"],
-body .si-report-page.ora-imv-page {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  max-height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-}
-body .si-report-page[data-report-route="report_oracle_item_moves"] .ora-imv-sticky {
-  flex: 0 0 auto !important;
-  position: relative !important;
-  top: auto !important;
-  z-index: 12 !important;
-}
-body .si-report-page[data-report-route="report_oracle_item_moves"] .si-print-area.ora-imv-result,
-body .si-report-page.ora-imv-page .ora-imv-result {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  height: 0 !important;
-  max-height: none !important;
-  overflow-x: auto !important;
-  overflow-y: scroll !important;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-}
-body .si-report-page[data-report-route="report_oracle_item_moves"] .ora-imv-result .si-table-wrap {
-  max-height: none !important;
-  height: auto !important;
-  overflow: visible !important;
-}
-
-
 body.co-ora-body .si-report-page .si-table,
 body.co-ora-body .si-stage.si-report-page .si-table,
 body.co-ora-body .report-sales-page .si-table {
@@ -393,6 +295,26 @@ body.co-ora-body .report-ora12-workspace .data-table thead th {
   z-index: 6;
   background: linear-gradient(180deg, #e8e8e8 0%, #d0d0d0 100%) !important;
   box-shadow: 0 1px 0 #808080;
+}
+
+/* كشف حركات مادة: صفين sticky بخلفية معتمة بدون blur */
+body.co-ora-body .ora-imv-page .ora-imv-table thead th {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-image: none !important;
+  opacity: 1 !important;
+}
+body.co-ora-body .ora-imv-page .ora-imv-table thead tr.ora-imv-cat-banner th {
+  top: 0 !important;
+  z-index: 22 !important;
+  background: #1e3a5f !important;
+  background-color: #1e3a5f !important;
+}
+body.co-ora-body .ora-imv-page .ora-imv-table thead tr:not(.ora-imv-cat-banner) th {
+  top: var(--ora-imv-banner-h, 2.55rem) !important;
+  z-index: 21 !important;
+  background: #d8e0ea !important;
+  background-color: #d8e0ea !important;
 }
 
 @media print {
@@ -902,10 +824,10 @@ body.co-ora-body .si-stage .si-table-wrap.cust-list-scroll thead th {
   }
 }
 
-/* طلب العميل: ملء ارتفاع الشاشة بدون فراغ أزرق أسفل المجاميع */
-body.co-ora-body .hx-ora-screen,
-body.co-ora-body .hx-ora-screen-body,
-body.co-ora-body .hx-ora-screen-body > .hx-print-content {
+/* طلب العميل فقط: ملء ارتفاع الشاشة بدون فراغ أزرق أسفل المجاميع */
+body.co-ora-body:has(#co-ora-root) .hx-ora-screen,
+body.co-ora-body:has(#co-ora-root) .hx-ora-screen-body,
+body.co-ora-body:has(#co-ora-root) .hx-ora-screen-body > .hx-print-content {
   display: flex !important;
   flex-direction: column !important;
   flex: 1 1 auto !important;
@@ -934,5 +856,157 @@ body.has-topnav .hx-topnav__title,
   color: #e8ebf2 !important;
   text-shadow: none !important;
   letter-spacing: normal !important;
+}
+
+/* ===== تمرير عمودي عام — أولوية قصوى ===== */
+
+/* صفحة كاملة (ليست embed) */
+html:has(body.app-body:not(.app-body--embed)),
+html:has(body.co-ora-body:not(.app-body--embed)) {
+  height: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: scroll !important;
+}
+body.app-body:not(.app-body--embed),
+body.co-ora-body:not(.app-body--embed) {
+  height: auto !important;
+  min-height: 100% !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: scroll !important;
+}
+body.app-body:not(.app-body--embed) .app-shell,
+body.app-body:not(.app-body--embed) .main.si-main,
+body.app-body:not(.app-body--embed) .main.main--wide,
+body.app-body:not(.app-body--embed) main.main,
+body.app-body:not(.app-body--embed) .hx-ora-screen,
+body.app-body:not(.app-body--embed) .hx-ora-screen-body,
+body.app-body:not(.app-body--embed) .hx-print-content[data-hx-print-shell],
+body.co-ora-body:not(.app-body--embed) .app-shell,
+body.co-ora-body:not(.app-body--embed) .main.si-main,
+body.co-ora-body:not(.app-body--embed) main.main,
+body.co-ora-body:not(.app-body--embed) .hx-ora-screen,
+body.co-ora-body:not(.app-body--embed) .hx-ora-screen-body {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* داخل نافذة MDI / embed: main هو شريط التمرير */
+html:has(body.app-body--embed) {
+  height: 100% !important;
+  overflow: hidden !important;
+}
+body.app-body--embed,
+body.app-body--embed.co-ora-body,
+body.app-body--embed.si-2027 {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+body.app-body--embed .app-shell,
+body.app-body--embed .app-shell--focus {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+body.app-body--embed .main.si-main,
+body.app-body--embed .main.main--wide,
+body.app-body--embed main.main,
+body.app-body--embed .app-embed-main {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: 100% !important;
+  overflow-x: clip !important;
+  overflow-y: scroll !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior: contain;
+}
+body.app-body--embed .hx-ora-screen,
+body.app-body--embed .hx-ora-screen-body,
+body.app-body--embed .hx-print-content[data-hx-print-shell],
+body.app-body--embed #si-ora-root,
+body.app-body--embed #co-ora-root,
+body.app-body--embed .si-stage {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* فاتورة مبيعات: لا تقصّ المجاميع */
+body.co-ora-body #si-ora-root.co-inv-layout {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+body.co-ora-body #si-ora-root .co-ora-ar-panel,
+body.co-ora-body #inv-ora-ar-panel {
+  max-height: none !important;
+}
+
+/* طلب شراء عميل فقط: بدون شريط تمرير للصفحة */
+html:has(body:has(#co-ora-root)),
+body.app-body:has(#co-ora-root),
+body.co-ora-body:has(#co-ora-root) {
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+body.app-body:has(#co-ora-root),
+body.co-ora-body:has(#co-ora-root) {
+  display: flex !important;
+  flex-direction: column !important;
+}
+body:has(#co-ora-root) .app-shell,
+body:has(#co-ora-root) .main.si-main,
+body:has(#co-ora-root) main.main,
+body:has(#co-ora-root) .app-embed-main,
+body:has(#co-ora-root) .hx-ora-screen,
+body:has(#co-ora-root) .hx-ora-screen-body,
+body:has(#co-ora-root) .hx-print-content[data-hx-print-shell],
+body:has(#co-ora-root) #co-ora-root,
+body:has(#co-ora-root) #co-ora-root.co-inv-layout {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+body:has(#co-ora-root) .co-ora-canvas--body,
+body:has(#co-ora-root) .co-ora-canvas--body > .si-surface,
+body:has(#co-ora-root) .co-ora-canvas--body > .oracle-rec-block {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+  max-height: none !important;
+}
+body:has(#co-ora-root) .si-lines-wrap:has(#co-lines) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+}
+body:has(#co-ora-root) .si-doc-foot {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+}
+body.app-body--embed:has(#co-ora-root) main.main,
+body.app-body--embed:has(#co-ora-root) .main.si-main,
+body.app-body--embed:has(#co-ora-root) .app-embed-main {
+  overflow: hidden !important;
 }
 
