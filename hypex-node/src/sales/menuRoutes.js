@@ -1923,6 +1923,7 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
   let rows = [];
   let totals = { inv_cnt: 0, net: 0, cost: 0, profit: 0, profit_pct: 0 };
   let repName = '';
+  let oraFilters = null;
 
   if (run) {
     let repFrom = null;
@@ -1959,6 +1960,7 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
         return { ...r, rep_name };
       });
       totals = data.totals && typeof data.totals === 'object' ? data.totals : totals;
+      oraFilters = data.filters && typeof data.filters === 'object' ? data.filters : null;
       if (!rows.length && data.message) err = String(data.message);
       if (oracleRepNo > 0) {
         if (rows.length === 1 && rows[0].rep_name) repName = String(rows[0].rep_name);
@@ -1985,6 +1987,8 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
   }
 
   const repsJson = JSON.stringify(reps).replace(/</g, '\\u003c');
+  const mapWarn = `<p class="muted no-print" style="margin:0 1rem .35rem;font-size:.8rem">قائمة المندوب كما في Forms (ACCINV.REP / JOB_TYPE) — الرقم = MAN_NUM. المبالغ من Oracle.</p>`;
+  const mismatchWarn = '';
   const rowsHtml =
     rows
       .map(
@@ -2016,14 +2020,109 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
   if (err) {
     tableBlock = `<p class="si-pill si-pill--lock" style="display:inline-block">${esc(err)}</p>`;
   } else if (run) {
-    tableBlock = ui.tableSurface(
-      repName
-        ? `مندوب: ${esc(repName)}${oracleRepNo > 0 ? ` (#${oracleRepNo})` : ''}`
-        : 'ملخص المندوبين — Oracle',
-      `${rows.length} مندوب`,
-      ['رقم المندوب', 'اسم المندوب', 'فواتير', 'الصافي', 'التكلفة', 'الربح', 'الربح %'],
-      rowsHtml + foot
-    );
+    const f = oraFilters || {};
+    const cand = f.candidates && typeof f.candidates === 'object' ? f.candidates : {};
+    const candRows = Object.keys(cand)
+      .filter((k) => k !== 'base')
+      .map((k) => ({ key: k, ...(cand[k] || {}) }))
+      .sort((a, b) => (Number(a.d_sum) || 999) - (Number(b.d_sum) || 999));
+    const candTable =
+      candRows.length > 0
+        ? `<div class="no-print" style="margin:0 0 .75rem;overflow:auto;max-width:100%">
+            <table class="si-table" style="font-size:.75rem;min-width:36rem">
+              <thead><tr>
+                <th>المعادلة</th><th>الصافي</th><th>التكلفة</th>
+                <th>Δ صافي عن Forms</th><th>Δ تكلفة عن Forms</th><th>المجموع</th>
+              </tr></thead>
+              <tbody>
+                ${candRows
+                  .slice(0, 12)
+                  .map(
+                    (c) => `<tr${c.key === f.formula ? ' style="font-weight:800;background:#eef6ff"' : ''}>
+                  <td><code>${esc(c.key)}</code>${c.key === f.formula ? ' ← المعتمد' : ''}</td>
+                  <td class="si-num" dir="ltr">${esc(fmtAmt(c.net || 0))}</td>
+                  <td class="si-num" dir="ltr">${esc(fmtAmt(c.cost || 0))}</td>
+                  <td class="si-num" dir="ltr">${esc(fmtAmt(c.d_net || 0))}</td>
+                  <td class="si-num" dir="ltr">${esc(fmtAmt(c.d_cost || 0))}</td>
+                  <td class="si-num" dir="ltr">${esc(fmtAmt(c.d_sum || 0))}</td>
+                </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+            <p class="muted" style="margin:.35rem 0 0;font-size:.72rem">هدف Forms: صافي <span dir="ltr">${esc(
+              fmtAmt(f.forms_target_net || 10213.988)
+            )}</span> / تكلفة <span dir="ltr">${esc(fmtAmt(f.forms_target_cost || 4801.379))}</span>
+            — إن ظهر صف بـ Δ≈0 فهو المطابق. صَوّر هذا الجدول إن بقي فرق.</p>
+          </div>`
+        : '';
+    const alt20 = f.alt_to_20 && typeof f.alt_to_20 === 'object' ? f.alt_to_20 : null;
+    const altTot = alt20 && alt20.totals ? alt20.totals : null;
+    const formsHint = String(f.forms_period_hint || '');
+    const altBanner =
+      altTot
+        ? `<p class="si-pill no-print" style="display:inline-block;margin:0 0 .5rem;background:#fff8e6;border:1px solid #f0d78c">
+            مقارنة Forms: لو «إلى تاريخ» = <strong>20-09-2026</strong> ← صافي
+            <span dir="ltr">${esc(fmtAmt(altTot.net || 0))}</span>
+            / تكلفة <span dir="ltr">${esc(fmtAmt(altTot.cost || 0))}</span>
+            · Δ <span dir="ltr">${esc(fmtAmt(alt20.formula_delta || 0))}</span>
+            ${formsHint
+              ? ' — <strong style="color:#0a7a2f">يطابق Forms — غيّر تاريخ النهاية إلى 20-09-2026</strong>'
+              : Number(alt20.formula_delta || 99) < Number(f.formula_delta || 99)
+                ? ' — أقرب من الفترة حتى 30'
+                : ''}
+          </p>`
+        : '';
+    const invs = Array.isArray(f.invoices) ? f.invoices : [];
+    const invTable =
+      invs.length > 0
+        ? `<div class="no-print" style="margin:0 0 .75rem;overflow:auto;max-width:100%">
+            <p class="muted" style="margin:0 0 .25rem;font-size:.78rem">تفصيل الفواتير (${invs.length}) — لمطابقة صفوف Forms</p>
+            <table class="si-table" style="font-size:.75rem;min-width:32rem">
+              <thead><tr>
+                <th>الرقم</th><th>التاريخ</th><th>الصافي</th><th>التكلفة</th><th>الربح</th><th>خصم فاتورة</th><th>ضريبة</th>
+              </tr></thead>
+              <tbody>
+                ${invs
+                  .map(
+                    (iv) => `<tr>
+                  <td class="si-num" dir="ltr">${esc(iv.v_num)}/${esc(iv.vyear)}</td>
+                  <td class="si-num" dir="ltr">${esc(iv.vdate || '')}</td>
+                  <td class="si-num" dir="ltr">${esc(fmtAmt(iv.net || 0))}</td>
+                  <td class="si-num" dir="ltr">${esc(fmtAmt(iv.cost || 0))}</td>
+                  <td class="si-num" dir="ltr">${esc(fmtAmt(iv.profit || 0))}</td>
+                  <td class="si-num" dir="ltr">${esc(fmtAmt(iv.vou_disc || 0))}</td>
+                  <td class="si-num" dir="ltr">${esc(fmtAmt(iv.tax_max || 0))}</td>
+                </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>`
+        : '';
+    const diag =
+      f.formula
+        ? `${altBanner}<p class="muted no-print" style="margin:0 0 .35rem;font-size:.8rem;line-height:1.6">
+            معادلة: <code>${esc(String(f.formula))}</code>
+            · Δ عن Forms: <span dir="ltr">${esc(fmtAmt(f.formula_delta || 0))}</span>
+            · SELL: <span dir="ltr">${esc(fmtAmt(f.gross_raw || 0))}</span>
+            · بعد خصم%: <span dir="ltr">${esc(fmtAmt(f.gross_disc_pct || 0))}</span>
+            · خصم فاتورة: <span dir="ltr">${esc(fmtAmt(f.vou_disc || 0))}</span>
+            · مبلغ خصم البنود: <span dir="ltr">${esc(fmtAmt(f.disc_amt || 0))}</span>
+            · ضريبة MAX: <span dir="ltr">${esc(fmtAmt(f.tax_max || 0))}</span>
+            · تكلفة بونص: <span dir="ltr">${esc(fmtAmt(f.bonus_cost || 0))}</span>
+          </p>${candTable}${invTable}`
+        : '';
+    tableBlock =
+      diag +
+      ui.tableSurface(
+        repName
+          ? `مندوب: ${esc(repName)}${oracleRepNo > 0 ? ` (#${oracleRepNo})` : ''}`
+          : 'ملخص المندوبين — Oracle',
+        `${rows.length} مندوب`,
+        ['رقم المندوب', 'اسم المندوب', 'فواتير', 'الصافي', 'التكلفة', 'الربح', 'الربح %'],
+        rowsHtml + foot
+      );
   }
 
   const body = `
@@ -2035,6 +2134,8 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
         subtitle: '',
         actions: [ui.listAction('/sales', 'لوحة المبيعات'), ui.printAction()],
       })}
+      ${mapWarn}
+      ${mismatchWarn}
       <div class="si-rail no-print">
         <form method="get" action="${esc(BASE)}" class="si-search report-sales-filters" data-app-busy-msg="جاري تحميل التقرير…" style="display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:flex-end;max-width:100%;margin:0">
           <input type="hidden" name="run" value="1" />
