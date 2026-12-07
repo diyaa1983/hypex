@@ -2560,12 +2560,12 @@ body.co-ora-body .co-ora-canvas--body > .oracle-rec-block,
   flex-direction: column !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
-  height: 100% !important;
+  height: auto !important;
   margin: 0 !important;
   background: #fff !important;
   border: none !important;
   box-shadow: none !important;
-  overflow: hidden !important;
+  overflow: visible !important;
 }
 
 /* منطقة البنود تملأ الفراغ؛ المجاميع ثابتة أسفل الصفحة */
@@ -2774,8 +2774,8 @@ body.co-ora-body .hx-print-content > #co-ora-root {
   flex-direction: column !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
-  height: 100% !important;
-  overflow: hidden !important;
+  height: auto !important;
+  overflow: visible !important;
   background: #fff !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -2790,7 +2790,7 @@ body.co-ora-body .co-ora-canvas--body {
   flex-direction: column !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   background: #fff !important;
   padding-bottom: 0 !important;
   margin-bottom: 0 !important;
@@ -2803,8 +2803,8 @@ body.co-ora-body .co-ora-canvas--body > section.si-surface {
   flex: 1 1 auto !important;
   min-height: 0 !important;
   height: auto !important;
-  max-height: 100% !important;
-  overflow: hidden !important;
+  max-height: none !important;
+  overflow: visible !important;
   background: #fff !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -3322,7 +3322,7 @@ body.co-ora-body #si-ora-root .co-ora-canvas--body {
   flex-direction: column !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   background: #fff !important;
 }
 body.co-ora-body #si-ora-root .co-ora-canvas--body > .si-surface.oracle-rec-block {
@@ -3330,7 +3330,7 @@ body.co-ora-body #si-ora-root .co-ora-canvas--body > .si-surface.oracle-rec-bloc
   flex-direction: column !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   margin: 0 !important;
   border: 0 !important;
   box-shadow: none !important;

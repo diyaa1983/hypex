@@ -478,6 +478,45 @@ function renderApp({
   <script src="/assets/js/base-path.js"></script>
   <link rel="stylesheet" href="/assets/css/shell.css?v=${assetVersion('css/shell.css')}">
   ${cssLinks}
+  <style id="hx-scroll-fix">
+  /* فرض التمرير العمودي — يغلب تعارضات overflow:hidden */
+  html:has(body.app-body:not(.app-body--embed)),
+  body.app-body:not(.app-body--embed),
+  body.co-ora-body:not(.app-body--embed){
+    height:auto!important;max-height:none!important;
+    overflow-x:hidden!important;overflow-y:scroll!important;
+  }
+  body.app-body:not(.app-body--embed) .app-shell,
+  body.app-body:not(.app-body--embed) main.main,
+  body.app-body:not(.app-body--embed) .main.si-main,
+  body.app-body:not(.app-body--embed) .hx-ora-screen,
+  body.app-body:not(.app-body--embed) .hx-ora-screen-body{
+    height:auto!important;max-height:none!important;overflow:visible!important;
+  }
+  html:has(body.app-body--embed){height:100%!important;overflow:hidden!important}
+  body.app-body--embed{
+    height:100%!important;max-height:100%!important;overflow:hidden!important;
+    display:flex!important;flex-direction:column!important;
+  }
+  body.app-body--embed .app-shell{
+    flex:1 1 auto!important;min-height:0!important;height:100%!important;
+    overflow:hidden!important;display:flex!important;flex-direction:column!important;
+  }
+  body.app-body--embed main.main,
+  body.app-body--embed .main.si-main,
+  body.app-body--embed .app-embed-main{
+    flex:1 1 auto!important;min-height:0!important;max-height:100%!important;
+    overflow-x:clip!important;overflow-y:scroll!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  body.app-body--embed .hx-ora-screen,
+  body.app-body--embed .hx-ora-screen-body,
+  body.app-body--embed .si-stage,
+  body.app-body--embed #si-ora-root,
+  body.app-body--embed #co-ora-root{
+    height:auto!important;max-height:none!important;overflow:visible!important;
+  }
+  </style>
   <script>
   (function () {
     try {

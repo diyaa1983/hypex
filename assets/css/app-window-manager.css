@@ -332,6 +332,8 @@ body.app-mdi-window-dragging .app-mdi-frame {
   height: 100%;
   border: 0;
   background: #fff;
+  /* التمرير داخل وثيقة الـ iframe (main) وليس على الإطار */
+  overflow: hidden;
 }
 
 .app-mdi-taskbar {
