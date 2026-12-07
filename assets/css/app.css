@@ -3046,3 +3046,28 @@ html[dir="ltr"] [dir="rtl"] {
   width: 297mm;
   min-height: 210mm;
 }
+
+
+/* القوائم الجانبية على يسار العنصر دائماً */
+.hx-nav-drop,
+.hx-nav-sub {
+  overflow: visible !important;
+}
+.hx-nav-fly,
+html[dir='rtl'] .hx-nav-fly,
+html[dir='ltr'] .hx-nav-fly,
+body.has-topnav .hx-nav-fly,
+html[dir='rtl'] body.has-topnav .hx-nav-fly {
+  top: 0 !important;
+  left: auto !important;
+  right: 100% !important;
+  inset-inline-start: auto !important;
+  inset-inline-end: auto !important;
+  margin: 0 !important;
+  z-index: 120 !important;
+}
+.hx-nav-fly.hx-nav-fly--flip,
+html[dir='rtl'] .hx-nav-fly.hx-nav-fly--flip {
+  left: auto !important;
+  right: 100% !important;
+}

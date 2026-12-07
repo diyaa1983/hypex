@@ -1293,29 +1293,26 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 
-/* قائمة فرعية تظهر بجانب العنصر (RTL لليسار) */
+/* القوائم الجانبية على يسار العنصر دائماً */
 .hx-nav-drop,
 .hx-nav-sub {
   overflow: visible !important;
 }
-.hx-nav-fly {
+.hx-nav-fly,
+html[dir='rtl'] .hx-nav-fly,
+html[dir='ltr'] .hx-nav-fly,
+body.has-topnav .hx-nav-fly,
+html[dir='rtl'] body.has-topnav .hx-nav-fly {
   top: 0 !important;
+  left: auto !important;
+  right: 100% !important;
+  inset-inline-start: auto !important;
+  inset-inline-end: auto !important;
+  margin: 0 !important;
   z-index: 120 !important;
-  inset-inline-start: 100%;
-  inset-inline-end: auto;
-  margin-inline-start: 0;
-  margin-inline-end: 0;
 }
-html[dir='rtl'] .hx-nav-fly {
-  inset-inline-start: auto;
-  inset-inline-end: 100%;
-}
-/* قلب الجهة عند ضيق المساحة */
-.hx-nav-fly.hx-nav-fly--flip {
-  inset-inline-start: 100% !important;
-  inset-inline-end: auto !important;
-}
+.hx-nav-fly.hx-nav-fly--flip,
 html[dir='rtl'] .hx-nav-fly.hx-nav-fly--flip {
-  inset-inline-start: 100% !important;
-  inset-inline-end: auto !important;
+  left: auto !important;
+  right: 100% !important;
 }

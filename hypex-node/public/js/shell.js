@@ -71,6 +71,7 @@
   if (root) {
 
 
+
     function resetFlyPlace(fly) {
       if (!fly) return;
       fly.style.position = '';
@@ -86,13 +87,15 @@
       fly.classList.remove('hx-nav-fly--flip');
     }
 
-    /** القائمة الجانبية بجانب العنصر — محاذاة رأسية داخل الشاشة دون فتحها للأسفل */
+    /** بجانب العنصر على اليسار دائماً + ضبط رأسي داخل الشاشة */
     function placeFlyInView(fly, sub) {
       if (!fly) return;
       fly.style.position = '';
-      fly.style.left = '';
-      fly.style.right = '';
+      fly.style.left = 'auto';
+      fly.style.right = '100%';
       fly.style.bottom = '';
+      fly.style.insetInlineStart = 'auto';
+      fly.style.insetInlineEnd = 'auto';
       fly.style.transform = 'none';
       fly.style.margin = '0';
       fly.style.top = '0px';
@@ -101,8 +104,6 @@
       window.requestAnimationFrame(function () {
         var pad = 8;
         var vh = window.innerHeight || 600;
-        var vw = window.innerWidth || 800;
-        var isRtl = (document.documentElement.getAttribute('dir') || '').toLowerCase() === 'rtl';
         var maxH = Math.min(Math.floor(vh * 0.7), vh - pad * 2);
         fly.style.maxHeight = Math.max(140, maxH) + 'px';
 
@@ -118,14 +119,6 @@
         var space = vh - pad - rect.top;
         if (space > 0 && space < maxH) {
           fly.style.maxHeight = Math.max(140, Math.floor(space)) + 'px';
-        }
-
-        /* إن خرجت أفقياً عن الشاشة اقلبها للجهة الأخرى (تبقى بجانب العنصر) */
-        rect = fly.getBoundingClientRect();
-        if (isRtl) {
-          if (rect.left < pad - 2) fly.classList.add('hx-nav-fly--flip');
-        } else {
-          if (rect.right > vw - pad + 2) fly.classList.add('hx-nav-fly--flip');
         }
       });
     }
