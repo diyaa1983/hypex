@@ -1291,3 +1291,34 @@ input[type='number']::-webkit-inner-spin-button {
   overflow: visible !important;
   max-height: none !important;
 }
+
+
+/* قائمة فرعية بجانب العنصر — بدون قص داخل القائمة العلوية */
+.hx-nav-drop {
+  overflow: visible !important;
+}
+.hx-nav-sub {
+  position: relative;
+  overflow: visible !important;
+}
+.hx-nav-fly {
+  z-index: 120 !important;
+}
+/* افتراضي: بجانب العنصر (يُضبط بدقة عبر position:fixed في shell.js) */
+html[dir='rtl'] .hx-nav-fly {
+  inset-inline-start: auto;
+  inset-inline-end: 100%;
+  margin-inline-end: -2px;
+  margin-inline-start: 0;
+  transform: translateX(8px);
+}
+html[dir='ltr'] .hx-nav-fly {
+  inset-inline-start: 100%;
+  inset-inline-end: auto;
+  margin-inline-start: -2px;
+  transform: translateX(-8px);
+}
+.hx-nav-sub:hover > .hx-nav-fly,
+.hx-nav-sub.is-open > .hx-nav-fly {
+  transform: none;
+}

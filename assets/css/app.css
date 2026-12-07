@@ -879,19 +879,32 @@ body.has-topnav .hx-nav-sub {
   position: relative;
 }
 
+body.has-topnav .hx-nav-drop {
+  overflow: visible !important;
+}
+body.has-topnav .hx-nav-sub {
+  overflow: visible !important;
+}
 body.has-topnav .hx-nav-fly {
   top: 0;
-  inset-inline-start: 100%;
-  margin-inline-start: -2px;
-  transform: translateX(8px);
-  max-height: min(58vh, calc(100vh - 24px));
+  z-index: 120;
+  max-height: min(70vh, calc(100vh - 24px));
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
-
 html[dir='rtl'] body.has-topnav .hx-nav-fly {
+  inset-inline-start: auto;
+  inset-inline-end: 100%;
+  margin-inline-end: -2px;
+  margin-inline-start: 0;
+  transform: translateX(8px);
+}
+html[dir='ltr'] body.has-topnav .hx-nav-fly {
+  inset-inline-start: 100%;
+  inset-inline-end: auto;
+  margin-inline-start: -2px;
   transform: translateX(-8px);
 }
 

@@ -69,35 +69,82 @@
 
   var root = document.querySelector('.hx-topnav');
   if (root) {
+
     function resetFlyPlace(fly) {
       if (!fly) return;
+      fly.style.position = '';
       fly.style.top = '';
+      fly.style.left = '';
+      fly.style.right = '';
+      fly.style.bottom = '';
       fly.style.maxHeight = '';
+      fly.style.transform = '';
+      fly.style.margin = '';
+      fly.style.insetInlineStart = '';
+      fly.style.insetInlineEnd = '';
     }
 
-    /** ارفع القائمة الجانبية الطويلة لتبقى داخل الشاشة مع تمرير داخلي */
-    function placeFlyInView(fly) {
+    /** تثبيت القائمة الجانبية بجانب العنصر (حتى آخر عنصر) — لا تُفتح للأسفل */
+    function placeFlyInView(fly, sub) {
       if (!fly) return;
-      fly.style.top = '0px';
-      window.requestAnimationFrame(function () {
-        var pad = 12;
-        var vh = window.innerHeight || 600;
-        var maxH = Math.min(Math.floor(vh * 0.58), vh - pad * 2);
-        fly.style.maxHeight = Math.max(160, maxH) + 'px';
+      var trigger =
+        (sub && sub.querySelector('.hx-nav-drop__item--has-sub')) ||
+        (fly.parentElement && fly.parentElement.querySelector('.hx-nav-drop__item--has-sub'));
+      var anchor = trigger || sub || fly.parentElement;
+      if (!anchor || !anchor.getBoundingClientRect) return;
 
-        var rect = fly.getBoundingClientRect();
-        var overflowBottom = rect.bottom - (vh - pad);
-        if (overflowBottom > 0) {
-          var nextTop = -overflowBottom;
-          var newTopEdge = rect.top - overflowBottom;
-          if (newTopEdge < pad) nextTop += pad - newTopEdge;
-          fly.style.top = Math.round(nextTop) + 'px';
-          rect = fly.getBoundingClientRect();
+      fly.style.position = 'fixed';
+      fly.style.margin = '0';
+      fly.style.transform = 'none';
+      fly.style.insetInlineStart = 'auto';
+      fly.style.insetInlineEnd = 'auto';
+      fly.style.right = 'auto';
+      fly.style.left = 'auto';
+      fly.style.bottom = 'auto';
+      fly.style.top = '0px';
+
+      window.requestAnimationFrame(function () {
+        var pad = 8;
+        var gap = 2;
+        var vh = window.innerHeight || 600;
+        var vw = window.innerWidth || 800;
+        var ar = anchor.getBoundingClientRect();
+        var isRtl = (document.documentElement.getAttribute('dir') || '').toLowerCase() === 'rtl';
+
+        var maxH = Math.min(Math.floor(vh * 0.7), vh - pad * 2);
+        fly.style.maxHeight = Math.max(140, maxH) + 'px';
+
+        var fr = fly.getBoundingClientRect();
+        var flyW = Math.max(fr.width || 260, 220);
+        var flyH = Math.min(fr.height || maxH, maxH);
+
+        /* بجانب العنصر: يسار في RTL (اتجاه السهم)، يمين في LTR */
+        var openLeft = isRtl;
+        var spaceLeft = ar.left - pad;
+        var spaceRight = vw - ar.right - pad;
+        if (openLeft && spaceLeft < flyW && spaceRight > spaceLeft) openLeft = false;
+        if (!openLeft && spaceRight < flyW && spaceLeft > spaceRight) openLeft = true;
+
+        var left;
+        if (openLeft) left = ar.left - flyW - gap;
+        else left = ar.right + gap;
+        left = Math.max(pad, Math.min(left, vw - flyW - pad));
+
+        /* محاذاة أعلى القائمة مع أعلى العنصر — مع رفعها إن لزم دون إنزالها تحت العنصر */
+        var top = ar.top;
+        if (top + flyH > vh - pad) top = vh - pad - flyH;
+        if (top < pad) top = pad;
+        /* لا تنزل القائمة تحت صف العنصر المختار */
+        if (top > ar.top) top = ar.top;
+        if (top < pad) top = pad;
+
+        var avail = vh - pad - top;
+        if (avail > 0 && avail < maxH) {
+          fly.style.maxHeight = Math.max(140, Math.floor(avail)) + 'px';
         }
-        var space = vh - pad - rect.top;
-        if (space > 0 && space < maxH) {
-          fly.style.maxHeight = Math.max(160, Math.floor(space)) + 'px';
-        }
+
+        fly.style.left = Math.round(left) + 'px';
+        fly.style.top = Math.round(top) + 'px';
       });
     }
 
@@ -151,13 +198,40 @@
           }
         });
         sub.classList.add('is-open');
-        placeFlyInView(fly);
+        placeFlyInView(fly, sub);
       }
 
-      sub.addEventListener('mouseenter', openFly);
-      sub.addEventListener('mouseleave', function () {
-        sub.classList.remove('is-open');
-        resetFlyPlace(fly);
+      var closeTimer = null;
+      function cancelClose() {
+        if (closeTimer) {
+          clearTimeout(closeTimer);
+          closeTimer = null;
+        }
+      }
+      function scheduleClose() {
+        cancelClose();
+        closeTimer = setTimeout(function () {
+          closeTimer = null;
+          if (sub.matches(':hover') || fly.matches(':hover')) return;
+          sub.classList.remove('is-open');
+          resetFlyPlace(fly);
+        }, 140);
+      }
+      sub.addEventListener('mouseenter', function () {
+        cancelClose();
+        openFly();
+      });
+      fly.addEventListener('mouseenter', function () {
+        cancelClose();
+        openFly();
+      });
+      sub.addEventListener('mouseleave', function (e) {
+        if (e.relatedTarget && (sub.contains(e.relatedTarget) || fly.contains(e.relatedTarget))) return;
+        scheduleClose();
+      });
+      fly.addEventListener('mouseleave', function (e) {
+        if (e.relatedTarget && (sub.contains(e.relatedTarget) || fly.contains(e.relatedTarget))) return;
+        scheduleClose();
       });
     });
 
@@ -169,7 +243,7 @@
     });
     window.addEventListener('resize', function () {
       var openFly = root.querySelector('.hx-nav-sub.is-open > .hx-nav-fly');
-      if (openFly) placeFlyInView(openFly);
+      if (openFly) placeFlyInView(openFly, openFly.parentElement);
     });
   }
 
