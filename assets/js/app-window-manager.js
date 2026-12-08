@@ -719,8 +719,8 @@
         var st = hubDoc.createElement('style');
         st.id = styleId;
         st.textContent = [
-          '.hx-topnav{overflow:visible!important;position:relative;z-index:1200}',
-          '.hx-nav-drop,.hx-nav-fly{z-index:1300!important}',
+          '.hx-topnav{overflow:visible!important;position:relative;z-index:20000}',
+          '.hx-nav-drop,.hx-nav-fly{z-index:20001!important}',
           '#app-mdi-taskbar-hub{position:relative;z-index:41;width:100%;min-height:2.15rem;padding:4px 10px 6px;background:#111827;border-top:1px solid rgba(255,255,255,.1);box-sizing:border-box;display:flex;align-items:center;gap:.45rem;flex:0 0 auto}',
           '#app-mdi-taskbar-hub[hidden]{display:none!important}',
           '#app-mdi-taskbar-hub .app-mdi-taskbar-windows{display:flex;align-items:stretch;gap:.35rem;flex-wrap:wrap;min-width:0}',
