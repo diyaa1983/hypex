@@ -74,53 +74,57 @@
 
     function resetFlyPlace(fly) {
       if (!fly) return;
-      fly.style.position = '';
-      fly.style.top = '';
-      fly.style.left = '';
-      fly.style.right = '';
-      fly.style.bottom = '';
-      fly.style.maxHeight = '';
-      fly.style.transform = '';
-      fly.style.margin = '';
+      fly.classList.remove('hx-nav-fly--flip', 'hx-nav-fly--fixed');
+      ['position', 'top', 'left', 'right', 'bottom', 'max-height', 'transform', 'margin', 'z-index', 'width'].forEach(function (p) {
+        fly.style.removeProperty(p);
+      });
       fly.style.removeProperty('inset-inline-start');
       fly.style.removeProperty('inset-inline-end');
-      fly.classList.remove('hx-nav-fly--flip');
     }
 
-    /** بجانب العنصر على اليسار دائماً + ضبط رأسي داخل الشاشة */
+    function setImp(el, prop, val) {
+      el.style.setProperty(prop, val, 'important');
+    }
+
+    /** fixed على الشاشة حتى لا تُغطّى بترويسة الجداول sticky */
     function placeFlyInView(fly, sub) {
-      if (!fly) return;
-      fly.style.position = '';
-      fly.style.bottom = '';
-      /* لا تضبط inset-inline-* بعد right: في RTL تُلغي right لأنها نفس الخاصية */
+      if (!fly || !sub) return;
+      fly.classList.add('hx-nav-fly--fixed');
+      fly.classList.remove('hx-nav-fly--flip');
       fly.style.removeProperty('inset-inline-start');
       fly.style.removeProperty('inset-inline-end');
-      fly.style.left = 'auto';
-      fly.style.right = '100%';
-      fly.style.transform = 'none';
-      fly.style.margin = '0';
-      fly.style.top = '0px';
-      fly.classList.remove('hx-nav-fly--flip');
+
+      var pad = 8;
+      var vw = window.innerWidth || 1024;
+      var vh = window.innerHeight || 600;
+      var anchor = sub.getBoundingClientRect();
+      var maxH = Math.min(Math.floor(vh * 0.7), vh - pad * 2);
+      maxH = Math.max(140, maxH);
+
+      /* قياس أولي بعرض القائمة */
+      setImp(fly, 'position', 'fixed');
+      setImp(fly, 'transform', 'none');
+      setImp(fly, 'margin', '0');
+      setImp(fly, 'z-index', '20001');
+      setImp(fly, 'left', 'auto');
+      setImp(fly, 'right', Math.max(pad, Math.round(vw - anchor.left)) + 'px');
+      setImp(fly, 'top', Math.max(pad, Math.round(anchor.top)) + 'px');
+      setImp(fly, 'max-height', maxH + 'px');
 
       window.requestAnimationFrame(function () {
-        var pad = 8;
-        var vh = window.innerHeight || 600;
-        var maxH = Math.min(Math.floor(vh * 0.7), vh - pad * 2);
-        fly.style.maxHeight = Math.max(140, maxH) + 'px';
-
         var rect = fly.getBoundingClientRect();
-        var overflowBottom = rect.bottom - (vh - pad);
-        if (overflowBottom > 0) {
-          var nextTop = -overflowBottom;
-          var newTopEdge = rect.top - overflowBottom;
-          if (newTopEdge < pad) nextTop += pad - newTopEdge;
-          fly.style.top = Math.round(nextTop) + 'px';
-          rect = fly.getBoundingClientRect();
-        }
-        var space = vh - pad - rect.top;
+        var top = anchor.top;
+        var overflowBottom = top + rect.height - (vh - pad);
+        if (overflowBottom > 0) top -= overflowBottom;
+        if (top < pad) top = pad;
+        var space = vh - pad - top;
         if (space > 0 && space < maxH) {
-          fly.style.maxHeight = Math.max(140, Math.floor(space)) + 'px';
+          maxH = Math.max(140, Math.floor(space));
+          setImp(fly, 'max-height', maxH + 'px');
         }
+        setImp(fly, 'top', Math.round(top) + 'px');
+        setImp(fly, 'right', Math.max(pad, Math.round(vw - anchor.left)) + 'px');
+        setImp(fly, 'left', 'auto');
       });
     }
 
@@ -217,10 +221,12 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeMenus();
     });
-    window.addEventListener('resize', function () {
+    function repositionOpenFly() {
       var openFly = root.querySelector('.hx-nav-sub.is-open > .hx-nav-fly');
       if (openFly) placeFlyInView(openFly, openFly.parentElement);
-    });
+    }
+    window.addEventListener('resize', repositionOpenFly);
+    window.addEventListener('scroll', repositionOpenFly, true);
   }
 
   /** تمييز القسم النشط من المسار الحالي (أو المسار الحقيقي عند إخفاء الروابط) */

@@ -1586,3 +1586,17 @@ html[dir='rtl'] .hx-nav-fly.hx-nav-fly--flip {
   margin: 0 !important;
   z-index: 20001 !important;
 }
+/* فوق sticky الجداول — الإحداثيات من JS */
+.hx-nav-fly.hx-nav-fly--fixed,
+html[dir='rtl'] .hx-nav-fly.hx-nav-fly--fixed,
+html[dir='ltr'] .hx-nav-fly.hx-nav-fly--fixed,
+body.has-topnav .hx-nav-fly.hx-nav-fly--fixed {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+  z-index: 20001 !important;
+}
