@@ -8,7 +8,7 @@ const db = require('./db');
 const auth = require('./auth');
 const nav = require('./nav');
 const dashboard = require('./dashboard');
-const { renderApp, faviconLinksHtml, setRequestPath } = require('./lib/layout');
+const { renderApp, faviconLinksHtml, setRequestPath, runWithRequestContext } = require('./lib/layout');
 const { loadFavoritesForRequest } = require('./lib/favoritesContext');
 const favoritesRoutes = require('./favorites/favoritesRoutes');
 const { esc, fmtAmt, isoToDmy } = require('./lib/html');
@@ -74,8 +74,7 @@ app.use(basePath.middleware());
 // إخفاء أسماء الشاشات من شريط العنوان (اختياري عبر APP_OBSCURE_ROUTES=1)
 app.use(obscureRoutes.middleware());
 app.use((req, res, next) => {
-  setRequestPath(req.path || '', (req.query && req.query.embed) || '');
-  next();
+  runWithRequestContext(req.path || '', (req.query && req.query.embed) || '', () => next());
 });
 
 app.use(cookieParser());
@@ -358,7 +357,7 @@ app.get('/app', auth.requireAuth, async (req, res) => {
         <div class="dash-quick__head">
           <div class="dash-quick__head-main">
             <h2 class="dash-quick__title">الأكثر استخداماً</h2>
-            <span class="dash-quick__hint">أسرع وصول لـ 8 شاشات وتقارير حسب استخدامك</span>
+            <span class="dash-quick__hint">أسرع وصول لـ 8 شاشات وتقارير حسب استخدام حسابك أنت</span>
           </div>
         </div>
         <div class="dash-quick__grid">
@@ -387,7 +386,7 @@ app.get('/app', auth.requireAuth, async (req, res) => {
         <div class="dash-quick__head">
           <div class="dash-quick__head-main">
             <h2 class="dash-quick__title">الأكثر استخداماً</h2>
-            <span class="dash-quick__hint">ستظهر هنا تلقائياً الشاشات والتقارير التي تفتحها أكثر — أو أضف مفضلة من نجمة الشاشة</span>
+            <span class="dash-quick__hint">ستظهر هنا تلقائياً الشاشات والتقارير التي يفتحها حسابك أكثر — كل مستخدم له قائمته الخاصة، أو أضف مفضلة من نجمة الشاشة</span>
           </div>
         </div>
       </section>`;
@@ -468,6 +467,17 @@ app.get('/api/me', auth.requireAuth, (req, res) => {
 
 app.use(notifications.router);
 app.use(favoritesRoutes);
+
+app.post('/api/screen-hit', auth.requireAuth, async (req, res) => {
+  try {
+    const screenUsage = require('./lib/screenUsageService');
+    const code = String((req.body && (req.body.screen_code || req.body.code)) || '').trim();
+    await screenUsage.recordHit(Number(req.session.user && req.session.user.id) || 0, code);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message || 'error' });
+  }
+});
 
 app.get('/api/dashboard', auth.requireAuth, async (req, res) => {
   try {

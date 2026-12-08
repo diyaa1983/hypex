@@ -6,6 +6,7 @@ const { esc } = require('./html');
 const { iconFor, isPathActive } = require('./navIcons');
 const basePath = require('./basePath');
 const obscureRoutes = require('./obscureRoutes');
+const { AsyncLocalStorage } = require('async_hooks');
 const { resolvePath } = require('./screenMap');
 const {
   getFavoritesContext,
@@ -56,22 +57,50 @@ function phpUrl(route, extra = '') {
   return `${base}${rel}`;
 }
 
-/** مسار الطلب الحالي — يُضبط من وسيط Express حتى يظهر شريط الخروج في كل الشاشات */
+/** مسار الطلب الحالي — لكل طلب على حدة (AsyncLocalStorage) حتى لا تختلط استخدامات المستخدمين */
 let currentRequestPath = '';
 let currentRequestEmbed = '';
+const requestContext = new AsyncLocalStorage();
 
 function setRequestPath(p, embed) {
-  currentRequestPath = String(p || '').trim();
+  const path = String(p || '').trim();
+  const emb = embed == null || embed === false ? '' : String(embed).trim();
+  currentRequestPath = path;
   // دائماً صفّر/حدّث embed لكل طلب — وإلا تبقى قيمة طلب iframe سابق وتختفي كبسة التصغير
-  currentRequestEmbed = embed == null || embed === false ? '' : String(embed).trim();
+  currentRequestEmbed = emb;
+  const store = requestContext.getStore();
+  if (store) {
+    store.path = path;
+    store.embed = emb;
+  }
+}
+
+function runWithRequestContext(p, embed, fn) {
+  const path = String(p || '').trim();
+  const emb = embed == null || embed === false ? '' : String(embed).trim();
+  currentRequestPath = path;
+  currentRequestEmbed = emb;
+  return requestContext.run({ path, embed: emb }, fn);
+}
+
+function getRequestPath() {
+  const store = requestContext.getStore();
+  if (store && store.path) return String(store.path);
+  return currentRequestPath;
+}
+
+function getRequestEmbed() {
+  const store = requestContext.getStore();
+  if (store && store.embed != null) return String(store.embed);
+  return currentRequestEmbed;
 }
 
 function isScreenEmbedRequest() {
-  return currentRequestEmbed === '1';
+  return getRequestEmbed() === '1';
 }
 
 function isMenuHubEmbedRequest() {
-  return currentRequestEmbed === 'menu';
+  return getRequestEmbed() === 'menu';
 }
 
 function isMdiEmbedRequest() {
@@ -93,7 +122,7 @@ function isDashboardPath(path) {
 }
 
 function screenExitHref(activePath) {
-  const path = normalizeAppPath(currentRequestPath || activePath);
+  const path = normalizeAppPath(activePath || getRequestPath());
   if (isDashboardPath(path)) return '';
   return '/app';
 }
@@ -120,7 +149,7 @@ function renderFavoriteToggleButton() {
 }
 
 function wrapScreenChrome(title, bodyHtml, activePath, titleMeta = '') {
-  const path = normalizeAppPath(currentRequestPath || activePath);
+  const path = normalizeAppPath(activePath || getRequestPath());
   if (isDashboardPath(path)) return bodyHtml;
   const href = screenExitHref(activePath) || '/app';
   const minimizeBtn = isScreenEmbedRequest()
@@ -276,7 +305,7 @@ function renderApp({
 }) {
   getPrintBrand();
 
-  const path = normalizeAppPath(currentRequestPath || activePath);
+  const path = normalizeAppPath(activePath || getRequestPath());
   let resolvedCode = String(screenCode || '').trim();
   if (!resolvedCode && path) {
     const sc = resolvePath(path);
@@ -287,7 +316,7 @@ function renderApp({
     if (resolvedCode) {
       try {
         const screenUsage = require('./screenUsageService');
-        void screenUsage.recordHit(user.id, resolvedCode);
+        void screenUsage.recordHit(Number(user.id) || 0, resolvedCode);
       } catch (_) {}
     }
   }
@@ -615,7 +644,7 @@ function renderApp({
       ? `<script>window.AppMdiConfig=${JSON.stringify({
           baseUrl: basePath.ensurePrefixed('/app'),
           afterMinimizeUrl: basePath.ensurePrefixed('/app'),
-          currentRoute: normalizeAppPath(currentRequestPath || activePath) || '/app',
+          currentRoute: normalizeAppPath(activePath || getRequestPath()) || '/app',
           currentTitle: title || '',
           routes: {},
           excludeRoutes: ['dashboard', 'menu_hub'],
@@ -624,6 +653,29 @@ function renderApp({
       : ''
   }
   <script src="/assets/js/shell.js?v=${assetVersion('js/shell.js')}" defer></script>
+  <script>
+  (function(){
+    try {
+      var code = document.body && document.body.getAttribute('data-active-route');
+      if (!code || code === 'dashboard') return;
+      var key = 'hx-hit:' + code;
+      var now = Date.now();
+      var last = 0;
+      try { last = Number(sessionStorage.getItem(key) || 0); } catch (e0) {}
+      if (last && now - last < 15000) return;
+      try { sessionStorage.setItem(key, String(now)); } catch (e1) {}
+      var base = (typeof window.__HYPEX_BASE__ === 'string' ? window.__HYPEX_BASE__ : '') || '';
+      if (base && base.charAt(base.length - 1) === '/') base = base.slice(0, -1);
+      fetch(base + '/api/screen-hit', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ screen_code: code })
+      }).catch(function(){});
+    } catch (e) {}
+  })();
+  </script>
+
   ${jsLinks}
 </body>
 </html>`;
@@ -653,5 +705,8 @@ module.exports = {
   renderSidebar,
   faviconLinksHtml,
   setRequestPath,
+  runWithRequestContext,
+  getRequestPath,
+  getRequestEmbed,
   screenExitHref,
 };

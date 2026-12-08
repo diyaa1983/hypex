@@ -1,7 +1,8 @@
 'use strict';
 
 const { esc, fmtAmt, fmtUnitPrice, isoToDmy, isoToDmyHm, todayIso } = require('../lib/html');
-const { renderApp, phpUrl, embedUrl } = require('../lib/layout');
+const { renderApp, phpUrl, embedUrl, getRequestPath } = require('../lib/layout');
+const { resolvePath } = require('../lib/screenMap');
 const { salesCatalog } = require('../sales/catalog');
 
 const SALES_CSS = [
@@ -72,10 +73,19 @@ function salesPage({
   js = [],
   css = [],
   activePath = '',
+  screenCode = '',
   printTitle = '',
   bodyClass = 'si-2027 co-ora-body',
 }) {
   const printJs = js.includes('/assets/js/sales-print.js') ? js : [...js, '/assets/js/sales-print.js'];
+  const path = String(activePath || getRequestPath() || '').trim();
+  let code = String(screenCode || '').trim();
+  if (!code && path) {
+    try {
+      const sc = resolvePath(path);
+      if (sc && sc.r) code = String(sc.r);
+    } catch (_) {}
+  }
   return renderApp({
     user,
     title,
@@ -84,7 +94,8 @@ function salesPage({
     mainClass: 'main si-main',
     css: mergeOraCss(css),
     js: printJs,
-    activePath,
+    activePath: path,
+    screenCode: code,
     printChrome: true,
     printTitle: printTitle || title,
   });
