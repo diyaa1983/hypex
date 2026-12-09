@@ -303,6 +303,7 @@
     if (allBtn) allBtn.hidden = !!state.single;
     var qEl = modal.querySelector('#hx-ent-q');
     qEl.value = '';
+    modal.classList.toggle('is-large', !!opts.large);
     modal.hidden = false;
     document.body.classList.add('hx-entity-lk-open');
     renderList('');
@@ -596,6 +597,11 @@
     var nameLc = name.toLowerCase();
     var kind = oraKind(nameLc, root.id || '');
     if (!kind) return;
+    var rid = String(root.id || '');
+    // كشف حركات مادة: نافذة كبيرة للمواد فقط — باقي القوائم منسدلة عادية
+    if (rid.indexOf('ora-imv-') === 0 && kind !== 'item') return;
+    // سنة/شهر/يوم تبقى دائماً قائمة عادية
+    if (kind === 'year' || kind === 'month' || kind === 'day') return;
     var btn = root.querySelector('[data-ora-multi-btn]');
     var panel = root.querySelector('[data-ora-multi-panel]');
     if (!btn || !panel) return;
@@ -603,6 +609,7 @@
 
     var meta = titlesFor(kind);
     var emptyLabel = root.getAttribute('data-ora-empty') || meta.all;
+    var useLarge = kind === 'item';
 
     function selectedIds() {
       var api = root.__oraApi;
@@ -662,6 +669,7 @@
         items: loadOraItems(root, name),
         selectedIds: selectedIds(),
         allowEmptyAsAll: true,
+        large: useLarge,
         applyAllLabel: 'اعتماد «' + emptyLabel + '»',
         onApply: function (ids) {
           applyIds(ids);

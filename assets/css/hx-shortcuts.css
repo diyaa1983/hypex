@@ -756,3 +756,12 @@ body.hx-entity-lk-open {
   text-align: right !important;
   line-height: 1.35 !important;
 }
+
+.hx-entity-lk.is-large .hx-lk__panel {
+  width: min(58rem, 96vw) !important;
+  max-height: min(84vh, 760px) !important;
+}
+.hx-entity-lk.is-large .hx-lk__list {
+  min-height: 18rem !important;
+  max-height: 60vh !important;
+}
