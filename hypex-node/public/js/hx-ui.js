@@ -364,7 +364,11 @@
       ms = opts.ms;
     }
     opts = opts || {};
-    var center = !!(opts.center || opts.position === 'center');
+    /* افتراضي: وسط الشاشة بشكل موحّد؛ يمكن تعطيله بـ center:false */
+    var center =
+      opts.center === false || opts.position === 'bottom'
+        ? false
+        : opts.center === true || opts.position === 'center' || opts.center == null;
     var host = ensureToastHost(center);
     var text = String(message || '');
     var duration =

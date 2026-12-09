@@ -81,20 +81,28 @@
     return null;
   }
 
-  function toast(msg) {
-    var t = document.getElementById('hx-sc-toast');
-    if (!t) {
-      t = document.createElement('div');
-      t.id = 'hx-sc-toast';
-      t.className = 'hx-sc-toast';
-      document.body.appendChild(t);
+  /** رسائل الإجراءات فقط — وسط الشاشة عبر HypexUI الموحّد */
+  function toast(msg, kind) {
+    var text = String(msg || '').trim();
+    if (!text) return;
+    if (window.HypexUI && typeof window.HypexUI.toast === 'function') {
+      window.HypexUI.toast(text, kind || 'ok', kind === 'error' ? 4200 : 2800, { center: true });
+      return;
     }
-    t.textContent = msg;
-    t.classList.add('is-on');
-    clearTimeout(t._tm);
-    t._tm = setTimeout(function () {
-      t.classList.remove('is-on');
-    }, 2200);
+    var el = document.getElementById('hx-sc-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'hx-sc-toast';
+      el.className = 'hx-sc-toast hx-sc-toast--center';
+      document.body.appendChild(el);
+    }
+    el.className = 'hx-sc-toast hx-sc-toast--center' + (kind === 'error' ? ' is-error' : '');
+    el.textContent = text;
+    el.classList.add('is-on');
+    clearTimeout(el._tm);
+    el._tm = setTimeout(function () {
+      el.classList.remove('is-on');
+    }, 2800);
   }
 
   function doSave() {
@@ -398,7 +406,7 @@
     });
     document.dispatchEvent(multi);
     if (multi.defaultPrevented) {
-      toast(items.length > 1 ? 'تم إضافة ' + items.length + ' مواد' : 'مادة: ' + (items[0].name_ar || items[0].sku || ''));
+      toast(items.length > 1 ? 'تم إضافة ' + items.length + ' مواد' : 'تم إضافة المادة', 'ok');
       return;
     }
     items.forEach(function (it) {
@@ -409,7 +417,7 @@
       });
       document.dispatchEvent(ev);
     });
-    toast(items.length > 1 ? 'تم إضافة ' + items.length + ' مواد' : 'مادة: ' + (items[0].name_ar || items[0].sku || ''));
+    toast(items.length > 1 ? 'تم إضافة ' + items.length + ' مواد' : 'تم إضافة المادة', 'ok');
   }
 
   function closeModal() {
@@ -791,11 +799,7 @@
     });
     document.dispatchEvent(ev);
     closeModal();
-    if (filled || ev.defaultPrevented) {
-      toast('تم الاختيار: ' + partyFieldLabel(c, false));
-    } else {
-      toast(partyFieldLabel(c, isSupplier));
-    }
+    /* بدون رسالة على مجرد الاختيار — الرسائل للأزرار فقط */
   }
 
   function applyItem(it) {
@@ -807,7 +811,6 @@
     });
     document.dispatchEvent(ev);
     if (ev.defaultPrevented) {
-      toast('مادة: ' + (it.name_ar || it.code || it.sku || ''));
       return;
     }
 
@@ -863,7 +866,7 @@
         if (suggest) suggest.click();
       }, 250);
     }
-    toast('مادة: ' + (it.name_ar || it.code || it.sku || ''));
+    /* بدون رسالة على اختيار المادة */
   }
 
   function openPartyList() {

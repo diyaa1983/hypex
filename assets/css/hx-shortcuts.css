@@ -581,6 +581,26 @@ body.co-ora-body .si-suggest-empty {
 }
 
 
+
+/* رسالة اختصارات — وسط الشاشة (احتياط إن لم يتوفر HypexUI) */
+.hx-sc-toast.hx-sc-toast--center {
+  top: 50%;
+  bottom: auto;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.96);
+  padding: 0.95rem 1.45rem;
+  font-size: 1.02rem;
+  border-radius: 12px;
+  max-width: min(28rem, 92vw);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.38);
+}
+.hx-sc-toast.hx-sc-toast--center.is-on {
+  transform: translate(-50%, -50%) scale(1);
+}
+.hx-sc-toast.hx-sc-toast--center.is-error {
+  background: linear-gradient(180deg, #7f1d1d 0%, #991b1b 100%);
+}
+
 /* ترويسة نافذة الاختيار + عناوين أعمدة القائمة */
 .hx-entity-lk {
   z-index: 12050 !important;
