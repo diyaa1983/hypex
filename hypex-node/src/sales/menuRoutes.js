@@ -2267,17 +2267,24 @@ const oracleRepItemsHandler = async (req, res) => {
     const qs = q.toString();
     return res.redirect(302, qs ? `${BASE}?${qs}` : BASE);
   }
-  // GET: استرجاع فلاتر آخر تشغيل من الجلسة فقط عند run=1 (تصغير/استعادة — ليس بعد الإغلاق)
+  // GET: عند فتح التقرير شغّل تلقائياً (لا تنتظر «عرض»)، مع استرجاع فلاتر الجلسة إن وُجدت
   let params = { ...(req.query || {}) };
+  if (String(params.run || '') !== '1') {
+    params.run = '1';
+  }
   if (String(params.run || '') === '1' && req.session && req.session[SESSION_FILTER_KEY]) {
-    params = { ...req.session[SESSION_FILTER_KEY], ...params };
+    params = { ...req.session[SESSION_FILTER_KEY], ...params, run: '1' };
   }
   const store = Number(params.store || 4) || 4;
   const oracleRepNos = asList(params.sales_rep_id).map((id) => Number(id)).filter((id) => id > 0);
   const customerIds = asList(params.customer_id).map((id) => Number(id)).filter((id) => id > 0);
   const categoryIds = asList(params.category_id);
   const sizeIds = asList(params.size_id);
-  let reportYears = asList(params.report_year).map((y) => Number(y)).filter((y) => y >= 2000 && y <= 2100);
+  let reportYears = [...new Set(asList(params.report_year).map((y) => Number(y)).filter((y) => y >= 2000 && y <= 2100))].sort(
+    (a, b) => a - b
+  );
+  // مقارنة السنوات: سنتان فقط لعرض واضح وتصدير أعمدة مستقلة
+  if (reportYears.length > 2) reportYears = reportYears.slice(-2);
   let reportMonths = asList(params.report_month).map((m) => Number(m)).filter((m) => m >= 1 && m <= 12);
   let oraMode = String(params.ora_mode || '').trim() === 'all_oracle' ? 'all_oracle' : 'hypex';
   if (isAllRepsStandalone) oraMode = 'all_oracle';
@@ -3147,33 +3154,73 @@ const oracleRepItemsHandler = async (req, res) => {
       const catOrder = [];
       const custMap = new Map();
       const invMap = new Map();
-      const yearHeadHtml = (withDiff, catDiff = false) => {
-        const years = compareYears.map((y) => `<span class="ora-yhead-y">${y}</span>`).join('');
-        const diff = withDiff
-          ? `<span class="ora-yhead-y ora-yhead-diff${catDiff ? ' ora-cat-diff-head' : ''}">الفرق</span>`
-          : '';
-        return `<span class="ora-yhead">${years}${diff}</span>`;
+      const yearHeadGroup = (title, withDiff, catDiff = false, opts = {}) => {
+        const extra = opts.extraClass || '';
+        const catIdx = opts.catIdx;
+        const catAttrs =
+          catIdx != null ? ` data-ora-cat-idx="${catIdx}" data-ora-cat-name="${esc(title)}"` : '';
+        // مجموعة السنوات فقط — عمود الفرق منفصل حتى لا ينكسر الجدول عند إخفاء فرق الفئات
+        const yearsSpan = Math.max(1, compareYears.length);
+        let html = `<th class="ora-vhead ora-year-group ${extra}" colspan="${yearsSpan}"${catAttrs} title="${esc(
+          title
+        )}"><span class="ora-cat-title">${esc(title)}</span></th>`;
+        if (withDiff && compareYears.length > 1) {
+          const diffClass = catDiff ? ' ora-cat-diff-head' : '';
+          html += `<th class="ora-vhead ora-year-group ora-ydiff-group${diffClass} ${extra}" colspan="1"${catAttrs} title="الفرق — ${esc(
+            title
+          )}"><span class="ora-cat-title">الفرق</span></th>`;
+        }
+        return html;
       };
-      const yearStackHtml = (byYear, withDiff, catDiff = false) => {
-        const lines = compareYears
+      const yearHeadCells = (title, withDiff, catDiff = false, opts = {}) => {
+        const extra = opts.extraClass || '';
+        const catIdx = opts.catIdx;
+        const sortBase = opts.sortBase || 'y';
+        const catAttrs =
+          catIdx != null ? ` data-ora-cat-idx="${catIdx}" data-ora-cat-name="${esc(title)}"` : '';
+        const heads = compareYears
           .map((y) => {
-            const a = Number(byYear?.get?.(y) || 0) || 0;
-            return `<div class="ora-yline" title="${y}"><span class="ora-yval" dir="ltr">${
-              a ? esc(fmtAmt(a)) : '—'
-            }</span></div>`;
+            const sortKey = `${sortBase}_y${y}`;
+            return `<th class="ora-vhead ora-year-col js-sort-th ${extra}" data-sort="${sortKey}" data-sort-type="number" data-ora-year="${y}"${catAttrs} title="${esc(
+              title
+            )} ${y}">${y}</th>`;
           })
           .join('');
-        let diffHtml = '';
-        if (withDiff && compareYears.length > 1) {
-          const first = Number(byYear?.get?.(compareYears[0]) || 0) || 0;
-          const last = Number(byYear?.get?.(compareYears[compareYears.length - 1]) || 0) || 0;
-          const diff = last - first;
-          const sign = diff > 0 ? '+' : '';
-          diffHtml = `<div class="ora-yline ora-ydiff${catDiff ? ' ora-cat-diff' : ''}" title="الفرق"><span class="ora-yval" dir="ltr">${esc(
+        if (!withDiff || compareYears.length < 2) return heads;
+        const diffClass = catDiff ? ' ora-cat-diff-head' : '';
+        return (
+          heads +
+          `<th class="ora-vhead ora-year-col ora-ydiff-head js-sort-th${diffClass} ${extra}" data-sort="${sortBase}_diff" data-sort-type="number" data-ora-year="diff"${catAttrs} title="الفرق — ${esc(
+            title
+          )}">الفرق</th>`
+        );
+      };
+      const yearValueCells = (byYear, withDiff, catDiff = false, opts = {}) => {
+        const extra = opts.extraClass || '';
+        const catIdx = opts.catIdx;
+        const catName = opts.catName || '';
+        const catAttrs =
+          catIdx != null ? ` data-ora-cat-idx="${catIdx}" data-ora-cat-name="${esc(catName)}"` : '';
+        const cells = compareYears
+          .map((y) => {
+            const a = Number(byYear?.get?.(y) || 0) || 0;
+            return `<td class="si-num ora-year-col ${extra}" data-ora-year="${y}"${catAttrs} dir="ltr">${
+              a ? esc(fmtAmt(a)) : '—'
+            }</td>`;
+          })
+          .join('');
+        if (!withDiff || compareYears.length < 2) return cells;
+        const first = Number(byYear?.get?.(compareYears[0]) || 0) || 0;
+        const last = Number(byYear?.get?.(compareYears[compareYears.length - 1]) || 0) || 0;
+        const diff = last - first;
+        const sign = diff > 0 ? '+' : '';
+        const diffClass = catDiff ? ' ora-cat-diff' : '';
+        return (
+          cells +
+          `<td class="si-num ora-year-col ora-ydiff-col${diffClass} ${extra}" data-ora-year="diff"${catAttrs} dir="ltr">${esc(
             sign + fmtAmt(diff)
-          )}</span></div>`;
-        }
-        return `<div class="ora-ystack">${lines}${diffHtml}</div>`;
+          )}</td>`
+        );
       };
       repRows.forEach((r) => {
         const name = String(r.item_name || r.item_code || '').trim();
@@ -3526,7 +3573,11 @@ const oracleRepItemsHandler = async (req, res) => {
                 return String(yg);
               });
               catYearParts.push(yParts.join(','));
-              return `<td class="si-num ora-cat-years ora-cat-cell"${catAttrs}>${yearStackHtml(catYearGrossMaps[idx], true, true)}</td>`;
+              return yearValueCells(catYearGrossMaps[idx], false, false, {
+                catIdx: idx,
+                catName: cat,
+                extraClass: 'ora-cat-cell',
+              });
             }
             return `<td class="si-num ora-cat-cell"${catAttrs} dir="ltr">${grossAmt ? esc(fmtAmt(grossAmt)) : ''}</td>`;
           })
@@ -3539,7 +3590,11 @@ const oracleRepItemsHandler = async (req, res) => {
             const bPart = Number(bag?.bonus || 0) || 0;
             const catAttrs = ` data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(cat)}"`;
             if (yearCompare) {
-              return `<td class="si-num ora-cat-years ora-cat-cell"${catAttrs}>${yearStackHtml(catYearGrossMaps[idx], true, true)}</td>`;
+              return yearValueCells(catYearGrossMaps[idx], false, false, {
+                catIdx: idx,
+                catName: cat,
+                extraClass: 'ora-cat-cell',
+              });
             }
             return `<td class="si-num ora-cat-cell ora-cat-qty-cell"${catAttrs} dir="ltr">${qPart ? esc(fmtQty(qPart)) : ''}</td><td class="si-num ora-cat-cell ora-cat-bonus-cell"${catAttrs} dir="ltr">${bPart ? esc(fmtQty(bPart)) : ''}</td><td class="si-num ora-cat-cell ora-cat-amt-cell"${catAttrs} dir="ltr">${grossAmt ? esc(fmtAmt(grossAmt)) : ''}</td>`;
           })
@@ -3589,13 +3644,13 @@ const oracleRepItemsHandler = async (req, res) => {
             )}" data-ora-cat-years="${esc(catYearParts.join('|'))}"`
           : '';
         const grossCell = yearCompare
-          ? `<td class="si-num ora-total-years ora-gross-cell">${yearStackHtml(rowByYearGross, false)}</td>`
+          ? yearValueCells(rowByYearGross, false, false, { extraClass: 'ora-gross-cell' })
           : `<td class="si-num ora-gross-cell" dir="ltr">${esc(fmtAmt(rowGross))}</td>`;
         const discCell = yearCompare
-          ? `<td class="si-num ora-total-years ora-disc-cell">${yearStackHtml(rowByYearDisc, false)}</td>`
+          ? yearValueCells(rowByYearDisc, false, false, { extraClass: 'ora-disc-cell' })
           : `<td class="si-num ora-disc-cell" dir="ltr">${rowDisc ? esc(fmtAmt(rowDisc)) : ''}</td>`;
         const netCell = yearCompare
-          ? `<td class="si-num ora-total-years ora-net-cell">${yearStackHtml(rowByYearNet, true)}</td>`
+          ? yearValueCells(rowByYearNet, true, false, { extraClass: 'ora-net-cell' })
           : `<td class="si-num ora-net-cell" dir="ltr">${esc(fmtAmt(rowNet))}</td>`;
         const rowDataCore = ` data-sort-row data-sort-customer="${esc(slot.label)}" data-sort-total="${rowNet}" data-sort-gross="${rowGross}" data-sort-disc="${rowDisc}" data-ora-total="${rowNet}" data-ora-gross="${rowGross}" data-ora-disc="${rowDisc}" data-ora-sale="${rowSale}" data-ora-ret-amt="${rowRetAmt}" data-ora-ret-qty="${rowRetQty}" data-ora-tax="${rowTax}" data-ora-qty="${rowQty}" data-ora-bonus="${rowBonus}" data-ora-cats="${esc(catAmts.join('|'))}" data-ora-cat-discs="${esc(catDiscs.map(String).join('|'))}" data-ora-cat-qtys="${esc(catQtys.join('|'))}" data-ora-cat-bonuses="${esc(catBonuses.join('|'))}" data-ora-acc="${accSafe}"${yearAttr}`;
         summaryBody += `<tr class="ora-sum-row"${rowDataCore}${catSortAttrs}><td class="ora-cust-name"><label class="ora-cust-pick-lab no-print" title="تحديد للتجميع"><input type="checkbox" class="ora-cust-pick" value="${accSafe}"></label><span class="ora-cust-label">${esc(slot.label)}</span></td>${sumCellsAmt}${grossCell}${discCell}${netCell}</tr>`;
@@ -3787,11 +3842,12 @@ const oracleRepItemsHandler = async (req, res) => {
       }
       const footSummary = yearCompare
         ? colYearTotals
-            .map(
-              (ym, idx) =>
-                `<td class="si-num ora-cat-years ora-cat-cell" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
-                  catOrder[idx] || ''
-                )}">${yearStackHtml(ym, true, true)}</td>`
+            .map((ym, idx) =>
+              yearValueCells(ym, false, false, {
+                catIdx: idx,
+                catName: catOrder[idx] || '',
+                extraClass: 'ora-cat-cell',
+              })
             )
             .join('')
         : colTotals
@@ -3803,11 +3859,12 @@ const oracleRepItemsHandler = async (req, res) => {
             .join('');
       const footCatQtyAmt = yearCompare
         ? colYearTotals
-            .map(
-              (ym, idx) =>
-                `<td class="si-num ora-cat-years ora-cat-cell" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
-                  catOrder[idx] || ''
-                )}">${yearStackHtml(ym, true, true)}</td>`
+            .map((ym, idx) =>
+              yearValueCells(ym, false, false, {
+                catIdx: idx,
+                catName: catOrder[idx] || '',
+                extraClass: 'ora-cat-cell',
+              })
             )
             .join('')
         : colQtyTotals
@@ -3820,24 +3877,28 @@ const oracleRepItemsHandler = async (req, res) => {
             })
             .join('');
       const footGross = yearCompare
-        ? `<td class="si-num ora-total-years ora-gross-cell">${yearStackHtml(repYearGrossTotals, false)}</td>`
+        ? yearValueCells(repYearGrossTotals, false, false, { extraClass: 'ora-gross-cell' })
         : `<td class="si-num ora-gross-cell" dir="ltr">${esc(fmtAmt(repGross))}</td>`;
       const footDisc = yearCompare
-        ? `<td class="si-num ora-total-years ora-disc-cell">${yearStackHtml(repYearDiscTotals, false)}</td>`
+        ? yearValueCells(repYearDiscTotals, false, false, { extraClass: 'ora-disc-cell' })
         : `<td class="si-num ora-disc-cell" dir="ltr">${esc(fmtAmt(repDisc))}</td>`;
       const footNet = yearCompare
-        ? `<td class="si-num ora-total-years ora-net-cell">${yearStackHtml(repYearNetTotals, true)}</td>`
+        ? yearValueCells(repYearNetTotals, true, false, { extraClass: 'ora-net-cell' })
         : `<td class="si-num ora-net-cell" dir="ltr">${esc(fmtAmt(repNet))}</td>`;
       const footRowSummary = `<tr class="ora-cust-final ora-sum-all"><td>المجموع</td>${footSummary}${footGross}${footDisc}${footNet}</tr>`;
       const footRowCatQtyAmt = `<tr class="ora-cust-final ora-sum-all"><td>المجموع</td>${footCatQtyAmt}${footGross}${footDisc}${footNet}</tr>`;
       const pickCatsSummary = yearCompare
         ? catOrder
-            .map(
-              (cat, idx) =>
-                `<td class="si-num ora-pick-cat ora-cat-cell" data-cat-idx="${idx}" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
-                  cat
-                )}" dir="ltr"></td>`
-            )
+            .map((cat, idx) => {
+              return compareYears
+                .map(
+                  (y) =>
+                    `<td class="si-num ora-pick-cat ora-year-col ora-cat-cell" data-cat-idx="${idx}" data-ora-cat-idx="${idx}" data-ora-year="${y}" data-ora-cat-name="${esc(
+                      cat
+                    )}" dir="ltr"></td>`
+                )
+                .join('');
+            })
             .join('')
         : catOrder
             .map(
@@ -3861,14 +3922,42 @@ const oracleRepItemsHandler = async (req, res) => {
                 )}" dir="ltr"></td>`
             )
             .join('');
-      const pickRowSummary = `<tr class="ora-pick-sum is-empty"><td>مجموع المحددين (<span class="ora-pick-n">0</span>)</td>${pickCatsSummary}<td class="si-num ora-pick-gross" dir="ltr"></td><td class="si-num ora-pick-disc" dir="ltr"></td><td class="si-num ora-pick-total" dir="ltr"></td></tr>`;
-      const pickRowCatQtyAmt = `<tr class="ora-pick-sum is-empty"><td>مجموع المحددين (<span class="ora-pick-n">0</span>)</td>${pickCatsCatQtyAmt}<td class="si-num ora-pick-gross" dir="ltr"></td><td class="si-num ora-pick-disc" dir="ltr"></td><td class="si-num ora-pick-total" dir="ltr"></td></tr>`;
+      const pickGrossCells = yearCompare
+        ? compareYears
+            .map((y) => `<td class="si-num ora-pick-gross ora-year-col" data-ora-year="${y}" dir="ltr"></td>`)
+            .join('')
+        : `<td class="si-num ora-pick-gross" dir="ltr"></td>`;
+      const pickDiscCells = yearCompare
+        ? compareYears
+            .map((y) => `<td class="si-num ora-pick-disc ora-year-col" data-ora-year="${y}" dir="ltr"></td>`)
+            .join('')
+        : `<td class="si-num ora-pick-disc" dir="ltr"></td>`;
+      const pickNetCells = yearCompare
+        ? compareYears
+            .map((y) => `<td class="si-num ora-pick-total ora-year-col" data-ora-year="${y}" dir="ltr"></td>`)
+            .join('') +
+          `<td class="si-num ora-pick-total ora-year-col" data-ora-year="diff" dir="ltr"></td>`
+        : `<td class="si-num ora-pick-total" dir="ltr"></td>`;
+      const pickRowSummary = `<tr class="ora-pick-sum is-empty"><td>مجموع المحددين (<span class="ora-pick-n">0</span>)</td>${pickCatsSummary}${pickGrossCells}${pickDiscCells}${pickNetCells}</tr>`;
+      const pickRowCatQtyAmt = `<tr class="ora-pick-sum is-empty"><td>مجموع المحددين (<span class="ora-pick-n">0</span>)</td>${pickCatsCatQtyAmt}${pickGrossCells}${pickDiscCells}${pickNetCells}</tr>`;
+      const headsGroupSummary = yearCompare
+        ? catOrder
+            .map((cat, idx) =>
+              yearHeadGroup(cat, false, false, { catIdx: idx, extraClass: 'ora-cat-col' })
+            )
+            .join('') +
+          yearHeadGroup('الإجمالي', false, false, { extraClass: 'ora-col-gross' }) +
+          yearHeadGroup('الخصم', false, false, { extraClass: 'ora-col-disc' }) +
+          yearHeadGroup('الصافي', true, false, { extraClass: 'ora-col-net' })
+        : '';
       const headsSummary = catOrder
         .map((cat, idx) => {
           if (yearCompare) {
-            return `<th class="ora-vhead ora-cat-col js-sort-th" data-sort="cat${idx}" data-sort-type="number" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
-              cat
-            )}" title="${esc(cat)}"><span class="ora-cat-title">${esc(cat)}</span>${yearHeadHtml(true, true)}</th>`;
+            return yearHeadCells(cat, false, false, {
+              catIdx: idx,
+              sortBase: `cat${idx}`,
+              extraClass: 'ora-cat-col',
+            });
           }
           return `<th class="ora-vhead ora-cat-col js-sort-th" data-sort="cat${idx}" data-sort-type="number" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
             cat
@@ -3878,9 +3967,11 @@ const oracleRepItemsHandler = async (req, res) => {
       const headsCatQtyAmt = catOrder
         .map((cat, idx) => {
           if (yearCompare) {
-            return `<th class="ora-vhead ora-cat-col js-sort-th" data-sort="cat${idx}" data-sort-type="number" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
-              cat
-            )}" title="${esc(cat)}"><span class="ora-cat-title">${esc(cat)}</span>${yearHeadHtml(true, true)}</th>`;
+            return yearHeadCells(cat, false, false, {
+              catIdx: idx,
+              sortBase: `cat${idx}`,
+              extraClass: 'ora-cat-col',
+            });
           }
           return `<th class="ora-vhead ora-cat-col ora-cat-qty-col js-sort-th" data-sort="cat${idx}" data-sort-type="number" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
             cat
@@ -3992,13 +4083,21 @@ const oracleRepItemsHandler = async (req, res) => {
         </div>
       </div>`;
       const yearNoteSummary = yearCompare
-        ? `<div class="ora-year-note muted no-print">مقارنة السنوات: ${esc(compareYears.join(' و '))} — الفئات بالإجمالي، وفي النهاية: الإجمالي · الخصم · الصافي. فعّل «إظهار فرق الفئات» لعرض فرق كل فئة.</div>`
-        : `<div class="ora-year-note muted no-print">الفئات تعرض المبالغ (إجمالي الفئة قبل خصم الفاتورة)، والإجمالي/الخصم/الصافي في الأعمدة الأخيرة. الخصم = نصيب الفئات الظاهرة من خصم الفاتورة (VOU_DISC) · الصافي = الإجمالي − الخصم.</div>`;
+        ? `<div class="ora-year-note muted no-print">مقارنة سنتين فقط: ${esc(compareYears.join(' و '))} — كل فئة ثم الإجمالي/الخصم/الصافي بعمودين (سنة). مرّر أفقياً إن لزم أو استخدم أزرار العرض. التصدير إلى Excel يبقي كل سنة في حقل مستقل.</div>`
+        : `<div class="ora-year-note muted no-print">الفئات تعرض المبالغ (إجمالي الفئة قبل خصم الفاتورة)، والإجمالي/الخصم/الصافي في الأعمدة الأخيرة. الخصم = نصيب الفئات الظاهرة من خصم الفاتورة (VOU_DISC) · الصافي = الإجمالي − الخصم. للمقارنة اختر سنتين فقط.</div>`;
       const yearNoteCatQtyAmt = yearCompare
         ? yearNoteSummary
         : `<div class="ora-year-note muted no-print">الفئات: كمية · إضافي · المبلغ — والإجمالي/الخصم/الصافي في النهاية. الخصم = نصيب الفئات الظاهرة من خصم الفاتورة (VOU_DISC) · الصافي = الإجمالي − الخصم.</div>`;
       const catDiffToggle = yearCompare
-        ? `<label class="ora-cat-diff-toggle no-print"><input type="checkbox" class="ora-show-cat-diff"> إظهار فرق الفئات</label>`
+        ? `<div class="ora-year-tools no-print">
+            <div class="ora-year-zoom" title="تصغير الجدول لعرض كل الأعمدة">
+              <span>عرض الجدول:</span>
+              <button type="button" class="ora-zoom-btn is-active" data-ora-zoom="1">100%</button>
+              <button type="button" class="ora-zoom-btn" data-ora-zoom="0.85">85%</button>
+              <button type="button" class="ora-zoom-btn" data-ora-zoom="0.72">72%</button>
+            </div>
+            <span class="muted" style="font-size:.72rem">مرّر أفقياً لرؤية كل الفئات · عمود فرق الصافي في نهاية الجدول</span>
+          </div>`
         : '';
       const sectionOf = (body, sec = {}) => { const headsUse = sec.heads || headsSummary; const pickRowUse = sec.pickRow || pickRowSummary; const footRowUse = sec.footRow || footRowSummary; const yearNoteUse = sec.yearNote || yearNoteSummary; const blockExtra = sec.blockClass || ''; return `<section class="ora-cust-block ora-summary-block${blockExtra}" data-ora-rep-key="${esc(repKey)}">
         <header class="ora-cust-head">
@@ -4026,25 +4125,31 @@ const oracleRepItemsHandler = async (req, res) => {
           </div>
         </header>
         <div class="ora-rep-body">
-          <div class="si-table-wrap ora-portrait-wrap">
+          <div class="si-table-wrap ora-portrait-wrap${yearCompare ? ' ora-year-zoom-wrap' : ''}">
             <table class="si-table ora-portrait-table report-sales-table js-sortable-report ora-summary-pick${
               yearCompare ? ' ora-year-compare' : ''
             }" data-no-default-sort="1" data-ora-cat-count="${catOrder.length}" data-ora-compare-years="${esc(
               compareYears.join(',')
             )}">
-              <thead><tr>
+              <thead>${
+                yearCompare
+                  ? `<tr class="ora-ygroup-row">
+                <th class="ora-vhead js-sort-th" data-sort="customer" data-sort-type="text" rowspan="2">العميل</th>
+                ${sec.headsGroup || headsGroupSummary}
+              </tr><tr class="ora-ysub-row">
+                ${headsUse}
+                ${yearHeadCells('الإجمالي', false, false, { sortBase: 'gross', extraClass: 'ora-col-gross' })}
+                ${yearHeadCells('الخصم', false, false, { sortBase: 'disc', extraClass: 'ora-col-disc' })}
+                ${yearHeadCells('الصافي', true, false, { sortBase: 'total', extraClass: 'ora-col-net' })}
+              </tr>`
+                  : `<tr>
                 <th class="ora-vhead js-sort-th" data-sort="customer" data-sort-type="text">العميل</th>
                 ${headsUse}
-                <th class="ora-vhead js-sort-th ora-col-gross" data-sort="gross" data-sort-type="number" title="إجمالي المبيعات بعد خصم المرتجعات (قبل خصم الفاتورة)"><span class="ora-cat-title">الإجمالي</span>${
-                  yearCompare ? yearHeadHtml(false) : ''
-                }</th>
-                <th class="ora-vhead js-sort-th ora-col-disc" data-sort="disc" data-sort-type="number" title="خصم الفاتورة VOU_DISC موزّع حسب نسبة مبالغ الفئات الظاهرة"><span class="ora-cat-title">الخصم</span>${
-                  yearCompare ? yearHeadHtml(false) : ''
-                }</th>
-                <th class="ora-vhead js-sort-th ora-col-net" data-sort="total" data-sort-type="number" title="الصافي = الإجمالي − الخصم"><span class="ora-cat-title">الصافي</span>${
-                  yearCompare ? yearHeadHtml(true) : ''
-                }</th>
-              </tr></thead>
+                <th class="ora-vhead js-sort-th ora-col-gross" data-sort="gross" data-sort-type="number" title="إجمالي المبيعات بعد خصم المرتجعات (قبل خصم الفاتورة)"><span class="ora-cat-title">الإجمالي</span></th>
+                <th class="ora-vhead js-sort-th ora-col-disc" data-sort="disc" data-sort-type="number" title="خصم الفاتورة VOU_DISC موزّع حسب نسبة مبالغ الفئات الظاهرة"><span class="ora-cat-title">الخصم</span></th>
+                <th class="ora-vhead js-sort-th ora-col-net" data-sort="total" data-sort-type="number" title="الصافي = الإجمالي − الخصم"><span class="ora-cat-title">الصافي</span></th>
+              </tr>`
+              }</thead>
               <tbody>${pickRowUse}${body}${footRowUse}</tbody>
             </table>
           </div>
@@ -4062,6 +4167,7 @@ const oracleRepItemsHandler = async (req, res) => {
       summaryHtml += sectionOf(summaryBody);
       catAmtQtyHtml += sectionOf(catAmtQtyBody, {
         heads: headsCatQtyAmt,
+        headsGroup: headsGroupSummary,
         pickRow: pickRowCatQtyAmt,
         footRow: footRowCatQtyAmt,
         yearNote: yearNoteCatQtyAmt,
@@ -4652,16 +4758,15 @@ const oracleRepItemsHandler = async (req, res) => {
             </label>
           </div>
           <div class="ora-filter-cluster ora-filter-cluster--when">
-            <label>السنة
-              <div class="ora-multi" id="ora-year-multi" data-ora-name="report_year" data-ora-empty="كل السنوات">
+            <label>السنة <span class="muted" style="font-weight:600;font-size:.75rem">(للمقارنة: سنتان فقط)</span>
+              <div class="ora-multi" id="ora-year-multi" data-ora-name="report_year" data-ora-empty="كل السنوات" data-ora-max="2">
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل السنوات</button>
                 ${oraHiddenInputs('report_year', reportYears)}
                 <div class="ora-multi-panel" data-ora-multi-panel hidden>
                   <div class="ora-multi-actions">
-                    <button type="button" data-ora-all>تحديد الكل</button>
-                    <button type="button" data-ora-none>كل السنوات</button>
+                    <button type="button" data-ora-none>مسح التحديد</button>
                   </div>
-                  <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن سنة…" autocomplete="off">
+                  <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="اختر حتى سنتين…" autocomplete="off">
                   <div class="ora-multi-list" data-ora-multi-list></div>
                 </div>
               </div>
@@ -4970,6 +5075,12 @@ const oracleRepItemsHandler = async (req, res) => {
         .ora-portrait-table td.ora-name { min-width: 14rem; white-space: normal; }
         .ora-portrait-table th.ora-cat-col { white-space: normal; min-width: 6.5rem; text-align: center; }
         .ora-portrait-table td.ora-cust-name { font-weight: 700; min-width: 12rem; white-space: normal; }
+        /* عند مقارنة سنتين ألغِ الحد الأدنى لعرض الأعمدة حتى يتسع الجدول للشاشة */
+        .ora-portrait-table.ora-year-compare th.ora-cat-col,
+        .ora-portrait-table.ora-year-compare th.ora-year-col,
+        .ora-portrait-table.ora-year-compare td.ora-year-col {
+          min-width: 0 !important;
+        }
         .ora-tools { display: flex; gap: .5rem; margin: 0 1rem .75rem; }
         .ora-multi-btn,
         .si-report-page .report-cust-pick-inp {
@@ -5489,54 +5600,142 @@ const oracleRepItemsHandler = async (req, res) => {
           font-size: .72rem;
           font-weight: 600;
         }
+        /* مقارنة سنتين: مقروء + تكبير اختياري بدون قصّ الأرقام */
+        .ora-year-tools {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: .55rem .85rem;
+          margin-top: .35rem;
+        }
+        .ora-year-zoom {
+          display: inline-flex;
+          align-items: center;
+          gap: .28rem;
+          font-size: .75rem;
+          font-weight: 700;
+          color: #334155;
+        }
+        .ora-zoom-btn {
+          border: 1px solid #94a3b8;
+          background: #fff;
+          color: #1e3a5f;
+          border-radius: .3rem;
+          padding: .12rem .4rem;
+          font-size: .72rem;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .ora-zoom-btn.is-active {
+          background: #1e3a5f;
+          border-color: #1e3a5f;
+          color: #fff;
+        }
+        .si-report-page.ora-rep-items-chrome .si-print-area.report-sales-result:has(table.ora-year-compare) {
+          overflow-x: auto !important;
+        }
+        .si-report-page.ora-rep-items-chrome .ora-rep-body:has(table.ora-year-compare) {
+          overflow-x: auto !important;
+          max-width: 100%;
+        }
+        .si-report-page.ora-rep-items-chrome .ora-portrait-wrap.ora-year-zoom-wrap,
+        .si-report-page.ora-rep-items-chrome .si-table-wrap.ora-portrait-wrap.ora-year-zoom-wrap,
+        .ora-portrait-wrap.ora-year-zoom-wrap {
+          overflow-x: auto !important;
+          overflow-y: visible !important;
+          max-width: 100%;
+          border: 1px solid #94a3b8;
+          border-radius: .35rem;
+          background: #fff;
+        }
+        table.ora-year-compare thead th[data-sort="customer"],
+        table.ora-year-compare td.ora-cust-name {
+          position: sticky;
+          right: 0;
+          z-index: 5;
+          background: #eef2f7;
+          box-shadow: -2px 0 0 #94a3b8;
+        }
+        table.ora-year-compare thead th[data-sort="customer"] {
+          z-index: 6;
+          background: #c5d6ea !important;
+        }
+        table.ora-year-compare tbody tr:nth-child(even) td.ora-cust-name {
+          background: #f8fafc;
+        }
+        table.ora-year-compare tbody tr.ora-cust-final td.ora-cust-name {
+          background: #dbeafe;
+        }
         table.ora-year-compare {
-          font-size: .82rem;
+          width: max-content;
+          min-width: 100%;
+          table-layout: auto;
+          font-size: .72rem;
+          border-collapse: collapse;
         }
         table.ora-year-compare th.ora-vhead {
-          font-size: .76rem;
-          padding: .35rem .28rem;
+          font-size: .7rem;
+          padding: .22rem .18rem !important;
+          line-height: 1.2;
+          white-space: nowrap;
+        }
+        table.ora-year-compare tr.ora-ygroup-row th.ora-year-group {
+          text-align: center;
+          background: #b7c9df !important;
+          border-bottom: 1px solid #94a3b8;
+          white-space: nowrap;
+        }
+        table.ora-year-compare tr.ora-ygroup-row th.ora-year-group .ora-cat-title {
+          font-size: .72rem;
+          font-weight: 800;
+        }
+        table.ora-year-compare tr.ora-ysub-row th.ora-year-col {
+          background: #dbe7f5 !important;
+          font-size: .68rem;
+          font-weight: 800;
+          min-width: 3.6rem;
         }
         table.ora-year-compare td {
-          padding: .3rem .22rem;
+          padding: .18rem .14rem !important;
+          line-height: 1.2;
         }
         table.ora-year-compare th.ora-cat-col {
           min-width: 0;
           white-space: nowrap;
         }
         table.ora-year-compare td.ora-cust-name {
-          min-width: 8.5rem;
-          font-size: .82rem;
-        }
-        table.ora-summary-pick td.si-num {
-          font-size: .84rem;
+          min-width: 11rem;
+          max-width: 14rem;
+          width: 12.5rem;
+          font-size: .62rem !important;
           font-weight: 700;
+          line-height: 1.25;
+          overflow: visible;
+          text-overflow: clip;
+          white-space: normal !important;
+          align-items: flex-start;
+          padding: .2rem .28rem !important;
         }
-        table.ora-summary-pick thead th.ora-vhead {
-          background: #c5d6ea !important;
-          color: #000 !important;
-          box-shadow: 0 1px 0 #94a3b8;
+        table.ora-year-compare td.ora-cust-name .ora-cust-label {
+          font-size: .62rem;
+          font-weight: 700;
+          line-height: 1.25;
+          white-space: normal;
+          overflow: visible;
+          word-break: break-word;
         }
-        table.ora-summary-pick thead th.ora-vhead .ora-cat-title,
-        table.ora-summary-pick thead th.ora-vhead .ora-yhead-y {
-          color: #000;
+        table.ora-year-compare thead th[data-sort="customer"] {
+          min-width: 11rem;
+          width: 12.5rem;
         }
-        table.ora-summary-pick thead th.ora-vhead .ora-yhead-y {
-          background: #e8eef8;
-        }
-        table.ora-summary-pick thead th.ora-vhead .ora-yhead-diff {
-          background: #bfdbfe;
-          color: #000;
-        }
-        table.ora-summary-pick thead th.ora-vhead.js-sort-th:hover {
-          background: #b4c9e0 !important;
-        }
-        table.ora-summary-pick tbody tr.ora-cust-final td,
-        table.ora-summary-pick tbody tr.ora-pick-sum td {
-          color: #000 !important;
-        }
-        table.ora-year-compare td.ora-cat-years,
-        table.ora-year-compare td.ora-total-years {
-          vertical-align: middle;
+        table.ora-year-compare td.si-num,
+        table.ora-year-compare.ora-summary-pick td.si-num {
+          font-size: .72rem !important;
+          font-weight: 700;
+          font-variant-numeric: tabular-nums;
+          letter-spacing: 0;
+          overflow: visible;
+          text-overflow: clip;
           white-space: nowrap;
         }
         table.ora-year-compare td.ora-cat-years .ora-ystack,
@@ -5856,10 +6055,18 @@ const oracleRepItemsHandler = async (req, res) => {
         var name = root.getAttribute('data-ora-name');
         var emptyLabel = root.getAttribute('data-ora-empty') || 'الكل';
         var collapseAll = root.getAttribute('data-ora-collapse-all') === '1';
+        var maxSelect = parseInt(root.getAttribute('data-ora-max') || '0', 10) || 0;
         var allItems = Array.isArray(items) ? items.slice() : [];
         var visible = allItems.slice();
         var sel = {};
         (selected || []).forEach(function (id) { sel[String(id)] = true; });
+        if (maxSelect > 0) {
+          var initIds = Object.keys(sel);
+          if (initIds.length > maxSelect) {
+            sel = {};
+            initIds.slice(-maxSelect).forEach(function (id) { sel[id] = true; });
+          }
+        }
         function selectedIds() { return Object.keys(sel).filter(function (k) { return sel[k]; }); }
         function allVisibleSelected() {
           if (!visible.length) return false;
@@ -5888,6 +6095,9 @@ const oracleRepItemsHandler = async (req, res) => {
             var one = allItems.find(function (it) { return String(it.id) === ids[0]; })
               || visible.find(function (it) { return String(it.id) === ids[0]; });
             return one ? one.label : ids[0];
+          }
+          if (maxSelect === 2 && ids.length === 2) {
+            return ids.slice().sort().join(' و ');
           }
           return ids.length + ' محدد';
         }
@@ -5920,8 +6130,18 @@ const oracleRepItemsHandler = async (req, res) => {
             cb.type = 'checkbox';
             cb.checked = !!sel[String(it.id)];
             cb.addEventListener('change', function () {
-              if (cb.checked) sel[String(it.id)] = true;
-              else delete sel[String(it.id)];
+              if (cb.checked) {
+                sel[String(it.id)] = true;
+                if (maxSelect > 0) {
+                  var ids = selectedIds();
+                  if (ids.length > maxSelect) {
+                    ids.slice(0, ids.length - maxSelect).forEach(function (id) { delete sel[id]; });
+                    render();
+                    syncHidden();
+                    return;
+                  }
+                }
+              } else delete sel[String(it.id)];
               syncHidden();
             });
             var span = document.createElement('span');
@@ -5982,14 +6202,18 @@ const oracleRepItemsHandler = async (req, res) => {
         var allBtn = panel.querySelector('[data-ora-all]');
         var noneBtn = panel.querySelector('[data-ora-none]');
         if (allBtn) {
-          allBtn.addEventListener('click', function (ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            sel = {};
-            visible.forEach(function (it) { sel[String(it.id)] = true; });
-            syncHidden();
-            render();
-          });
+          if (maxSelect > 0) {
+            allBtn.hidden = true;
+          } else {
+            allBtn.addEventListener('click', function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              sel = {};
+              visible.forEach(function (it) { sel[String(it.id)] = true; });
+              syncHidden();
+              render();
+            });
+          }
         }
         if (noneBtn) {
           noneBtn.addEventListener('click', function (ev) {
@@ -6064,6 +6288,15 @@ const oracleRepItemsHandler = async (req, res) => {
           });
         }
         setTimeout(applyOraCatScreenFilter, 0);
+        document.querySelectorAll('table.ora-year-compare').forEach(function (tbl) {
+          var wrap = tbl.closest('.ora-portrait-wrap');
+          if (!wrap) return;
+          wrap.classList.add('ora-year-zoom-wrap');
+          if (!wrap.style.zoom) {
+            wrap.style.zoom = '1';
+            wrap.style.setProperty('--ora-zoom', '1');
+          }
+        });
         function parseManNoJs(code) {
           var c = String(code || '').trim();
           if (/^[1-9]\\d*$/.test(c)) return Number(c);
@@ -6749,11 +6982,16 @@ const oracleRepItemsHandler = async (req, res) => {
         pickRow.querySelectorAll('.ora-pick-cat').forEach(function (td) {
           var idx = Number(td.getAttribute('data-cat-idx') || 0) || 0;
           if (yearMode) {
-            if (td.classList.contains('ora-pick-cat-bonus')) {
-              td.textContent = '';
-              td.innerHTML = '';
+            var yKey = String(td.getAttribute('data-ora-year') || '');
+            if (yKey === 'diff') {
+              var firstC = Number((catYearSums[idx] || [])[0] || 0) || 0;
+              var lastC = Number((catYearSums[idx] || [])[years.length - 1] || 0) || 0;
+              var dC = lastC - firstC;
+              td.textContent = count ? ((dC > 0 ? '+' : '') + fmtOraPickAmt(dC)) : '';
             } else {
-              td.innerHTML = count ? oraYearStackHtml(years, catYearSums[idx] || [], true, true) : '';
+              var yiC = years.indexOf(yKey);
+              var vC = yiC >= 0 ? Number((catYearSums[idx] || [])[yiC] || 0) || 0 : 0;
+              td.textContent = count && vC ? fmtOraPickAmt(vC) : (count ? '—' : '');
             }
           } else if (td.classList.contains('ora-pick-cat-bonus')) {
             td.textContent =
@@ -6765,20 +7003,39 @@ const oracleRepItemsHandler = async (req, res) => {
             td.textContent = count ? fmtOraPickAmt(sums[idx] || 0) : '';
           }
         });
-        var grossCell = pickRow.querySelector('.ora-pick-gross');
-        if (grossCell) {
-          if (yearMode) grossCell.innerHTML = count ? oraYearStackHtml(years, yearGrossSums, false) : '';
-          else grossCell.textContent = count ? fmtOraPickAmt(gross) : '';
-        }
-        var discCell = pickRow.querySelector('.ora-pick-disc');
-        if (discCell) {
-          if (yearMode) discCell.innerHTML = count ? oraYearStackHtml(years, yearDiscSums, false) : '';
-          else discCell.textContent = count ? fmtOraPickAmt(disc) : '';
-        }
-        var totalCell = pickRow.querySelector('.ora-pick-total');
-        if (totalCell) {
-          if (yearMode) totalCell.innerHTML = count ? oraYearStackHtml(years, yearSums, true) : '';
-          else totalCell.textContent = count ? fmtOraPickAmt(total) : '';
+        if (yearMode) {
+          pickRow.querySelectorAll('.ora-pick-gross').forEach(function (td) {
+            var yKey = String(td.getAttribute('data-ora-year') || '');
+            var yi = years.indexOf(yKey);
+            var v = yi >= 0 ? Number(yearGrossSums[yi] || 0) || 0 : 0;
+            td.textContent = count && v ? fmtOraPickAmt(v) : (count ? '—' : '');
+          });
+          pickRow.querySelectorAll('.ora-pick-disc').forEach(function (td) {
+            var yKey = String(td.getAttribute('data-ora-year') || '');
+            var yi = years.indexOf(yKey);
+            var v = yi >= 0 ? Number(yearDiscSums[yi] || 0) || 0 : 0;
+            td.textContent = count && v ? fmtOraPickAmt(v) : (count ? '—' : '');
+          });
+          pickRow.querySelectorAll('.ora-pick-total').forEach(function (td) {
+            var yKey = String(td.getAttribute('data-ora-year') || '');
+            if (yKey === 'diff') {
+              var first = Number(yearSums[0] || 0) || 0;
+              var last = Number(yearSums[yearSums.length - 1] || 0) || 0;
+              var d = last - first;
+              td.textContent = count ? ((d > 0 ? '+' : '') + fmtOraPickAmt(d)) : '';
+            } else {
+              var yi = years.indexOf(yKey);
+              var v = yi >= 0 ? Number(yearSums[yi] || 0) || 0 : 0;
+              td.textContent = count && v ? fmtOraPickAmt(v) : (count ? '—' : '');
+            }
+          });
+        } else {
+          var grossCell = pickRow.querySelector('.ora-pick-gross');
+          if (grossCell) grossCell.textContent = count ? fmtOraPickAmt(gross) : '';
+          var discCell = pickRow.querySelector('.ora-pick-disc');
+          if (discCell) discCell.textContent = count ? fmtOraPickAmt(disc) : '';
+          var totalCell = pickRow.querySelector('.ora-pick-total');
+          if (totalCell) totalCell.textContent = count ? fmtOraPickAmt(total) : '';
         }
         var nEl = pickRow.querySelector('.ora-pick-n');
         if (nEl) nEl.textContent = String(count);
@@ -6787,12 +7044,12 @@ const oracleRepItemsHandler = async (req, res) => {
           if (!count) return '';
           var bits = [];
           for (i = 0; i < catCount; i += 1) {
-            var headRef = yearMode
-              ? heads[i]
-              : table.querySelector('th.ora-cat-qty-col[data-ora-cat-idx="' + i + '"]')
-                || table.querySelector('th.ora-cat-amt-col[data-ora-cat-idx="' + i + '"]')
-                || table.querySelector('th.ora-cat-col[data-ora-cat-idx="' + i + '"]')
-                || heads[i];
+            var headRef =
+              table.querySelector('th.ora-cat-col[data-ora-cat-idx="' + i + '"]')
+              || table.querySelector('th.ora-year-col[data-ora-cat-idx="' + i + '"]')
+              || table.querySelector('th.ora-cat-qty-col[data-ora-cat-idx="' + i + '"]')
+              || table.querySelector('th.ora-cat-amt-col[data-ora-cat-idx="' + i + '"]')
+              || heads[i];
             var rawLabel = headRef
               ? String(
                   (headRef.querySelector('.ora-cat-title') && headRef.querySelector('.ora-cat-title').textContent) ||
@@ -6802,9 +7059,15 @@ const oracleRepItemsHandler = async (req, res) => {
               : '';
             var label = rawLabel.split(/\s+/)[0] || ('فئة ' + (i + 1));
             if (!label) continue;
-            var amtHtml = yearMode
-              ? oraYearStackHtml(years, catYearSums[i] || [], true, true)
-              : '<b dir="ltr">' + fmtOraPickAmt(sums[i] || 0) + '</b>';
+            var amtHtml;
+            if (yearMode) {
+              var partsY = (years || []).map(function (y, yi) {
+                return y + ': <b dir="ltr">' + fmtOraPickAmt((catYearSums[i] || [])[yi] || 0) + '</b>';
+              });
+              amtHtml = partsY.join(' · ');
+            } else {
+              amtHtml = '<b dir="ltr">' + fmtOraPickAmt(sums[i] || 0) + '</b>';
+            }
             bits.push('<span class="ora-pick-cat-pill"><span>' + label + '</span>' + amtHtml + '</span>');
           }
           return bits.join('');
@@ -6817,16 +7080,25 @@ const oracleRepItemsHandler = async (req, res) => {
           var dEl = el.querySelector('.ora-pick-disc-amt');
           if (cEl) cEl.textContent = String(count);
           if (aEl) {
-            if (yearMode && count) aEl.innerHTML = oraYearStackHtml(years, yearSums, true);
-            else aEl.textContent = fmtOraPickAmt(total);
+            if (yearMode && count) {
+              aEl.innerHTML = (years || []).map(function (y, yi) {
+                return y + ': <b dir="ltr">' + fmtOraPickAmt(yearSums[yi] || 0) + '</b>';
+              }).join(' · ');
+            } else aEl.textContent = fmtOraPickAmt(total);
           }
           if (gEl) {
-            if (yearMode && count) gEl.innerHTML = oraYearStackHtml(years, yearGrossSums, false);
-            else gEl.textContent = fmtOraPickAmt(gross);
+            if (yearMode && count) {
+              gEl.innerHTML = (years || []).map(function (y, yi) {
+                return y + ': <b dir="ltr">' + fmtOraPickAmt(yearGrossSums[yi] || 0) + '</b>';
+              }).join(' · ');
+            } else gEl.textContent = fmtOraPickAmt(gross);
           }
           if (dEl) {
-            if (yearMode && count) dEl.innerHTML = oraYearStackHtml(years, yearDiscSums, false);
-            else dEl.textContent = fmtOraPickAmt(disc);
+            if (yearMode && count) {
+              dEl.innerHTML = (years || []).map(function (y, yi) {
+                return y + ': <b dir="ltr">' + fmtOraPickAmt(yearDiscSums[yi] || 0) + '</b>';
+              }).join(' · ');
+            } else dEl.textContent = fmtOraPickAmt(disc);
           }
           el.classList.toggle('is-empty', count < 1);
         }
@@ -7115,6 +7387,25 @@ const oracleRepItemsHandler = async (req, res) => {
         });
       })();
       document.addEventListener('click', function (ev) {
+        var zoomBtn = ev.target.closest && ev.target.closest('.ora-zoom-btn');
+        if (zoomBtn) {
+          ev.preventDefault();
+          var zoomVal = Number(zoomBtn.getAttribute('data-ora-zoom') || 1) || 1;
+          var tools = zoomBtn.closest('.ora-year-tools');
+          var blockZ = zoomBtn.closest('.ora-summary-block');
+          var wrapZ = blockZ && blockZ.querySelector('.ora-portrait-wrap');
+          if (tools) {
+            tools.querySelectorAll('.ora-zoom-btn').forEach(function (b) {
+              b.classList.toggle('is-active', b === zoomBtn);
+            });
+          }
+          if (wrapZ) {
+            wrapZ.classList.add('ora-year-zoom-wrap');
+            wrapZ.style.zoom = String(zoomVal);
+            wrapZ.style.setProperty('--ora-zoom', String(zoomVal));
+          }
+          return;
+        }
         var togBtn = ev.target.closest && ev.target.closest('.ora-rep-toggle');
         if (togBtn) {
           var blockTog = togBtn.closest('.ora-summary-block');
@@ -7155,18 +7446,149 @@ const oracleRepItemsHandler = async (req, res) => {
           var view = document.querySelector('.ora-view:not([hidden])');
           if (!view) return;
           var clone = view.cloneNode(true);
-          clone.querySelectorAll('.ora-cust-pick-lab, .ora-rep-pick-lab, .ora-rep-toggle, .ora-rep-cust-hint, .ora-pick-bar, .ora-pick-foot, tr.ora-pick-sum').forEach(function (el) {
+          clone.querySelectorAll('.ora-cust-pick-lab, .ora-rep-pick-lab, .ora-rep-toggle, .ora-rep-cust-hint, .ora-pick-bar, .ora-pick-foot, tr.ora-pick-sum, .ora-year-note, .ora-cat-diff-toggle, .ora-year-tools, .ora-year-zoom, .no-print').forEach(function (el) {
             el.remove();
           });
           clone.querySelectorAll('.ora-summary-block.is-collapsed').forEach(function (el) {
             el.classList.remove('is-collapsed');
           });
-          var html = '<html><head><meta charset="UTF-8"></head><body dir="rtl">' + clone.innerHTML + '</body></html>';
-          var blob = new Blob(['\\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+          clone.querySelectorAll('th.ora-year-col').forEach(function (th) {
+            var y = String(th.getAttribute('data-ora-year') || '').trim();
+            var cat = String(th.getAttribute('data-ora-cat-name') || '').trim();
+            var titleEl = th.querySelector('.ora-cat-title');
+            var fromTitle = titleEl ? String(titleEl.textContent || '').trim() : '';
+            if (!cat && fromTitle) cat = fromTitle;
+            if (!cat) {
+              var tip = String(th.getAttribute('title') || '').trim();
+              if (tip) cat = tip.replace(/\s*\d{4}\s*$/, '').replace(/\s*—\s*الفرق.*$/, '').trim();
+            }
+            if (y === 'diff') {
+              th.textContent = cat ? ('فرق ' + cat) : 'الفرق';
+            } else if (y && cat) {
+              th.textContent = cat + ' ' + y;
+            } else if (y) {
+              th.textContent = y;
+            }
+          });
+          clone.querySelectorAll('tr.ora-ygroup-row').forEach(function (tr) { tr.remove(); });
+          function oraXmlEsc(s) {
+            return String(s == null ? '' : s)
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;');
+          }
+          function oraCellText(el) {
+            var raw = String(el.textContent || '').replace(/\\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+            if (raw === '—' || raw === '-' || raw === '–' || raw === '−') return '';
+            return raw;
+          }
+          function oraIsNumCell(td, text) {
+            if (!text) return false;
+            if (td.classList && (td.classList.contains('si-num') || td.getAttribute('dir') === 'ltr')) return true;
+            return /^[+\-]?[\d,.]+$/.test(text);
+          }
+          var rowsXml = [];
+          var maxCols = 1;
+          clone.querySelectorAll('.ora-cust-block, .ora-summary-block, section').forEach(function (block) {
+            var rep = block.querySelector('.ora-rep');
+            if (rep) {
+              rowsXml.push('<Row><Cell ss:StyleID="sRep"><Data ss:Type="String">' + oraXmlEsc(oraCellText(rep)) + '</Data></Cell></Row>');
+            }
+            var table = block.querySelector('table');
+            if (!table) return;
+            table.querySelectorAll('tr').forEach(function (tr) {
+              var cells = Array.prototype.slice.call(tr.children);
+              if (!cells.length) return;
+              if (cells.length > maxCols) maxCols = cells.length;
+              var isHead = !!(tr.closest('thead') || cells[0].tagName === 'TH');
+              var isFoot = !!(tr.classList && tr.classList.contains('ora-cust-final'));
+              var parts = ['<Row>'];
+              cells.forEach(function (cell) {
+                var text = oraCellText(cell);
+                var style = isHead ? 'sHead' : (isFoot ? 'sFoot' : (oraIsNumCell(cell, text) ? 'sNum' : 'sText'));
+                if (!text) {
+                  parts.push('<Cell ss:StyleID="' + style + '"/>');
+                  return;
+                }
+                if (oraIsNumCell(cell, text)) {
+                  var n = Number(String(text).replace(/,/g, '').replace(/^\\+/, ''));
+                  if (isFinite(n)) {
+                    parts.push('<Cell ss:StyleID="' + style + '"><Data ss:Type="Number">' + n + '</Data></Cell>');
+                    return;
+                  }
+                }
+                parts.push('<Cell ss:StyleID="' + style + '"><Data ss:Type="String">' + oraXmlEsc(text) + '</Data></Cell>');
+              });
+              parts.push('</Row>');
+              rowsXml.push(parts.join(''));
+            });
+            rowsXml.push('<Row/>');
+          });
+          if (!rowsXml.length) {
+            // احتياط: كل الجداول الظاهرة
+            clone.querySelectorAll('table').forEach(function (table) {
+              table.querySelectorAll('tr').forEach(function (tr) {
+                var cells = Array.prototype.slice.call(tr.children);
+                if (!cells.length) return;
+                if (cells.length > maxCols) maxCols = cells.length;
+                var isHead = !!(tr.closest('thead') || (cells[0] && cells[0].tagName === 'TH'));
+                var parts = ['<Row>'];
+                cells.forEach(function (cell) {
+                  var text = oraCellText(cell);
+                  var style = isHead ? 'sHead' : (oraIsNumCell(cell, text) ? 'sNum' : 'sText');
+                  if (!text) {
+                    parts.push('<Cell ss:StyleID="' + style + '"/>');
+                    return;
+                  }
+                  if (oraIsNumCell(cell, text)) {
+                    var n = Number(String(text).replace(/,/g, '').replace(/^\\+/, ''));
+                    if (isFinite(n)) {
+                      parts.push('<Cell ss:StyleID="' + style + '"><Data ss:Type="Number">' + n + '</Data></Cell>');
+                      return;
+                    }
+                  }
+                  parts.push('<Cell ss:StyleID="' + style + '"><Data ss:Type="String">' + oraXmlEsc(text) + '</Data></Cell>');
+                });
+                parts.push('</Row>');
+                rowsXml.push(parts.join(''));
+              });
+              rowsXml.push('<Row/>');
+            });
+          }
+          var colXml = [];
+          for (var ci = 0; ci < maxCols; ci += 1) {
+            colXml.push('<Column ss:AutoFitWidth="1" ss:Width="' + (ci === 0 ? '160' : '78') + '"/>');
+          }
+          var xml =
+            '<?xml version="1.0"?>\\n' +
+            '<?mso-application progid="Excel.Sheet"?>\\n' +
+            '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"\\n' +
+            ' xmlns:o="urn:schemas-microsoft-com:office:office"\\n' +
+            ' xmlns:x="urn:schemas-microsoft-com:office:excel"\\n' +
+            ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"\\n' +
+            ' xmlns:html="http://www.w3.org/TR/REC-html40">\\n' +
+            '<DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Language>ar-SA</Language></DocumentProperties>\\n' +
+            '<Styles>\\n' +
+            '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="11"/></Style>\\n' +
+            '<Style ss:ID="sHead"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1"/><Interior ss:Color="#C5D6EA" ss:Pattern="Solid"/><Borders><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/></Borders></Style>\\n' +
+            '<Style ss:ID="sText"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Borders><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/></Borders></Style>\\n' +
+            '<Style ss:ID="sNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/><NumberFormat ss:Format="#,##0.000"/><Borders><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/></Borders></Style>\\n' +
+            '<Style ss:ID="sFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#DBEAFE" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.000"/><Borders><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/></Borders></Style>\\n' +
+            '<Style ss:ID="sRep"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="12" ss:Bold="1"/></Style>\\n' +
+            '</Styles>\\n' +
+            '<Worksheet ss:Name="تقرير">' +
+            '<Table>' + colXml.join('') + rowsXml.join('') + '</Table>' +
+            '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">' +
+            '<DisplayRightToLeft/>' +
+            '<PageSetup><Layout x:Orientation="Landscape"/></PageSetup>' +
+            '</WorksheetOptions>' +
+            '</Worksheet></Workbook>';
+          var blob = new Blob(['\\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
           var url = URL.createObjectURL(blob);
           var a = document.createElement('a');
           a.href = url;
-          a.download = 'مبيعات-المندوب-حسب-الفئة.xls';
+          a.download = 'تقرير-مبيعات.xls';
           document.body.appendChild(a);
           a.click();
           setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 200);

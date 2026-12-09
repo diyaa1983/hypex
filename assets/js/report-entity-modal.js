@@ -600,8 +600,8 @@
     var kind = oraKind(nameLc, root.id || '');
     if (!kind) return;
     var rid = String(root.id || '');
-    // المندوب والعميل: قائمة منسدلة عادية — المودال للمواد فقط
-    if (kind === 'rep' || kind === 'customer') return;
+    // المندوب والعميل والفئات: قائمة منسدلة عادية — المودال للمواد فقط
+    if (kind === 'rep' || kind === 'customer' || kind === 'category') return;
     // كشف حركات مادة: نافذة كبيرة للمواد فقط — باقي القوائم منسدلة عادية
     if (rid.indexOf('ora-imv-') === 0 && kind !== 'item') return;
     // سنة/شهر/يوم تبقى دائماً قائمة عادية

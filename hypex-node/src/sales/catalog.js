@@ -68,7 +68,7 @@ const salesCatalog = [
       { r: 'report_sales_by_region', label: 'تقرير المبيعات حسب المنطقة', icon: '🗺️', path: '/sales/reports/by-region', kind: 'report' },
       { r: 'report_sales_by_rep', label: 'تقرير المبيعات حسب المندوب', icon: '📊', path: '/sales/reports/by-rep', kind: 'report' },
       { r: 'report_oracle_rep_net_sales', label: 'صافي مبيعات المندوب Oracle', icon: '📊', path: '/sales/reports/oracle-rep-net-sales', kind: 'report' },
-      { r: 'report_oracle_rep_item_sales', label: 'مبيعات المندوب حسب المادة والفئة Oracle', icon: '📦', path: '/sales/reports/oracle-rep-items', kind: 'report' },
+      { r: 'report_oracle_rep_item_sales', label: 'مبيعات المندوب حسب المادة والفئة Oracle', icon: '📦', path: '/sales/reports/oracle-rep-items?run=1', kind: 'report' },
       { r: 'report_oracle_rep_cat_totals', label: 'مجاميع الفئات Oracle', icon: '∑', path: '/sales/reports/oracle-cat-totals', kind: 'report' },
       { r: 'report_oracle_all_reps', label: 'مبيعات جميع المندوبين Oracle', icon: '👥', path: '/sales/reports/oracle-all-reps', kind: 'report' },
       { r: 'report_oracle_invoices', label: 'فواتير المبيعات Oracle', icon: '🧾', path: '/sales/reports/oracle-invoices', kind: 'report' },
