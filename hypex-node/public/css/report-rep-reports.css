@@ -787,3 +787,95 @@ body > .hx-smart-cust-panel[hidden],
 body > .ora-multi-panel[hidden] {
   display: none !important;
 }
+
+/* عناصر قائمة الفلاتر بعد النقل إلى body — صف واحد لكل بند */
+body > .hx-smart-cust-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.25rem !important;
+  padding: 0.4rem !important;
+  min-width: 16rem !important;
+  max-width: min(28rem, 92vw) !important;
+}
+body > .hx-smart-cust-panel .hx-smart-cust-search {
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  min-height: 2rem !important;
+  height: 2rem !important;
+  margin: 0 0 0.2rem !important;
+}
+body > .hx-smart-cust-panel > .hx-cust-check-item--all {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+}
+body > .hx-smart-cust-panel .hx-smart-cust-list {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: 16rem !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 0.25rem !important;
+  background: #fff !important;
+}
+body > .hx-smart-cust-panel .hx-cust-check-item {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 0.45rem !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0.42rem 0.55rem !important;
+  font-size: 0.82rem !important;
+  font-weight: 500 !important;
+  color: #0f172a !important;
+  cursor: pointer !important;
+  line-height: 1.35 !important;
+  white-space: nowrap !important;
+}
+body > .hx-smart-cust-panel .hx-cust-check-item.is-hidden {
+  display: none !important;
+}
+body > .hx-smart-cust-panel .hx-cust-check-item:hover {
+  background: #eff6ff !important;
+}
+body > .hx-smart-cust-panel .hx-cust-check-item input {
+  flex: 0 0 auto !important;
+  width: 1rem !important;
+  height: 1rem !important;
+  min-height: 1rem !important;
+  margin: 0 !important;
+  cursor: pointer !important;
+}
+body > .hx-smart-cust-panel .hx-cust-check-item > span,
+body > .hx-smart-cust-panel .hx-picker-label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+body > .hx-smart-cust-panel .hx-picker-code,
+body > .hx-smart-cust-panel .hx-cust-check-item .muted {
+  flex: 0 0 auto !important;
+  font-weight: 600 !important;
+  opacity: 0.75 !important;
+}
+body > .hx-smart-cust-panel .hx-cust-check-item--all {
+  font-weight: 700 !important;
+  color: #334155 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  background: #f8fafc !important;
+  border-radius: 0.2rem !important;
+}
+body > .hx-smart-cust-panel .hx-smart-cust-empty {
+  padding: 0.55rem 0.65rem !important;
+  font-size: 0.8rem !important;
+  color: #64748b !important;
+}
+

@@ -3401,6 +3401,15 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
   );
 });
 
+/** تنظيف اسم القائمة: بدون هاتف — مثل باقي تقارير Oracle */
+function cleanPickerName(name) {
+  return String(name || '')
+    .replace(/(?:^|[\s|/\-])(?:0?7\d{8}|\+?\d{8,15})(?=$|[\s|/\-])/g, ' ')
+    .replace(/\d{8,}/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /* ── كشف تحصيلات المندوب خلال فترة (Oracle) ── */
 router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
   try {
@@ -3446,7 +3455,7 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
       const manNo = Number(r.id) || 0;
       if (manNo < 1 || seen.has(manNo)) continue;
       seen.add(manNo);
-      const nm = String(r.name_ar || '').trim() || `مندوب ${manNo}`;
+      const nm = cleanPickerName(r.name_ar) || `مندوب ${manNo}`;
       oraNameByMan.set(manNo, nm);
       reps.push({ id: manNo, code: String(manNo), name_ar: nm });
     }
@@ -3480,7 +3489,8 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
       : selectedCustCount === 1
         ? (() => {
             const c = (customers || []).find((x) => Number(x.id) === customerIds[0]);
-            return c ? String(c.name_ar || c.code || `#${customerIds[0]}`) : 'عميل واحد';
+            if (!c) return 'عميل واحد';
+            return cleanPickerName(c.name_ar) || String(c.name_ar || c.code || `#${customerIds[0]}`);
           })()
         : `${selectedCustCount} عملاء محددون`;
 
@@ -3558,37 +3568,39 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
   const repsJson = JSON.stringify(
     (reps || []).map((r) => ({
       id: Number(r.id) || 0,
-      name: String(r.name_ar || ''),
-      code: String(r.code || ''),
+      name: cleanPickerName(r.name_ar) || String(r.name_ar || ''),
+      code: String(r.code || r.id || ''),
     }))
   ).replace(/</g, '\\u003c');
   const customersJson = JSON.stringify(
     (customers || []).map((c) => ({
       id: Number(c.id) || 0,
-      name: String(c.name_ar || ''),
+      name: cleanPickerName(c.name_ar) || String(c.name_ar || ''),
       code: String(c.code || c.oracle_key || ''),
     }))
   ).replace(/</g, '\\u003c');
   const repCheckHtml = (reps || [])
     .map((r) => {
       const id = Number(r.id) || 0;
-      const label = String(r.name_ar || `#${id}`);
+      const label = cleanPickerName(r.name_ar) || String(r.name_ar || `#${id}`);
       const checked = selectedRepSet.has(id) ? ' checked' : '';
       return `<label class="hx-cust-check-item">
         <input type="checkbox" class="hx-rep-one" value="${id}"${checked}>
-        <span>${esc(label)} <span dir="ltr" class="muted">#${id}</span></span>
+        <span class="hx-picker-label">${esc(label)} <span dir="ltr" class="muted hx-picker-code">#${id}</span></span>
       </label>`;
     })
     .join('');
   const custCheckHtml = (customers || [])
     .map((c) => {
       const id = Number(c.id) || 0;
-      const label = String(c.name_ar || c.code || `#${id}`);
-      const code = String(c.code || c.oracle_key || '');
+      const label = cleanPickerName(c.name_ar) || String(c.name_ar || c.code || `#${id}`);
+      const code = String(c.code || c.oracle_key || '').trim();
       const checked = selectedCustSet.has(id) ? ' checked' : '';
       return `<label class="hx-cust-check-item">
         <input type="checkbox" class="hx-cust-one" value="${id}"${checked}>
-        <span>${esc(label)}${code ? ` <span dir="ltr" class="muted">${esc(code)}</span>` : ''}</span>
+        <span class="hx-picker-label">${esc(label)}${
+          code ? ` <span dir="ltr" class="muted hx-picker-code">${esc(code)}</span>` : ''
+        }</span>
       </label>`;
     })
     .join('');
@@ -3716,10 +3728,35 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
         body > .hx-smart-cust-panel.hx-filter-panel--float {
           position:fixed!important;z-index:100600!important;background:#fff!important;
           box-shadow:0 14px 36px rgba(15,23,42,.22)!important;border:1px solid #cbd5e1!important;
-          border-radius:.35rem!important;overflow-x:hidden!important;overflow-y:auto!important;
-          display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important;
+          border-radius:.35rem!important;overflow:hidden!important;
+          display:flex!important;flex-direction:column!important;gap:.25rem!important;padding:.4rem!important;
+          visibility:visible!important;opacity:1!important;min-width:16rem!important;max-width:min(28rem,92vw)!important;
         }
         body > .hx-smart-cust-panel[hidden] { display:none!important; }
+        body > .hx-smart-cust-panel .hx-smart-cust-search { width:100%!important;flex:0 0 auto!important;height:2rem!important;min-height:2rem!important; }
+        body > .hx-smart-cust-panel .hx-smart-cust-list {
+          display:block!important;flex:1 1 auto!important;min-height:0!important;max-height:16rem!important;
+          overflow-x:hidden!important;overflow-y:auto!important;border:1px solid #e2e8f0!important;border-radius:.25rem!important;background:#fff!important;
+        }
+        body > .hx-smart-cust-panel .hx-cust-check-item {
+          display:flex!important;flex-direction:row!important;align-items:center!important;gap:.45rem!important;
+          width:100%!important;box-sizing:border-box!important;margin:0!important;padding:.42rem .55rem!important;
+          font-size:.82rem!important;font-weight:500!important;color:#0f172a!important;cursor:pointer!important;
+          line-height:1.35!important;white-space:nowrap!important;
+        }
+        body > .hx-smart-cust-panel .hx-cust-check-item.is-hidden { display:none!important; }
+        body > .hx-smart-cust-panel .hx-cust-check-item:hover { background:#eff6ff!important; }
+        body > .hx-smart-cust-panel .hx-cust-check-item input { flex:0 0 auto!important;width:1rem!important;height:1rem!important;margin:0!important; }
+        body > .hx-smart-cust-panel .hx-cust-check-item > span,
+        body > .hx-smart-cust-panel .hx-picker-label {
+          display:flex!important;align-items:center!important;gap:.35rem!important;flex:1 1 auto!important;min-width:0!important;
+          overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+        }
+        body > .hx-smart-cust-panel .hx-picker-code { flex:0 0 auto!important;font-weight:600!important;opacity:.75!important; }
+        body > .hx-smart-cust-panel .hx-cust-check-item--all {
+          font-weight:700!important;color:#334155!important;border-bottom:1px solid #e2e8f0!important;background:#f8fafc!important;border-radius:.2rem!important;
+        }
+
         @media (max-width:900px) {
           .si-report-page.ora-coll-chrome #hx-coll-filter .ora-filter-actions { margin-inline-start:0;width:100%; }
         }
