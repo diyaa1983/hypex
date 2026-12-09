@@ -4796,43 +4796,64 @@ const oracleRepItemsHandler = async (req, res) => {
       ${stickyToolsHtml}
       </div>
       <style>
-        /* تثبيت الترويسة: التمرير فقط داخل نتائج التقرير */
+        /* سلسلة ارتفاع كاملة — أقوى من hx-scroll-fix — التمرير فقط في .report-sales-result */
+        html:has(.si-report-page.ora-rep-items-chrome),
+        body:has(.si-report-page.ora-rep-items-chrome),
+        body.app-body:has(.si-report-page.ora-rep-items-chrome),
+        body.app-body--embed:has(.si-report-page.ora-rep-items-chrome),
+        body.co-ora-body:has(.si-report-page.ora-rep-items-chrome) {
+          height: 100% !important;
+          max-height: 100% !important;
+          overflow: hidden !important;
+        }
+        body:has(.si-report-page.ora-rep-items-chrome) .app-shell,
+        body.app-body--embed:has(.si-report-page.ora-rep-items-chrome) .app-shell {
+          height: 100% !important;
+          max-height: 100% !important;
+          min-height: 0 !important;
+          overflow: hidden !important;
+          display: flex !important;
+          flex-direction: column !important;
+        }
         body:has(.si-report-page.ora-rep-items-chrome) .main.si-main,
-        body:has(.si-report-page.ora-rep-items-chrome) main.main {
+        body:has(.si-report-page.ora-rep-items-chrome) main.main,
+        body:has(.si-report-page.ora-rep-items-chrome) .app-embed-main,
+        body.app-body--embed:has(.si-report-page.ora-rep-items-chrome) .main.si-main,
+        body.app-body--embed:has(.si-report-page.ora-rep-items-chrome) main.main,
+        body.app-body--embed:has(.si-report-page.ora-rep-items-chrome) .app-embed-main {
           display: flex !important;
           flex-direction: column !important;
           overflow: hidden !important;
           min-height: 0 !important;
           height: 100% !important;
           max-height: 100% !important;
+          flex: 1 1 auto !important;
         }
-        body:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen {
-          flex: 1 1 auto;
-          min-height: 0;
-          height: 100%;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
+        body:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen,
+        body:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen-body,
+        body.app-body--embed:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen,
+        body.app-body--embed:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen-body {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          height: 100% !important;
+          max-height: 100% !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
         }
         body:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen-title {
-          flex: 0 0 auto;
+          flex: 0 0 auto !important;
           position: relative !important;
           top: auto !important;
         }
-        body:has(.si-report-page.ora-rep-items-chrome) .hx-ora-screen-body {
-          flex: 1 1 auto;
-          min-height: 0;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
-        }
         .si-report-page.ora-rep-items-chrome {
-          flex: 1 1 auto;
-          min-height: 0;
-          height: 100%;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          height: 100% !important;
+          max-height: 100% !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
         }
         .si-report-page.ora-rep-items-chrome .ora-report-sticky-chrome {
           flex: 0 0 auto;
@@ -4845,12 +4866,17 @@ const oracleRepItemsHandler = async (req, res) => {
           box-shadow: 0 1px 0 #808080;
         }
         .si-report-page.ora-rep-items-chrome .si-print-area.report-sales-result {
-          flex: 1 1 auto;
-          min-height: 0;
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          height: auto !important;
+          max-height: none !important;
           overflow: auto !important;
+          overflow-x: auto !important;
+          overflow-y: auto !important;
           -webkit-overflow-scrolling: touch;
-          overscroll-behavior: contain;
+          overscroll-behavior: auto;
           padding: 0 .15rem .75rem;
+          touch-action: pan-x pan-y;
         }
         .si-report-page.ora-rep-items-chrome .ora-report-sticky-note {
           margin: 0 0 .15rem;
@@ -5630,19 +5656,17 @@ const oracleRepItemsHandler = async (req, res) => {
           border-color: #1e3a5f;
           color: #fff;
         }
-        .si-report-page.ora-rep-items-chrome .si-print-area.report-sales-result:has(table.ora-year-compare) {
-          overflow-x: auto !important;
+        /* تمرير رأسي+أفقي من منطقة النتائج فقط — لا scrollport داخلي يسرق عجلة الماوس */
+        .si-report-page.ora-rep-items-chrome .si-print-area.report-sales-result {
+          overflow: auto !important;
+          overscroll-behavior: contain;
         }
-        .si-report-page.ora-rep-items-chrome .ora-rep-body:has(table.ora-year-compare) {
-          overflow-x: auto !important;
-          max-width: 100%;
-        }
+        .si-report-page.ora-rep-items-chrome .ora-rep-body:has(table.ora-year-compare),
         .si-report-page.ora-rep-items-chrome .ora-portrait-wrap.ora-year-zoom-wrap,
         .si-report-page.ora-rep-items-chrome .si-table-wrap.ora-portrait-wrap.ora-year-zoom-wrap,
         .ora-portrait-wrap.ora-year-zoom-wrap {
-          overflow-x: auto !important;
-          overflow-y: visible !important;
-          max-width: 100%;
+          overflow: visible !important;
+          max-width: none;
           border: 1px solid #94a3b8;
           border-radius: .35rem;
           background: #fff;
@@ -6022,6 +6046,41 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         window.addEventListener('beforeprint', unpinForPrint);
         window.addEventListener('afterprint', pin);
+      })();
+      (function bindOraResultWheel() {
+        var page = document.querySelector('.si-report-page.ora-rep-items-chrome');
+        var result = document.querySelector('.si-print-area.report-sales-result');
+        if (!page || !result) return;
+        function oraScrollTarget() {
+          // إن كانت منطقة النتائج فعلاً قابلة للتمرير استخدمها، وإلا main
+          if (result.scrollHeight > result.clientHeight + 2 || result.scrollWidth > result.clientWidth + 2) {
+            return result;
+          }
+          var main = document.querySelector('main.si-main, main.app-embed-main, main.main');
+          if (main && (main.scrollHeight > main.clientHeight + 2)) return main;
+          return result;
+        }
+        document.addEventListener('wheel', function (ev) {
+          if (ev.ctrlKey || ev.defaultPrevented) return;
+          var t = ev.target;
+          if (!t || !t.closest) return;
+          if (!t.closest('.si-report-page.ora-rep-items-chrome')) return;
+          if (t.closest('.ora-multi-panel, .ora-multi-list, .ora-report-sticky-chrome, select, textarea, input')) return;
+          var sc = oraScrollTarget();
+          if (!sc) return;
+          var dy = ev.deltaY;
+          var dx = ev.deltaX;
+          if (ev.shiftKey && !dx && dy) { dx = dy; dy = 0; }
+          if (!dy && !dx) return;
+          var maxTop = Math.max(0, sc.scrollHeight - sc.clientHeight);
+          var maxLeft = Math.max(0, sc.scrollWidth - sc.clientWidth);
+          var nextTop = Math.max(0, Math.min(maxTop, sc.scrollTop + dy));
+          var nextLeft = Math.max(0, Math.min(maxLeft, sc.scrollLeft + dx));
+          var moved = false;
+          if (nextTop !== sc.scrollTop) { sc.scrollTop = nextTop; moved = true; }
+          if (nextLeft !== sc.scrollLeft) { sc.scrollLeft = nextLeft; moved = true; }
+          if (moved) ev.preventDefault();
+        }, { passive: false, capture: true });
       })();
       </script>
       <script type="application/json" id="report-sales-reps-json">${repsPickerJson}</script>
