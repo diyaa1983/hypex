@@ -209,6 +209,7 @@ function registerOracleSyncRoutes(router, { guard, ui, q, HUB, KICKER }) {
         title: 'تكامل Oracle — ربط ومزامنة العملاء',
         subtitle: 'اتصال بـ Oracle واستكشاف جداول العملاء ثم مزامنتها إلى Hypex — واجهة Node.',
         actions: [
+          { label: 'إعدادات اتصال Oracle', href: '/system/oracle-settings', primary: true },
           { label: 'لوحة العملاء', href: HUB },
           { label: 'قائمة العملاء', href: '/customers' },
         ],
@@ -294,72 +295,19 @@ function registerOracleSyncRoutes(router, { guard, ui, q, HUB, KICKER }) {
         </div>
       </section>
 
-      <section class="si-surface" style="margin-bottom:.75rem;border-color:${
-        enabled ? '#bbf7d0' : '#fecaca'
-      };background:${enabled ? '#ecfdf5' : '#fef2f2'}">
-        <div class="si-surface-head"><h2>1) ملف الإعداد</h2></div>
-        <div style="padding:0 1.1rem 1rem;white-space:pre-wrap;color:${enabled ? '#166534' : '#991b1b'}">
-المسار: <code dir="ltr">${ui.esc(String(cfg.path || ''))}</code>
-الحالة: ${enabled ? 'مفعّل' : 'غير مفعّل'}
-${!enabled && cfg.status_message ? ui.esc(String(cfg.status_message)) : ''}
-        </div>
-      </section>
-
-      <section class="si-surface" style="margin-bottom:.75rem;border-color:${
-        hasDriver ? '#bbf7d0' : '#fecaca'
-      };background:${hasDriver ? '#ecfdf5' : '#fef2f2'}">
-        <div class="si-surface-head"><h2>2) مشغّل الاتصال (OCI) على هذا الجهاز</h2></div>
-        <div style="padding:0 1.1rem 1rem;white-space:pre-wrap;color:${hasDriver ? '#166534' : '#991b1b'}">
-pdo_oci: ${drivers.pdo_oci ? 'موجود' : 'غير محمّل'}
-oci8: ${drivers.oci8 ? 'موجود' : 'غير محمّل'}
-pdo_odbc: ${drivers.pdo_odbc ? 'موجود' : 'غير محمّل'}
-${!hasDriver ? '\nثبّت Oracle Instant Client وفعّل pdo_oci أو oci8 ثم أعد تشغيل الخدمات.' : ''}
-        </div>
-      </section>
-
-      <section class="si-surface" style="margin-bottom:.75rem">
+            <section class="si-surface" style="margin-bottom:.75rem;border-color:#93c5fd;background:#eff6ff">
         <div class="si-surface-head"><h2>إعداد الاتصال</h2></div>
-        <form method="post" action="/customers/oracle-sync/action" class="js-oracle-action-form" data-wait="جاري حفظ الإعداد…" style="padding:1rem 1.1rem">
-          <input type="hidden" name="action" value="save_config">
-          <input type="hidden" name="cfg_charset" value="${ui.esc(String(cfg.charset || 'AL32UTF8'))}">
-          <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:end">
-            <label style="display:flex;align-items:center;gap:.35rem;font-size:.85rem;font-weight:700">
-              <input type="checkbox" name="cfg_enabled" value="1" ${
-                enabled || !cfg.file_exists ? 'checked' : ''
-              }> مفعّل
-            </label>
-            <label style="flex:1 1 10rem"><span class="muted" style="font-size:.75rem;display:block">Host</span>
-              <input class="si-field" name="cfg_host" required value="${ui.esc(
-                String(cfg.host || '192.168.100.2')
-              )}"></label>
-            <label style="flex:0 1 6rem"><span class="muted" style="font-size:.75rem;display:block">Port</span>
-              <input class="si-field" name="cfg_port" type="number" value="${ui.esc(
-                String(cfg.port || 1521)
-              )}"></label>
-            <label style="flex:1 1 8rem"><span class="muted" style="font-size:.75rem;display:block">SID</span>
-              <input class="si-field" name="cfg_sid" value="${ui.esc(String(cfg.sid || 'taqwa'))}"></label>
-            <label style="flex:1 1 8rem"><span class="muted" style="font-size:.75rem;display:block">Service Name</span>
-              <input class="si-field" name="cfg_service" value="${ui.esc(
-                String(cfg.service_name || '')
-              )}"></label>
-            <label style="flex:1 1 8rem"><span class="muted" style="font-size:.75rem;display:block">User</span>
-              <input class="si-field" name="cfg_user" required value="${ui.esc(String(cfg.user || ''))}"></label>
-            <label style="flex:1 1 8rem"><span class="muted" style="font-size:.75rem;display:block">Password${
-              passPh ? ' (فارغ = الإبقاء)' : ''
-            }</span>
-              <input class="si-field" type="password" name="cfg_pass" value="" autocomplete="new-password" ${
-                passPh ? '' : 'required'
-              }></label>
-            <label style="flex:1 1 10rem"><span class="muted" style="font-size:.75rem;display:block">ODBC DSN</span>
-              <input class="si-field" name="cfg_odbc" value="${ui.esc(String(cfg.odbc_dsn || ''))}"></label>
-          </div>
-          <div style="margin-top:.85rem">
-            <button class="si-btn si-btn--primary" type="submit">حفظ الإعداد على هذا السيرفر</button>
-          </div>
-        </form>
+        <div style="padding:1rem 1.1rem">
+          <p class="muted" style="margin:0 0 .75rem;line-height:1.55">
+            إعداد Host / User / كلمة المرور في شاشة مستقلة ضمن إعدادات النظام.
+            الحالة: <strong>${enabled ? 'مفعّل' : 'غير مفعّل'}</strong>
+            · مشغّل OCI: <strong>${hasDriver ? 'متوفر' : 'غير محمّل'}</strong>
+          </p>
+          <a class="si-btn si-btn--primary" href="/system/oracle-settings">فتح إعدادات اتصال Oracle</a>
+        </div>
       </section>
 
-      <section class="si-surface" style="margin-bottom:.75rem">
+<section class="si-surface" style="margin-bottom:.75rem">
         <div class="si-surface-head"><h2>اختبار واكتشاف ومزامنة</h2></div>
         <div style="padding:1rem 1.1rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">
           <form method="post" action="/customers/oracle-sync/action" class="js-oracle-action-form" data-wait="جاري اختبار الاتصال بـ Oracle…">

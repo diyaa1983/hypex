@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const multer = require('multer');
 const auth = require('../auth');
@@ -31,6 +33,7 @@ const PREFIXES = [
   '/system/tax-rates',
   '/system/backup',
   '/system/einvoice',
+  '/system/oracle-settings',
   '/system/no-order-reasons',
 ];
 
@@ -1739,5 +1742,190 @@ router.post('/system/einvoice/copy-galaxy', async (req, res) => {
       encodeURIComponent(result.message || result.error || '')
   );
 });
+
+
+
+function readOracleLocalPass() {
+  const cfgPath = path.join(__dirname, '..', '..', '..', 'config', 'oracle.local.php');
+  try {
+    const raw = fs.readFileSync(cfgPath, 'utf8');
+    const m = raw.match(/['"]pass['"]\s*=>\s*['"]([^'"]*)['"]/);
+    return m ? String(m[1] || '') : '';
+  } catch {
+    return '';
+  }
+}
+
+function canOracleSettings(user) {
+  return (
+    can(user, 'oracle_settings') ||
+    can(user, 'settings') ||
+    can(user, 'oracle_customers_sync')
+  );
+}
+
+router.get('/system/oracle-settings', async (req, res) => {
+  if (!canOracleSettings(req.session.user)) return forbid(res);
+  try {
+    await svc.ensureOracleSettingsScreen();
+  } catch (e) {
+    console.error('ensureOracleSettingsScreen', e.message || e);
+  }
+  const { runOracleAction } = require('../customers/oracleWorker');
+  let status = {};
+  try {
+    status = runOracleAction('status') || {};
+  } catch (e) {
+    status = { ok: false, error: e.message || String(e) };
+  }
+  const cfg = status.config || {};
+  const drivers = status.drivers || {};
+  const enabled = !!(status.enabled || cfg.enabled);
+  const hasDriver = !!status.has_driver;
+  const savedPass = readOracleLocalPass();
+  const passPh = !!cfg.has_password || savedPass !== '';
+  const msg = String(req.query.msg || '');
+  const err = String(req.query.err || '');
+  const eyeSvg =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+  const body = `
+    <div class="si-stage">
+      ${ui.hero({
+        mark: 'Or',
+        kicker: KICKER,
+        title: 'إعدادات اتصال Oracle',
+        subtitle: 'ربط هايبكس بقاعدة Oracle لهذا السيرفر — مستقل عن شاشة مزامنة العملاء.',
+        actions: [
+          { label: 'إعدادات النظام', href: '/system/settings' },
+          { label: 'تكامل العملاء', href: '/customers/oracle-sync' },
+          { label: 'لوحة النظام', href: HUB },
+        ],
+      })}
+      ${flashHtml(msg, err)}
+      <section class="si-surface" style="margin-bottom:.75rem;border-color:${
+        enabled ? '#bbf7d0' : '#fecaca'
+      };background:${enabled ? '#ecfdf5' : '#fef2f2'}">
+        <div class="si-surface-head"><h2>ملف الإعداد</h2></div>
+        <div style="padding:0 1.1rem 1rem;white-space:pre-wrap;color:${enabled ? '#166534' : '#991b1b'}">
+المسار: <code dir="ltr">${ui.esc(String(cfg.path || ''))}</code>
+الحالة: ${enabled ? 'مفعّل' : 'غير مفعّل'}
+${!enabled && cfg.status_message ? ui.esc(String(cfg.status_message)) : ''}
+        </div>
+      </section>
+      <section class="si-surface" style="margin-bottom:.75rem;border-color:${
+        hasDriver ? '#bbf7d0' : '#fecaca'
+      };background:${hasDriver ? '#ecfdf5' : '#fef2f2'}">
+        <div class="si-surface-head"><h2>مشغّلات PHP</h2></div>
+        <div style="padding:0 1.1rem 1rem;white-space:pre-wrap;color:${hasDriver ? '#166534' : '#991b1b'}">
+pdo_oci: ${drivers.pdo_oci ? 'موجود' : 'غير محمّل'}
+oci8: ${drivers.oci8 ? 'موجود' : 'غير محمّل'}
+pdo_odbc: ${drivers.pdo_odbc ? 'موجود' : 'غير محمّل'}
+${!hasDriver ? '\nثبّت Oracle Instant Client وفعّل pdo_oci أو oci8 ثم أعد تشغيل الخدمات.' : ''}
+        </div>
+      </section>
+      <section class="si-surface" style="margin-bottom:.75rem">
+        <div class="si-surface-head"><h2>إعداد الاتصال</h2></div>
+        <form method="post" action="/system/oracle-settings" style="padding:1rem 1.1rem">
+          <input type="hidden" name="action" value="save_config">
+          <input type="hidden" name="cfg_charset" value="${ui.esc(String(cfg.charset || 'AL32UTF8'))}">
+          <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:end">
+            <label style="display:flex;align-items:center;gap:.35rem;font-size:.85rem;font-weight:700">
+              <input type="checkbox" name="cfg_enabled" value="1" ${
+                enabled || !cfg.file_exists ? 'checked' : ''
+              }> مفعّل
+            </label>
+            <label style="flex:1 1 10rem"><span class="muted" style="font-size:.75rem;display:block">Host</span>
+              <input class="si-field" name="cfg_host" required value="${ui.esc(String(cfg.host || ''))}"></label>
+            <label style="flex:0 1 6rem"><span class="muted" style="font-size:.75rem;display:block">Port</span>
+              <input class="si-field" name="cfg_port" type="number" value="${ui.esc(String(cfg.port || 1521))}"></label>
+            <label style="flex:1 1 8rem"><span class="muted" style="font-size:.75rem;display:block">SID</span>
+              <input class="si-field" name="cfg_sid" value="${ui.esc(String(cfg.sid || ''))}"></label>
+            <label style="flex:1 1 8rem"><span class="muted" style="font-size:.75rem;display:block">Service Name</span>
+              <input class="si-field" name="cfg_service" value="${ui.esc(String(cfg.service_name || ''))}"></label>
+            <label style="flex:1 1 10rem"><span class="muted" style="font-size:.75rem;display:block">اسم المستخدم</span>
+              <input class="si-field" name="cfg_user" required autocomplete="username" value="${ui.esc(String(cfg.user || ''))}"></label>
+            <label style="flex:1 1 12rem"><span class="muted" style="font-size:.75rem;display:block">كلمة السر</span>
+              <span style="display:flex;align-items:center;gap:.35rem">
+                <input class="si-field" id="ora-cfg-pass" type="password" name="cfg_pass" value="${ui.esc(savedPass)}" autocomplete="current-password" style="flex:1;min-width:0" ${
+                  passPh ? '' : 'required'
+                }>
+                <button type="button" class="si-btn" id="ora-cfg-pass-toggle" title="إظهار / إخفاء كلمة السر" aria-label="إظهار كلمة السر" style="flex:0 0 auto;padding:.45rem .55rem;line-height:0">${eyeSvg}</button>
+              </span>
+            </label>
+            <label style="flex:1 1 10rem"><span class="muted" style="font-size:.75rem;display:block">ODBC DSN</span>
+              <input class="si-field" name="cfg_odbc" value="${ui.esc(String(cfg.odbc_dsn || ''))}"></label>
+          </div>
+          <div style="margin-top:.85rem;display:flex;flex-wrap:wrap;gap:.5rem">
+            <button class="si-btn si-btn--primary" type="submit">حفظ الإعداد على هذا السيرفر</button>
+          </div>
+        </form>
+        <script>
+        (function () {
+          var input = document.getElementById('ora-cfg-pass');
+          var btn = document.getElementById('ora-cfg-pass-toggle');
+          if (!input || !btn) return;
+          btn.addEventListener('click', function () {
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-label', show ? 'إخفاء كلمة السر' : 'إظهار كلمة السر');
+            btn.style.opacity = show ? '1' : '.75';
+          });
+        })();
+        </script>
+      </section>
+      <section class="si-surface" style="margin-bottom:.75rem">
+        <div class="si-surface-head"><h2>اختبار</h2></div>
+        <div style="padding:1rem 1.1rem;display:flex;flex-wrap:wrap;gap:.5rem">
+          <form method="post" action="/system/oracle-settings">
+            <input type="hidden" name="action" value="test">
+            <button class="si-btn si-btn--primary" type="submit">اختبار الاتصال</button>
+          </form>
+          <a class="si-btn" href="/customers/oracle-sync">تكامل ومزامنة العملاء</a>
+        </div>
+      </section>
+    </div>`;
+
+  res.send(
+    ui.salesPage({
+      user: req.session.user,
+      title: 'إعدادات اتصال Oracle',
+      bodyHtml: body,
+    })
+  );
+});
+
+router.post('/system/oracle-settings', (req, res) => {
+  if (!canOracleSettings(req.session.user)) return forbid(res);
+  const { runOracleAction } = require('../customers/oracleWorker');
+  const action = String(req.body.action || '');
+  let result = {};
+  try {
+    if (action === 'save_config') {
+      result = runOracleAction('save_config', {
+        enabled: !!(req.body.cfg_enabled || req.body.cfg_enabled === '1'),
+        host: String(req.body.cfg_host || ''),
+        port: Number(req.body.cfg_port || 1521) || 1521,
+        sid: String(req.body.cfg_sid || ''),
+        service_name: String(req.body.cfg_service || ''),
+        user: String(req.body.cfg_user || ''),
+        pass: String(req.body.cfg_pass || ''),
+        charset: String(req.body.cfg_charset || 'AL32UTF8'),
+        odbc_dsn: String(req.body.cfg_odbc || ''),
+      });
+    } else if (action === 'test') {
+      result = runOracleAction('test');
+    } else {
+      result = { ok: false, error: 'عملية غير معروفة' };
+    }
+  } catch (e) {
+    result = { ok: false, error: e.message || String(e) };
+  }
+  const ok = !!(result && result.ok);
+  const text = String((result && (result.message || result.error)) || (ok ? 'تم' : 'فشل'));
+  const q = ok ? 'msg=' + encodeURIComponent(text) : 'err=' + encodeURIComponent(text);
+  res.redirect('/system/oracle-settings?' + q);
+});
+
 
 module.exports = router;

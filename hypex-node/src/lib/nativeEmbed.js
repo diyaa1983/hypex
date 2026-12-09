@@ -42,6 +42,7 @@ const DOC_ID_ROUTES = {
   sales_reps: { byId: (id) => `/sales-reps/${id}`, fresh: '/sales-reps/new', list: '/sales-reps' },
   items: { byId: (id) => `/inventory/items?id=${id}`, fresh: '/inventory/items', list: '/inventory/items' },
   oracle_customers_sync: { list: '/customers/oracle-sync' },
+  oracle_settings: { list: '/system/oracle-settings' },
   menu_hub: { list: '/app' },
   dashboard: { list: '/app' },
 };

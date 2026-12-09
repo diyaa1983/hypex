@@ -567,6 +567,7 @@ return [
                         ['r' => 'system_backup', 'label' => 'النسخ الاحتياطي', 'icon' => '💾'],
                         ['r' => 'tax_rates_settings', 'label' => 'معدّلات الضريبة', 'icon' => '%'],
                         ['r' => 'einvoice_settings', 'label' => 'إعدادات الفوترة', 'icon' => '🧾'],
+                        ['r' => 'oracle_settings', 'label' => 'إعدادات اتصال Oracle', 'icon' => '🔗'],
                         ['r' => 'report_audit_log', 'label' => 'حركات التعديل', 'icon' => '📝'],
                         ['r' => 'system_error_log', 'label' => 'سجل أخطاء النظام', 'icon' => '⚠'],
                         ['r' => 'sales_invoice_gps', 'label' => 'مواقع فواتير البيع', 'icon' => '📍'],

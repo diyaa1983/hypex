@@ -335,6 +335,39 @@ async function ensureOracleRepItemSalesScreen() {
 }
 
 
+
+async function ensureOracleSettingsScreen() {
+  const code = 'oracle_settings';
+  const nameAr = 'إعدادات اتصال Oracle';
+  let rows = await q(`SELECT id FROM sys_screen WHERE code = ? LIMIT 1`, [code]);
+  let screenId = Number(rows[0]?.id || 0);
+  if (!screenId) {
+    const maxRows = await q(`SELECT IFNULL(MAX(sort_order), 0) AS m FROM sys_screen`);
+    const nextOrder = Math.max(Number(maxRows[0]?.m || 0) + 10, 525);
+    await q(
+      `INSERT INTO sys_screen (code, name_ar, screen_type, sort_order) VALUES (?, ?, 'screen', ?)`,
+      [code, nameAr, nextOrder]
+    );
+    rows = await q(`SELECT id FROM sys_screen WHERE code = ? LIMIT 1`, [code]);
+    screenId = Number(rows[0]?.id || 0);
+  }
+  if (!screenId) return false;
+  await q(
+    `INSERT IGNORE INTO sys_group_permission (group_id, screen_id, allowed)
+     SELECT gp.group_id, ?, 1
+     FROM sys_screen s_old
+     INNER JOIN sys_group_permission gp ON gp.screen_id = s_old.id AND gp.allowed = 1
+     WHERE s_old.code IN ('settings', 'oracle_customers_sync')`,
+    [screenId]
+  );
+  await q(
+    `INSERT IGNORE INTO sys_group_permission (group_id, screen_id, allowed)
+     SELECT g.id, ?, 1 FROM sys_group g WHERE g.code IN ('ADMINS', 'administrators', 'admin')`,
+    [screenId]
+  );
+  return true;
+}
+
 async function ensureOracleItemMovesScreen() {
   const code = 'report_oracle_item_moves';
   const nameAr = 'كشف حركات مادة Oracle';
@@ -632,6 +665,11 @@ async function listPermissionsMatrix(groupId = 0, opts = {}) {
     await ensureOracleRepItemSalesScreen();
   } catch (e) {
     console.error('ensureOracleRepItemSalesScreen', e.message || e);
+  }
+  try {
+    await ensureOracleSettingsScreen();
+  } catch (e) {
+    console.error('ensureOracleSettingsScreen', e.message || e);
   }
   try {
     await ensureOracleItemMovesScreen();
@@ -2388,6 +2426,7 @@ module.exports = {
   listPermissionsMatrix,
   ensureReportSalesRepCustomersScreen,
   ensureOracleRepCollectionsScreen,
+  ensureOracleSettingsScreen,
   ensureSalesRepTourMapScreen,
   savePermissions,
   backfillInheritActionsForAllGroups,

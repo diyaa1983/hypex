@@ -52,6 +52,13 @@ const systemCatalog = [
         kind: 'list',
       },
       {
+        r: 'oracle_settings',
+        label: 'إعدادات اتصال Oracle',
+        icon: '🔗',
+        path: '/system/oracle-settings',
+        kind: 'list',
+      },
+      {
         r: 'report_audit_log',
         label: 'حركات التعديل',
         icon: '📝',

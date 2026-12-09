@@ -2026,36 +2026,7 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
       .filter((k) => k !== 'base')
       .map((k) => ({ key: k, ...(cand[k] || {}) }))
       .sort((a, b) => (Number(a.d_sum) || 999) - (Number(b.d_sum) || 999));
-    const candTable =
-      candRows.length > 0
-        ? `<div class="no-print" style="margin:0 0 .75rem;overflow:auto;max-width:100%">
-            <table class="si-table" style="font-size:.75rem;min-width:36rem">
-              <thead><tr>
-                <th>المعادلة</th><th>الصافي</th><th>التكلفة</th>
-                <th>Δ صافي عن Forms</th><th>Δ تكلفة عن Forms</th><th>المجموع</th>
-              </tr></thead>
-              <tbody>
-                ${candRows
-                  .slice(0, 12)
-                  .map(
-                    (c) => `<tr${c.key === f.formula ? ' style="font-weight:800;background:#eef6ff"' : ''}>
-                  <td><code>${esc(c.key)}</code>${c.key === f.formula ? ' ← المعتمد' : ''}</td>
-                  <td class="si-num" dir="ltr">${esc(fmtAmt(c.net || 0))}</td>
-                  <td class="si-num" dir="ltr">${esc(fmtAmt(c.cost || 0))}</td>
-                  <td class="si-num" dir="ltr">${esc(fmtAmt(c.d_net || 0))}</td>
-                  <td class="si-num" dir="ltr">${esc(fmtAmt(c.d_cost || 0))}</td>
-                  <td class="si-num" dir="ltr">${esc(fmtAmt(c.d_sum || 0))}</td>
-                </tr>`
-                  )
-                  .join('')}
-              </tbody>
-            </table>
-            <p class="muted" style="margin:.35rem 0 0;font-size:.72rem">هدف Forms: صافي <span dir="ltr">${esc(
-              fmtAmt(f.forms_target_net || 10213.988)
-            )}</span> / تكلفة <span dir="ltr">${esc(fmtAmt(f.forms_target_cost || 4801.379))}</span>
-            — إن ظهر صف بـ Δ≈0 فهو المطابق. صَوّر هذا الجدول إن بقي فرق.</p>
-          </div>`
-        : '';
+    const candTable = ''; /* مخفي: جدول مقارنة المعادلات */
     const alt20 = f.alt_to_20 && typeof f.alt_to_20 === 'object' ? f.alt_to_20 : null;
     const altTot = alt20 && alt20.totals ? alt20.totals : null;
     const formsHint = String(f.forms_period_hint || '');
@@ -2100,19 +2071,8 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
             </table>
           </div>`
         : '';
-    const diag =
-      f.formula
-        ? `${altBanner}<p class="muted no-print" style="margin:0 0 .35rem;font-size:.8rem;line-height:1.6">
-            معادلة: <code>${esc(String(f.formula))}</code>
-            · Δ عن Forms: <span dir="ltr">${esc(fmtAmt(f.formula_delta || 0))}</span>
-            · SELL: <span dir="ltr">${esc(fmtAmt(f.gross_raw || 0))}</span>
-            · بعد خصم%: <span dir="ltr">${esc(fmtAmt(f.gross_disc_pct || 0))}</span>
-            · خصم فاتورة: <span dir="ltr">${esc(fmtAmt(f.vou_disc || 0))}</span>
-            · مبلغ خصم البنود: <span dir="ltr">${esc(fmtAmt(f.disc_amt || 0))}</span>
-            · ضريبة MAX: <span dir="ltr">${esc(fmtAmt(f.tax_max || 0))}</span>
-            · تكلفة بونص: <span dir="ltr">${esc(fmtAmt(f.bonus_cost || 0))}</span>
-          </p>${candTable}${invTable}`
-        : '';
+    /* إخفاء جدول/سطر المعادلة — تبقى بيانات التقرير والفواتير */
+    const diag = f.formula ? `${altBanner}${invTable}` : '';
     tableBlock =
       diag +
       ui.tableSurface(

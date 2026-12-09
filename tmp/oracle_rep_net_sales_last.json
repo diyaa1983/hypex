@@ -1,0 +1,290 @@
+{
+    "ok": true,
+    "message": "",
+    "rows": [
+        {
+            "rep_no": 1,
+            "rep_name": "شركة",
+            "inv_cnt": 5,
+            "net": 1910.689,
+            "cost": 1463.976,
+            "profit": 446.713,
+            "profit_pct": 23.38
+        },
+        {
+            "rep_no": 3,
+            "rep_name": "سامي عريقات 0799958880",
+            "inv_cnt": 4,
+            "net": 3119.292,
+            "cost": 1071.592,
+            "profit": 2047.7,
+            "profit_pct": 65.646
+        },
+        {
+            "rep_no": 6,
+            "rep_name": "سيف  مسعود",
+            "inv_cnt": 3,
+            "net": -560.829,
+            "cost": 255.689,
+            "profit": -816.518,
+            "profit_pct": 145.591
+        },
+        {
+            "rep_no": 12,
+            "rep_name": "علي حياصات 0797937902",
+            "inv_cnt": 16,
+            "net": 12288.326,
+            "cost": 6343.604,
+            "profit": 5944.722,
+            "profit_pct": 48.377
+        },
+        {
+            "rep_no": 30,
+            "rep_name": "محمد حسن 0791490956",
+            "inv_cnt": 13,
+            "net": 11110.585,
+            "cost": 5267.635,
+            "profit": 5842.95,
+            "profit_pct": 52.589
+        },
+        {
+            "rep_no": 36,
+            "rep_name": "وجدي داوود 0796551558",
+            "inv_cnt": 3,
+            "net": 3257.624,
+            "cost": 1120.161,
+            "profit": 2137.463,
+            "profit_pct": 65.614
+        },
+        {
+            "rep_no": 38,
+            "rep_name": "جاد الحاج 0799009081",
+            "inv_cnt": 1,
+            "net": -411.933,
+            "cost": -217.788,
+            "profit": -194.145,
+            "profit_pct": 47.13
+        },
+        {
+            "rep_no": 40,
+            "rep_name": "شريف الخضراء 0792121401",
+            "inv_cnt": 2,
+            "net": 900.431,
+            "cost": 535.076,
+            "profit": 365.355,
+            "profit_pct": 40.576
+        },
+        {
+            "rep_no": 41,
+            "rep_name": "راكان فيصل 0792300270",
+            "inv_cnt": 6,
+            "net": 3577.807,
+            "cost": 1364.708,
+            "profit": 2213.099,
+            "profit_pct": 61.856
+        },
+        {
+            "rep_no": 43,
+            "rep_name": "فادي الطنيب 0797475762",
+            "inv_cnt": 6,
+            "net": 2064.743,
+            "cost": 796.178,
+            "profit": 1268.565,
+            "profit_pct": 61.439
+        }
+    ],
+    "totals": {
+        "inv_cnt": 59,
+        "net": 37256.735,
+        "cost": 18000.831,
+        "profit": 19255.904,
+        "profit_pct": 51.684
+    },
+    "filters": {
+        "from": "2026-12-01",
+        "to": "2026-12-09",
+        "store": 4,
+        "rep_from": null,
+        "rep_to": null,
+        "sale_type": 9,
+        "comp_num": 1,
+        "rep_key": "man_num",
+        "formula": "with_returns_disc_pct",
+        "forms_target_net": 10213.988,
+        "forms_target_cost": 4801.379,
+        "formula_delta": 40242.199,
+        "gross_raw": 42335.494,
+        "gross_btax": 42335.494,
+        "gross_disc_pct": 42335.494,
+        "gross_ex_tax": 36701.785,
+        "sell_tax_gap": 0,
+        "vou_disc": 1220.689,
+        "disc_amt": 0,
+        "disc_sum": 0,
+        "tax_max": 2555.285,
+        "tax_sum": 6385.119,
+        "bonus_sell": 3949.232,
+        "bonus_cost": 1642.533,
+        "pure_bonus_sell": 0,
+        "pure_bonus_cost": 0,
+        "cost_qty_only": 17812.615,
+        "cost_with_bonus": 19455.15,
+        "returns_net": 3858.07,
+        "returns_cost": 1454.319,
+        "candidates": {
+            "disc_pct_bonus_cost": {
+                "net": 41114.805,
+                "cost": 19455.15,
+                "profit": 21659.655,
+                "profit_pct": 52.681,
+                "d_net": 30900.817,
+                "d_cost": 14653.771,
+                "d_sum": 45554.588
+            },
+            "disc_pct_qty_cost": {
+                "net": 41114.805,
+                "cost": 17812.615,
+                "profit": 23302.19,
+                "profit_pct": 56.676,
+                "d_net": 30900.817,
+                "d_cost": 13011.236,
+                "d_sum": 43912.053
+            },
+            "disc_pct_taxmax_bonus": {
+                "net": 38559.52,
+                "cost": 19455.15,
+                "profit": 19104.37,
+                "profit_pct": 49.545,
+                "d_net": 28345.532,
+                "d_cost": 14653.771,
+                "d_sum": 42999.303
+            },
+            "disc_old_qty_cost": {
+                "net": 41114.805,
+                "cost": 17812.615,
+                "profit": 23302.19,
+                "profit_pct": 56.676,
+                "d_net": 30900.817,
+                "d_cost": 13011.236,
+                "d_sum": 43912.053
+            },
+            "disc_old_bonus_cost": {
+                "net": 41114.805,
+                "cost": 19455.15,
+                "profit": 21659.655,
+                "profit_pct": 52.681,
+                "d_net": 30900.817,
+                "d_cost": 14653.771,
+                "d_sum": 45554.588
+            },
+            "disc_old_taxmax_bonus": {
+                "net": 38559.52,
+                "cost": 19455.15,
+                "profit": 19104.37,
+                "profit_pct": 49.545,
+                "d_net": 28345.532,
+                "d_cost": 14653.771,
+                "d_sum": 42999.303
+            },
+            "raw_vd_qty": {
+                "net": 41114.805,
+                "cost": 17812.615,
+                "profit": 23302.19,
+                "profit_pct": 56.676,
+                "d_net": 30900.817,
+                "d_cost": 13011.236,
+                "d_sum": 43912.053
+            },
+            "raw_vd_bonus": {
+                "net": 41114.805,
+                "cost": 19455.15,
+                "profit": 21659.655,
+                "profit_pct": 52.681,
+                "d_net": 30900.817,
+                "d_cost": 14653.771,
+                "d_sum": 45554.588
+            },
+            "btax_vd_qty": {
+                "net": 41114.805,
+                "cost": 17812.615,
+                "profit": 23302.19,
+                "profit_pct": 56.676,
+                "d_net": 30900.817,
+                "d_cost": 13011.236,
+                "d_sum": 43912.053
+            },
+            "btax_vd_bonus": {
+                "net": 41114.805,
+                "cost": 19455.15,
+                "profit": 21659.655,
+                "profit_pct": 52.681,
+                "d_net": 30900.817,
+                "d_cost": 14653.771,
+                "d_sum": 45554.588
+            },
+            "btax_vd_taxmax_bonus": {
+                "net": 38559.52,
+                "cost": 19455.15,
+                "profit": 19104.37,
+                "profit_pct": 49.545,
+                "d_net": 28345.532,
+                "d_cost": 14653.771,
+                "d_sum": 42999.303
+            },
+            "ex_tax_vd_bonus": {
+                "net": 35481.096,
+                "cost": 19455.15,
+                "profit": 16025.946,
+                "profit_pct": 45.168,
+                "d_net": 25267.108,
+                "d_cost": 14653.771,
+                "d_sum": 39920.879
+            },
+            "ex_tax_vd_qty": {
+                "net": 35481.096,
+                "cost": 17812.615,
+                "profit": 17668.481,
+                "profit_pct": 49.797,
+                "d_net": 25267.108,
+                "d_cost": 13011.236,
+                "d_sum": 38278.344
+            },
+            "disc_pct_minus_pure_bonus": {
+                "net": 41114.805,
+                "cost": 19455.15,
+                "profit": 21659.655,
+                "profit_pct": 52.681,
+                "d_net": 30900.817,
+                "d_cost": 14653.771,
+                "d_sum": 45554.588
+            },
+            "disc_pct_taxsum_bonus": {
+                "net": 34729.686,
+                "cost": 19455.15,
+                "profit": 15274.536,
+                "profit_pct": 43.981,
+                "d_net": 24515.698,
+                "d_cost": 14653.771,
+                "d_sum": 39169.469
+            },
+            "with_returns_disc_pct": {
+                "net": 37256.735,
+                "cost": 18000.831,
+                "profit": 19255.904,
+                "profit_pct": 51.684,
+                "d_net": 27042.747,
+                "d_cost": 13199.452,
+                "d_sum": 40242.199
+            },
+            "base": {
+                "net": 37256.735,
+                "cost": 18000.831,
+                "profit": 19255.904,
+                "profit_pct": 51.684,
+                "d_net": 27042.747,
+                "d_cost": 13199.452,
+                "d_sum": 40242.199
+            }
+        }
+    }
+}

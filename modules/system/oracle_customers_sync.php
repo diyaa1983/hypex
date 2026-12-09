@@ -186,7 +186,7 @@ $passPlaceholder = is_file($cfgPath) && trim((string) ($cfg['pass'] ?? '')) !== 
 <div class="card" style="max-width:1100px;">
     <h2 style="margin-top:0;">تكامل Oracle — تجربة العملاء</h2>
     <p class="muted" style="margin-top:0;">
-        اتصال تجريبي بـ Oracle واستكشاف جداول العملاء ثم مزامنتها إلى Hypex.
+        استكشاف جداول العملاء ومزامنتها إلى Hypex. إعداد الاتصال من شاشة إعدادات النظام.
     </p>
 
     <div id="oracle-action-result" style="min-height:0;">
@@ -207,73 +207,15 @@ $passPlaceholder = is_file($cfgPath) && trim((string) ($cfg['pass'] ?? '')) !== 
         <?php endif; ?>
     </div>
 
-    <div class="oracle-status-box <?= $cfgEnabled ? 'oracle-status-box--ok' : 'oracle-status-box--err' ?>" style="white-space:pre-wrap;padding:0.75rem 1rem;border-radius:10px;margin:0.75rem 0;border:1px solid <?= $cfgEnabled ? '#bbf7d0' : '#fecaca' ?>;background:<?= $cfgEnabled ? '#ecfdf5' : '#fef2f2' ?>;color:<?= $cfgEnabled ? '#166534' : '#991b1b' ?>;">
-        <strong>1) ملف الإعداد</strong><br>
-        المسار: <code><?= esc($cfgPath) ?></code><br>
-        الحالة: <?= $cfgEnabled ? 'مفعّل' : 'غير مفعّل' ?><br>
-        <?php if (!$cfgEnabled): ?>
-            <?= esc(oracle_config_status_message()) ?><br>
-            <strong>مهم:</strong> احفظ الإعداد من النموذج أدناه (لا تعتمد على example فقط).
-            على السيرفر يكون المسار غالباً: <code>C:\xampp\htdocs\system\config\oracle.local.php</code>
-        <?php endif; ?>
-    </div>
-
-    <div class="oracle-status-box <?= oracle_php_has_oracle_driver() ? 'oracle-status-box--ok' : 'oracle-status-box--err' ?>" style="white-space:pre-wrap;padding:0.75rem 1rem;border-radius:10px;margin:0.75rem 0;border:1px solid <?= oracle_php_has_oracle_driver() ? '#bbf7d0' : '#fecaca' ?>;background:<?= oracle_php_has_oracle_driver() ? '#ecfdf5' : '#fef2f2' ?>;color:<?= oracle_php_has_oracle_driver() ? '#166534' : '#991b1b' ?>;">
-        <strong>2) مشغّلات PHP على هذا الجهاز</strong><br>
-        pdo_oci: <?= !empty($drivers['pdo_oci']) ? 'موجود' : 'غير محمّل' ?><br>
-        oci8: <?= !empty($drivers['oci8']) ? 'موجود' : 'غير محمّل' ?><br>
-        pdo_odbc: <?= !empty($drivers['pdo_odbc']) ? 'موجود' : 'غير محمّل' ?>
-        <?php if (!oracle_php_has_oracle_driver()): ?>
-            <br><br>
-            <strong>هذا سبب فشل «اختبار الاتصال» بعد تفعيل الملف.</strong><br>
-            ثبّت Oracle Instant Client + فعّل <code>pdo_oci</code> أو <code>oci8</code> في php.ini لـ XAMPP ثم أعد تشغيل Apache.
-        <?php endif; ?>
-    </div>
-
-    <h3>إعداد الاتصال (يحفظ oracle.local.php هنا)</h3>
-    <form method="post" class="report-sales-filters" style="margin-bottom:1.25rem;">
-        <input type="hidden" name="action" value="save_config">
-        <div class="form-row" style="flex-wrap:wrap;gap:0.75rem;">
-            <label class="field" style="flex:0 0 auto;">
-                <span class="field-label">
-                    <input type="checkbox" name="cfg_enabled" value="1" <?= !empty($cfg['enabled']) || !is_file($cfgPath) ? 'checked' : '' ?>>
-                    مفعّل
-                </span>
-            </label>
-            <label class="field" style="flex:1 1 10rem;">
-                <span class="field-label">Host</span>
-                <input class="input" name="cfg_host" value="<?= esc((string) ($cfg['host'] ?? '192.168.100.2')) ?>" required>
-            </label>
-            <label class="field" style="flex:0 1 6rem;">
-                <span class="field-label">Port</span>
-                <input class="input" name="cfg_port" type="number" value="<?= esc((string) ($cfg['port'] ?? 1521)) ?>">
-            </label>
-            <label class="field" style="flex:1 1 8rem;">
-                <span class="field-label">SID</span>
-                <input class="input" name="cfg_sid" value="<?= esc((string) ($cfg['sid'] ?? 'taqwa')) ?>">
-            </label>
-            <label class="field" style="flex:1 1 8rem;">
-                <span class="field-label">Service Name (اختياري)</span>
-                <input class="input" name="cfg_service" value="<?= esc((string) ($cfg['service_name'] ?? '')) ?>">
-            </label>
-            <label class="field" style="flex:1 1 8rem;">
-                <span class="field-label">User</span>
-                <input class="input" name="cfg_user" value="<?= esc((string) ($cfg['user'] ?? '')) ?>" required>
-            </label>
-            <label class="field" style="flex:1 1 8rem;">
-                <span class="field-label">Password<?= $passPlaceholder ? ' (اتركه فارغاً للإبقاء)' : '' ?></span>
-                <input class="input" type="password" name="cfg_pass" value="" autocomplete="new-password" <?= $passPlaceholder ? '' : 'required' ?>>
-            </label>
-            <label class="field" style="flex:1 1 10rem;">
-                <span class="field-label">ODBC DSN (اختياري)</span>
-                <input class="input" name="cfg_odbc" value="<?= esc((string) ($cfg['odbc_dsn'] ?? '')) ?>" placeholder="إن وُجد Oracle ODBC">
-            </label>
-            <input type="hidden" name="cfg_charset" value="<?= esc((string) ($cfg['charset'] ?? 'AL32UTF8')) ?>">
+    <div class="oracle-status-box" style="padding:0.85rem 1rem;border-radius:10px;margin:0.75rem 0;border:1px solid #93c5fd;background:#eff6ff;color:#1e3a5f;">
+        <strong>إعداد الاتصال</strong><br>
+        أصبح إعداد Host / User / كلمة المرور في شاشة مستقلة ضمن إعدادات النظام.<br>
+        الحالة: <?= $cfgEnabled ? 'مفعّل' : 'غير مفعّل' ?> ·
+        مشغّل OCI: <?= oracle_php_has_oracle_driver() ? 'متوفر' : 'غير محمّل' ?>
+        <div style="margin-top:.65rem">
+            <a class="btn btn-primary" href="<?= esc(app_url('index.php?r=oracle_settings')) ?>">فتح إعدادات اتصال Oracle</a>
         </div>
-        <div style="margin-top:0.75rem;">
-            <button class="btn btn-primary" type="submit">حفظ الإعداد على هذا السيرفر</button>
-        </div>
-    </form>
+    </div>
 
     <div class="form-row" style="gap:0.5rem;flex-wrap:wrap;align-items:center;">
         <form method="post" style="display:inline;" class="js-oracle-action-form" data-wait="جاري اختبار الاتصال بـ Oracle (قد يستغرق حتى 20 ثانية)…">

@@ -233,6 +233,11 @@ return [
         'permission' => 'oracle_customers_sync',
         'title' => 'تكامل Oracle — العملاء',
     ],
+    'oracle_settings' => [
+        'file' => 'modules/settings/oracle_connection.php',
+        'permission' => 'oracle_settings',
+        'title' => 'إعدادات اتصال Oracle',
+    ],
     'report_oracle_customer_statement' => [
         'file' => 'modules/reports/oracle_customer_statement.php',
         'permission' => 'report_oracle_customer_statement',
