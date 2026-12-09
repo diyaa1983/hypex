@@ -5990,7 +5990,6 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         function pin() {
           if (window.matchMedia && window.matchMedia('print').matches) return;
-          // الترويسة في التدفق الطبيعي — إلغاء الفاصل المضاعف ليظهر الجدول مباشرة تحت الفلاتر
           spacer.style.height = '0';
           spacer.style.display = 'none';
           chrome.style.position = '';
@@ -6000,17 +5999,28 @@ const oracleRepItemsHandler = async (req, res) => {
           chrome.style.width = '';
           chrome.style.zIndex = '';
           chrome.style.margin = '0';
-          result.style.position = '';
-          result.style.top = '';
-          result.style.left = '';
-          result.style.right = '';
-          result.style.bottom = '';
-          result.style.height = '';
-          result.style.overflow = 'auto';
-          result.style.zIndex = '';
+          // امنع تمرير الصفحة/main — الجدول العريض كان يسرق العجلة أفقياً ويمنع النزول
+          document.documentElement.style.setProperty('overflow', 'hidden', 'important');
+          document.body.style.setProperty('overflow', 'hidden', 'important');
+          if (main) {
+            main.style.setProperty('overflow', 'hidden', 'important');
+            main.style.setProperty('overflow-y', 'hidden', 'important');
+            main.style.setProperty('overflow-x', 'hidden', 'important');
+          }
+          // ثبّت ارتفاع منطقة النتائج لتكون هي scrollport الرأسي+الأفقي
+          result.style.position = 'relative';
+          result.style.flex = '1 1 auto';
+          result.style.minHeight = '0';
+          var top = Math.ceil(result.getBoundingClientRect().top);
+          var avail = Math.max(160, window.innerHeight - top - 4);
+          result.style.setProperty('height', avail + 'px', 'important');
+          result.style.setProperty('max-height', avail + 'px', 'important');
+          result.style.setProperty('overflow', 'auto', 'important');
+          result.style.setProperty('overflow-x', 'auto', 'important');
+          result.style.setProperty('overflow-y', 'auto', 'important');
+          result.style.zIndex = '1';
           result.style.background = '#fff';
           result.style.webkitOverflowScrolling = 'touch';
-          if (main) main.style.overflow = 'hidden';
           page.style.setProperty('--ora-report-sticky-h', '0px');
         }
         function unpinForPrint() {
@@ -6026,11 +6036,16 @@ const oracleRepItemsHandler = async (req, res) => {
           result.style.right = '';
           result.style.bottom = '';
           result.style.height = '';
+          result.style.maxHeight = '';
           result.style.overflow = '';
           spacer.style.height = '0';
-          document.documentElement.style.overflow = '';
-          document.body.style.overflow = '';
-          if (main) main.style.overflow = '';
+          document.documentElement.style.removeProperty('overflow');
+          document.body.style.removeProperty('overflow');
+          if (main) {
+            main.style.removeProperty('overflow');
+            main.style.removeProperty('overflow-y');
+            main.style.removeProperty('overflow-x');
+          }
         }
         pin();
         requestAnimationFrame(pin);
@@ -6048,39 +6063,34 @@ const oracleRepItemsHandler = async (req, res) => {
         window.addEventListener('afterprint', pin);
       })();
       (function bindOraResultWheel() {
-        var page = document.querySelector('.si-report-page.ora-rep-items-chrome');
         var result = document.querySelector('.si-print-area.report-sales-result');
-        if (!page || !result) return;
-        function oraScrollTarget() {
-          // إن كانت منطقة النتائج فعلاً قابلة للتمرير استخدمها، وإلا main
-          if (result.scrollHeight > result.clientHeight + 2 || result.scrollWidth > result.clientWidth + 2) {
-            return result;
-          }
-          var main = document.querySelector('main.si-main, main.app-embed-main, main.main');
-          if (main && (main.scrollHeight > main.clientHeight + 2)) return main;
-          return result;
-        }
-        document.addEventListener('wheel', function (ev) {
-          if (ev.ctrlKey || ev.defaultPrevented) return;
+        if (!result) return;
+        function onWheel(ev) {
+          if (ev.ctrlKey) return;
           var t = ev.target;
           if (!t || !t.closest) return;
+          // أي مكان في صفحة التقرير ما عدا القوائم المنسدلة
           if (!t.closest('.si-report-page.ora-rep-items-chrome')) return;
-          if (t.closest('.ora-multi-panel, .ora-multi-list, .ora-report-sticky-chrome, select, textarea, input')) return;
-          var sc = oraScrollTarget();
-          if (!sc) return;
-          var dy = ev.deltaY;
-          var dx = ev.deltaX;
-          if (ev.shiftKey && !dx && dy) { dx = dy; dy = 0; }
+          if (t.closest('.ora-multi-panel, .ora-multi-list')) return;
+          var dy = Number(ev.deltaY) || 0;
+          var dx = Number(ev.deltaX) || 0;
+          if (ev.shiftKey && dy && !dx) { dx = dy; dy = 0; }
+          // بعض الفأرات ترسل deltaMode بأسطر
+          if (ev.deltaMode === 1) { dy *= 16; dx *= 16; }
+          if (ev.deltaMode === 2) { dy *= result.clientHeight; dx *= result.clientWidth; }
           if (!dy && !dx) return;
-          var maxTop = Math.max(0, sc.scrollHeight - sc.clientHeight);
-          var maxLeft = Math.max(0, sc.scrollWidth - sc.clientWidth);
-          var nextTop = Math.max(0, Math.min(maxTop, sc.scrollTop + dy));
-          var nextLeft = Math.max(0, Math.min(maxLeft, sc.scrollLeft + dx));
-          var moved = false;
-          if (nextTop !== sc.scrollTop) { sc.scrollTop = nextTop; moved = true; }
-          if (nextLeft !== sc.scrollLeft) { sc.scrollLeft = nextLeft; moved = true; }
-          if (moved) ev.preventDefault();
-        }, { passive: false, capture: true });
+          var prevTop = result.scrollTop;
+          var prevLeft = result.scrollLeft;
+          result.scrollTop = prevTop + dy;
+          result.scrollLeft = prevLeft + dx;
+          if (result.scrollTop !== prevTop || result.scrollLeft !== prevLeft) {
+            ev.preventDefault();
+            ev.stopPropagation();
+          }
+        }
+        // على النافذة بالالتقاط حتى يعمل فوق الجدول العريض/zoom
+        window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+        result.addEventListener('wheel', onWheel, { passive: false, capture: true });
       })();
       </script>
       <script type="application/json" id="report-sales-reps-json">${repsPickerJson}</script>
