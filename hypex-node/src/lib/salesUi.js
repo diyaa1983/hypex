@@ -77,7 +77,10 @@ function salesPage({
   printTitle = '',
   bodyClass = 'si-2027 co-ora-body',
 }) {
-  const printJs = js.includes('/assets/js/sales-print.js') ? js : [...js, '/assets/js/sales-print.js'];
+  let printJs = js.includes('/assets/js/sales-print.js') ? js : [...js, '/assets/js/sales-print.js'];
+  if (!printJs.some((j) => String(j).indexOf('report-filter-float.js') !== -1)) {
+    printJs = [...printJs, '/assets/js/report-filter-float.js'];
+  }
   const path = String(activePath || getRequestPath() || '').trim();
   let code = String(screenCode || '').trim();
   if (!code && path) {

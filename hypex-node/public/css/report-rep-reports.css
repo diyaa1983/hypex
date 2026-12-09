@@ -555,3 +555,28 @@
     font-weight: 700;
   }
 }
+
+
+/* لوحات الفلاتر العائمة — تتجاوز overflow/sticky في التقارير */
+.hx-smart-cust-panel.hx-filter-panel--float,
+.ora-multi-panel.hx-filter-panel--float,
+.report-cust-pick-list.hx-filter-panel--float,
+[data-ora-multi-panel].hx-filter-panel--float {
+  position: fixed !important;
+  inset: auto !important;
+  z-index: 100600 !important;
+  background: #fff !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+body.co-ora-body .si-report-page .si-surface.no-print,
+body.co-ora-body .report-sales-page .si-surface.no-print,
+body.co-ora-body .si-report-page .ora-report-sticky-chrome,
+body.co-ora-body .si-report-page .si-rail,
+.si-report-page .hx-visits-filters,
+.si-report-page .ora-imv-filter,
+.si-report-page .report-sales-filters {
+  overflow: visible !important;
+}

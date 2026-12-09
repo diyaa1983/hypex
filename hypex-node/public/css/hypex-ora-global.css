@@ -1010,3 +1010,18 @@ body.app-body--embed:has(#co-ora-root) .app-embed-main {
   overflow: hidden !important;
 }
 
+
+
+/* قوائم فلاتر التقارير فوق sticky/overflow */
+.hx-smart-cust-panel.hx-filter-panel--float,
+.ora-multi-panel.hx-filter-panel--float,
+.report-cust-pick-list.hx-filter-panel--float {
+  position: fixed !important;
+  inset: auto !important;
+  z-index: 100600 !important;
+}
+body.co-ora-body .si-report-page .si-surface,
+body.co-ora-body .report-sales-page .si-surface,
+body.co-ora-body .si-report-page .si-rail {
+  overflow: visible !important;
+}

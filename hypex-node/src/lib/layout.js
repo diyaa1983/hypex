@@ -359,6 +359,8 @@ function renderApp({
   if (user) {
     const hasFavJs = allJs.some((j) => String(j).indexOf('favorites.js') !== -1);
     if (!hasFavJs) allJs.push(`/assets/js/favorites.js?v=${favJsVer}`);
+    const hasFilterFloat = allJs.some((j) => String(j).indexOf('report-filter-float.js') !== -1);
+    if (!hasFilterFloat) allJs.push(`/assets/js/report-filter-float.js?v=${assetVersion('js/report-filter-float.js')}`);
     // جلد Oracle Forms لكل شاشات النظام (قوائم / تقارير / مستندات)
     if (!/\bco-ora-body\b/.test(String(bodyClass || ''))) {
       bodyClass = `${String(bodyClass || '').trim()} co-ora-body`.trim();
