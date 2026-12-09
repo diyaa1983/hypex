@@ -3205,7 +3205,7 @@ const oracleRepItemsHandler = async (req, res) => {
           .map((y) => {
             const a = Number(byYear?.get?.(y) || 0) || 0;
             return `<td class="si-num ora-year-col ${extra}" data-ora-year="${y}"${catAttrs} dir="ltr">${
-              a ? esc(fmtAmt(a)) : '—'
+              a ? esc(fmtAmt(a)) : ''
             }</td>`;
           })
           .join('');
@@ -3215,11 +3215,10 @@ const oracleRepItemsHandler = async (req, res) => {
         const diff = last - first;
         const sign = diff > 0 ? '+' : '';
         const diffClass = catDiff ? ' ora-cat-diff' : '';
+        const diffText = !first && !last && !diff ? '' : esc(sign + fmtAmt(diff));
         return (
           cells +
-          `<td class="si-num ora-year-col ora-ydiff-col${diffClass} ${extra}" data-ora-year="diff"${catAttrs} dir="ltr">${esc(
-            sign + fmtAmt(diff)
-          )}</td>`
+          `<td class="si-num ora-year-col ora-ydiff-col${diffClass} ${extra}" data-ora-year="diff"${catAttrs} dir="ltr">${diffText}</td>`
         );
       };
       repRows.forEach((r) => {
@@ -6644,7 +6643,7 @@ const oracleRepItemsHandler = async (req, res) => {
         var lines = (years || []).map(function (y, idx) {
           var a = Number(values[idx] || 0) || 0;
           return '<div class="ora-yline" title="' + y + '"><span class="ora-yval" dir="ltr">' +
-            (a ? fmtOraPickAmt(a) : '—') + '</span></div>';
+            (a ? fmtOraPickAmt(a) : '') + '</span></div>';
         }).join('');
         var diffHtml = '';
         if (withDiff && years && years.length > 1) {
@@ -6978,7 +6977,7 @@ const oracleRepItemsHandler = async (req, res) => {
             } else {
               var yiC = years.indexOf(yKey);
               var vC = yiC >= 0 ? Number((catYearSums[idx] || [])[yiC] || 0) || 0 : 0;
-              td.textContent = count && vC ? fmtOraPickAmt(vC) : (count ? '—' : '');
+              td.textContent = count && vC ? fmtOraPickAmt(vC) : '';
             }
           } else if (td.classList.contains('ora-pick-cat-bonus')) {
             td.textContent =
@@ -6995,13 +6994,13 @@ const oracleRepItemsHandler = async (req, res) => {
             var yKey = String(td.getAttribute('data-ora-year') || '');
             var yi = years.indexOf(yKey);
             var v = yi >= 0 ? Number(yearGrossSums[yi] || 0) || 0 : 0;
-            td.textContent = count && v ? fmtOraPickAmt(v) : (count ? '—' : '');
+            td.textContent = count && v ? fmtOraPickAmt(v) : '';
           });
           pickRow.querySelectorAll('.ora-pick-disc').forEach(function (td) {
             var yKey = String(td.getAttribute('data-ora-year') || '');
             var yi = years.indexOf(yKey);
             var v = yi >= 0 ? Number(yearDiscSums[yi] || 0) || 0 : 0;
-            td.textContent = count && v ? fmtOraPickAmt(v) : (count ? '—' : '');
+            td.textContent = count && v ? fmtOraPickAmt(v) : '';
           });
           pickRow.querySelectorAll('.ora-pick-total').forEach(function (td) {
             var yKey = String(td.getAttribute('data-ora-year') || '');
@@ -7013,7 +7012,7 @@ const oracleRepItemsHandler = async (req, res) => {
             } else {
               var yi = years.indexOf(yKey);
               var v = yi >= 0 ? Number(yearSums[yi] || 0) || 0 : 0;
-              td.textContent = count && v ? fmtOraPickAmt(v) : (count ? '—' : '');
+              td.textContent = count && v ? fmtOraPickAmt(v) : '';
             }
           });
         } else {
