@@ -4676,28 +4676,21 @@ const oracleRepItemsHandler = async (req, res) => {
             : isInvoicesStandalone
               ? 'فواتير المبيعات (Oracle)'
               : 'مبيعات المندوب حسب المادة والفئة (Oracle)',
-        subtitle: isCatTotalsStandalone
-          ? 'كراتين · إضافي · مبلغ لكل فئة — مع فلاتر المندوب والعميل والفئة والسنة'
-          : isAllRepsStandalone
-            ? 'مجاميع مبيعات كل المندوبين حسب رقم المندوب في Oracle — مع فلاتر الفترة والفئة'
-            : isInvoicesStandalone
-              ? 'عرض إجمالي لكل فاتورة أو تفصيلي ببنود الفاتورة — مع جميع الفلاتر'
-              : 'مبيعات عملاء المندوب المربوطين به — بما فيها المبيعات السابقة تحت مندوب آخر',
+        subtitle: '',
         actions: [
           ui.listAction('/sales', 'لوحة المبيعات'),
           ui.printAction(),
           ui.excelAction(),
-          { label: 'عرض التقرير', submit: true, form: 'ora-rep-filter', primary: true },
         ],
       })}
       <p class="muted no-print ora-report-sticky-note">${
         isAllRepsStandalone
-          ? 'يعرض مجاميع كل مندوبي Oracle حسب MAN_NUM للفترة المختارة — بدون تقييد بربط عملاء هايبكس.'
+          ? 'قائمة المندوب كما في Forms (ACCINV.REP / JOB_TYPE) — الرقم = MAN_NUM. المبالغ من Oracle.'
           : isInvoicesStandalone
             ? 'إجمالي = صف لكل فاتورة · تفصيلي = بنود كل فاتورة (فئة/مادة/كمية/خصم/صافي).'
-            : 'عند اختيار مندوب: المبيعات حسب ربط العميل به في هايبكس — وتشمل مبيعات العميل السابقة حتى لو سُجّلت تحت مندوب آخر في Oracle.'
+            : 'قائمة المندوب كما في Forms (ACCINV.REP / JOB_TYPE) — الرقم = MAN_NUM. المبالغ من Oracle.'
       }</p>
-      <div class="si-rail no-print">
+      <div class="si-rail no-print ora-rep-filter-rail">
         <form id="ora-rep-filter" method="post" action="${esc(BASE)}" class="si-search report-sales-filters ora-filter-row" data-app-busy-msg="جاري تحميل التقرير…">
           <input type="hidden" name="run" value="1" />
           <input type="hidden" name="ora_mode" id="ora-mode" value="${esc(oraMode)}" />
@@ -4788,7 +4781,7 @@ const oracleRepItemsHandler = async (req, res) => {
               <input class="si-field" type="number" name="store" value="${store}" min="1" dir="ltr">
             </label>
             <div class="ora-filter-actions">
-              <button type="submit" class="si-btn si-btn--primary">عرض</button>
+              <button type="submit" class="si-btn si-btn--primary">عرض التقرير</button>
             </div>
           </div>
         </form>
@@ -4861,9 +4854,9 @@ const oracleRepItemsHandler = async (req, res) => {
           top: auto !important;
           z-index: 12;
           margin: 0;
-          padding: 0 0 .15rem;
-          background: #d4d0c8;
-          box-shadow: 0 1px 0 #808080;
+          padding: 0 0 .35rem;
+          background: transparent;
+          box-shadow: none;
         }
         .si-report-page.ora-rep-items-chrome .si-print-area.report-sales-result {
           flex: 1 1 auto !important;
@@ -4879,12 +4872,14 @@ const oracleRepItemsHandler = async (req, res) => {
           touch-action: pan-x pan-y;
         }
         .si-report-page.ora-rep-items-chrome .ora-report-sticky-note {
-          margin: 0 0 .15rem;
-          font-size: .72rem;
-          line-height: 1.25;
+          margin: 0 0 .35rem;
+          padding: 0 .15rem;
+          font-size: .8rem;
+          line-height: 1.35;
+          color: #5c6578;
         }
         .si-report-page.ora-rep-items-chrome .ora-report-sticky-chrome .si-hero {
-          margin-bottom: .15rem;
+          margin-bottom: .25rem;
         }
         .si-report-page.ora-rep-items-chrome .ora-report-sticky-chrome .ora-tools {
           display: flex;
@@ -4912,18 +4907,20 @@ const oracleRepItemsHandler = async (req, res) => {
           font-size: .82rem;
           width: 100%;
         }
-        .si-report-page.ora-rep-items-chrome .si-rail {
+        .si-report-page.ora-rep-items-chrome .si-rail,
+        .si-report-page.ora-rep-items-chrome .ora-rep-filter-rail {
           display: block;
-          border-radius: 8px;
-          padding: .28rem .5rem .32rem;
-          background: #f1f5f9;
-          border: 1px solid #dbe3ee;
+          border-radius: 10px;
+          padding: .65rem .85rem .7rem;
+          background: #fff;
+          border: 1px solid #cbd5e1;
+          box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
         }
         #ora-rep-filter.ora-filter-row {
           display: flex !important;
           flex-wrap: wrap;
           align-items: end;
-          gap: .55rem .7rem;
+          gap: .5rem 1rem;
           width: 100% !important;
           max-width: none !important;
           margin: 0 !important;
@@ -4933,6 +4930,12 @@ const oracleRepItemsHandler = async (req, res) => {
           background: transparent !important;
           box-shadow: none !important;
           overflow: visible;
+        }
+        #ora-rep-filter.ora-filter-row > .ora-filter-cluster > label,
+        #ora-rep-filter .ora-filter-store {
+          font-size: .8rem !important;
+          font-weight: 700 !important;
+          color: #5c6578 !important;
         }
         #ora-rep-filter .ora-filter-cluster {
           display: grid;
