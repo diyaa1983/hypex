@@ -580,3 +580,75 @@ body.co-ora-body .si-report-page .si-rail,
 .si-report-page .report-sales-filters {
   overflow: visible !important;
 }
+
+
+/* ترتيب فلاتر الزيارات: صف تواريخ/حالة + صف اختيار مندوب/عميل */
+.hx-visits-filters--grid {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.55rem;
+}
+.hx-visits-filters--grid .hx-visits-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.45rem 0.55rem;
+  width: 100%;
+}
+.hx-visits-filters--grid .hx-visits-row--primary .hx-visits-f--from,
+.hx-visits-filters--grid .hx-visits-row--primary .hx-visits-f--to {
+  flex: 0 1 10rem;
+  width: 10rem;
+}
+.hx-visits-filters--grid .hx-visits-row--primary .hx-visits-f--method,
+.hx-visits-filters--grid .hx-visits-row--primary .hx-visits-f--status {
+  flex: 0 1 8.5rem;
+  width: 8.5rem;
+}
+.hx-visits-filters--grid .hx-visits-row--pickers .hx-visits-f--rep {
+  flex: 1 1 14rem;
+  min-width: 12rem;
+  max-width: 22rem;
+}
+.hx-visits-filters--grid .hx-visits-row--pickers .hx-visits-f--customer {
+  flex: 2 1 18rem;
+  min-width: 14rem;
+}
+.hx-visits-filters .hx-entity-pick-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  text-align: right;
+  cursor: pointer;
+  background: #fff;
+}
+.hx-visits-filters .hx-entity-pick-ico {
+  flex: 0 0 auto;
+  width: 1.35rem;
+  height: 1.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #94a3b8;
+  border-radius: 0.25rem;
+  background: linear-gradient(180deg, #f8fafc, #e2e8f0);
+  color: #1e3a5f;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.hx-visits-filters .hx-entity-pick .hx-smart-cust-panel {
+  display: none !important;
+}
+.hx-visits-filters .hx-entity-pick .hx-smart-cust-caret {
+  display: none !important;
+}
+@media (max-width: 720px) {
+  .hx-visits-filters--grid .hx-visits-row--pickers .hx-visits-f--rep,
+  .hx-visits-filters--grid .hx-visits-row--pickers .hx-visits-f--customer {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}

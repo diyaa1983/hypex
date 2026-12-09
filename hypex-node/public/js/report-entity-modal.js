@@ -36,6 +36,11 @@
       '<div class="hx-lk__search">' +
       '<input type="search" id="hx-ent-q" class="hx-lk__input" placeholder="…ابحث" autocomplete="off">' +
       '</div>' +
+      '<div class="hx-lk__cols" id="hx-ent-cols" aria-hidden="true">' +
+      '<span class="hx-lk__cols-check"></span>' +
+      '<span class="hx-lk__cols-code" id="hx-ent-col-code">الرمز</span>' +
+      '<span class="hx-lk__cols-name" id="hx-ent-col-name">الاسم</span>' +
+      '</div>' +
       '<div class="hx-lk__list" id="hx-ent-list" role="listbox"></div>' +
       '<footer class="hx-lk__foot">' +
       '<span class="hx-lk__foot-hint" id="hx-ent-hint">✓ عدة عناصر ثم إضافة · نقر مزدوج لعنصر واحد · Esc للإغلاق</span>' +
@@ -53,8 +58,28 @@
     qEl.addEventListener('input', function () {
       clearTimeout(qTimer);
       qTimer = setTimeout(function () {
-        renderList(qEl.value || '');
-      }, 120);
+        var needle = qEl.value || '';
+        renderList(needle);
+        if (state && typeof state.onSearch === 'function') {
+          state.onSearch(needle, function (extra) {
+            if (!state || !Array.isArray(extra) || !extra.length) return;
+            var seen = {};
+            state.items.forEach(function (it) {
+              seen[String(it.id)] = true;
+            });
+            extra.forEach(function (it) {
+              if (!it || it.id == null || seen[String(it.id)]) return;
+              seen[String(it.id)] = true;
+              state.items.push({
+                id: it.id,
+                code: String(it.code || ''),
+                label: String(it.label || it.name || ''),
+              });
+            });
+            renderList((modal.querySelector('#hx-ent-q') || {}).value || '');
+          });
+        }
+      }, 160);
     });
     qEl.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
@@ -164,13 +189,16 @@
       row.className = 'hx-lk__row hx-lk__row--item hx-lk__row--party';
       row.setAttribute('data-id', String(it.id));
       if (state.sel[String(it.id)]) row.classList.add('is-selected');
+      var codeShow = code || String(it.id || '');
       row.innerHTML =
         '<input type="checkbox" class="hx-lk__check" tabindex="-1"' +
         (state.sel[String(it.id)] ? ' checked' : '') +
         '>' +
-        (code ? '<span class="hx-lk__code" dir="ltr">' + esc(code) + '</span>' : '') +
+        '<span class="hx-lk__code" dir="ltr">' +
+        esc(codeShow) +
+        '</span>' +
         '<span class="hx-lk__nm">' +
-        esc(label || code || it.id) +
+        esc(label || codeShow) +
         '</span>';
       row.addEventListener('click', function (e) {
         if (state.single) {
@@ -235,6 +263,7 @@
       allowEmptyAsAll: opts.allowEmptyAsAll !== false,
       applyAllLabel: opts.applyAllLabel || 'اعتماد الكل',
       onApply: opts.onApply || null,
+      onSearch: typeof opts.onSearch === 'function' ? opts.onSearch : null,
       hint:
         opts.hint ||
         (opts.single
@@ -247,6 +276,10 @@
     modal.querySelector('#hx-ent-title').textContent = state.title;
     modal.querySelector('#hx-ent-kicker').textContent = state.kicker;
     modal.querySelector('#hx-ent-hint').textContent = state.hint;
+    var colCode = modal.querySelector('#hx-ent-col-code');
+    var colName = modal.querySelector('#hx-ent-col-name');
+    if (colCode) colCode.textContent = opts.colCode || 'الرمز';
+    if (colName) colName.textContent = opts.colName || 'الاسم';
     var allBtn = modal.querySelector('#hx-ent-all');
     if (allBtn) allBtn.hidden = !!state.single;
     var qEl = modal.querySelector('#hx-ent-q');
@@ -305,12 +338,12 @@
 
   function titlesFor(kind) {
     if (kind === 'rep') {
-      return { title: 'اختيار المندوبين', kicker: 'المندوبون', all: 'كل المندوبين', many: 'مندوبون محددون', one: 'مندوب' };
+      return { title: 'اختيار المندوبين', kicker: 'المندوبون', all: 'كل المندوبين', many: 'مندوبون محددون', one: 'مندوب', colCode: 'الرقم', colName: 'اسم المندوب' };
     }
     if (kind === 'customer') {
-      return { title: 'اختيار العملاء', kicker: 'العملاء', all: 'كل العملاء', many: 'عملاء محددون', one: 'عميل' };
+      return { title: 'اختيار العملاء', kicker: 'العملاء', all: 'كل العملاء', many: 'عملاء محددون', one: 'عميل', colCode: 'الرمز', colName: 'اسم العميل' };
     }
-    return { title: 'اختيار', kicker: 'القائمة', all: 'الكل', many: 'عناصر محددة', one: 'عنصر' };
+    return { title: 'اختيار', kicker: 'القائمة', all: 'الكل', many: 'عناصر محددة', one: 'عنصر', colCode: 'الرمز', colName: 'الاسم' };
   }
 
   function enhanceSmartCust(root) {
@@ -433,6 +466,8 @@
         open({
           title: meta.title,
           kicker: meta.kicker,
+          colCode: meta.colCode,
+          colName: meta.colName,
           items: loadItems(),
           selectedIds: currentSelectedIds(),
           allowEmptyAsAll: true,
@@ -547,6 +582,8 @@
       open({
         title: meta.title,
         kicker: meta.kicker,
+        colCode: meta.colCode,
+        colName: meta.colName,
         items: loadOraItems(root, name),
         selectedIds: selectedIds(),
         allowEmptyAsAll: true,
@@ -623,6 +660,8 @@
       open({
         title: meta.title,
         kicker: meta.kicker,
+        colCode: meta.colCode,
+        colName: meta.colName,
         items: loadItems(),
         selectedIds: selected,
         single: true,

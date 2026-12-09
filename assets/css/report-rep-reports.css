@@ -1,0 +1,654 @@
+﻿/* Sales rep visits & tours — compact rows, landscape print */
+
+/* صف فلتر واحد مستقيم: تواريخ + قوائم + أزرار */
+.hx-visits-filters,
+.si-meta.hx-visits-filters {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.45rem 0.55rem;
+  padding: 0 !important;
+  margin: 0;
+}
+
+.hx-visits-filters > .hx-visits-f,
+.hx-visits-filters > label,
+.si-meta.hx-visits-filters > .hx-visits-f,
+.si-meta.hx-visits-filters > label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  min-width: 0;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.hx-visits-filters .hx-visits-f--from,
+.hx-visits-filters .hx-visits-f--to {
+  flex: 0 1 9.75rem;
+  width: 9.75rem;
+}
+
+.hx-visits-filters .hx-visits-f--method,
+.hx-visits-filters .hx-visits-f--status {
+  flex: 0 1 7.75rem;
+  width: 7.75rem;
+}
+
+.hx-visits-filters .hx-visits-f--rep,
+.hx-visits-filters .hx-visits-f--customer {
+  flex: 1 1 10rem;
+  min-width: 9rem;
+}
+
+/* قائمة عميل متعددة: زر + لوحة checkboxes */
+.hx-visits-filters .hx-smart-cust {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.hx-visits-filters .hx-smart-cust-toggle {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  width: 100%;
+  text-align: right;
+  cursor: pointer;
+  background: #fff;
+}
+
+.hx-visits-filters .hx-smart-cust-toggle-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hx-visits-filters .hx-smart-cust-caret {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-inline: 0.28rem solid transparent;
+  border-top: 0.34rem solid #64748b;
+}
+
+.hx-visits-filters .hx-smart-cust-panel {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 2px);
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.35rem;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+  min-width: 16rem;
+  max-height: min(22rem, 70vh);
+}
+
+.hx-visits-filters .hx-smart-cust-panel[hidden] {
+  display: none !important;
+}
+
+.hx-visits-filters .hx-smart-cust-panel .hx-smart-cust-search {
+  width: 100%;
+  flex: 0 0 auto;
+  min-height: 2rem;
+  height: 2rem;
+}
+
+.hx-visits-filters .hx-cust-check-item.is-hidden {
+  display: none !important;
+}
+
+.hx-visits-filters .hx-smart-cust-list {
+  max-height: 16rem;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.25rem;
+  background: #fff;
+}
+
+.hx-visits-filters .hx-cust-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #0f172a;
+  cursor: pointer;
+  line-height: 1.35;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.hx-visits-filters .hx-cust-check-item:hover {
+  background: #eff6ff;
+}
+
+.hx-visits-filters .hx-cust-check-item input {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  min-height: 1rem;
+  margin: 0.15rem 0 0;
+  cursor: pointer;
+}
+
+.hx-visits-filters .hx-cust-check-item span {
+  flex: 1;
+  min-width: 0;
+}
+
+.hx-visits-filters .hx-cust-check-item--all {
+  font-weight: 700;
+  color: #334155;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 0.2rem;
+}
+
+.hx-visits-filters .hx-smart-cust-empty {
+  padding: 0.55rem 0.65rem;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.hx-visits-filters .hx-smart-cust > script,
+.hx-visits-filters #hx-visits-customer-hidden,
+.hx-visits-filters #hx-visits-rep-hidden {
+  display: none !important;
+}
+
+.hx-visits-filters .hx-visits-f-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.hx-visits-filters .hx-date-field {
+  display: block;
+  width: 100%;
+}
+
+.hx-visits-filters input[type='date'],
+.hx-visits-filters select,
+.hx-visits-filters .input,
+.hx-visits-filters .si-field,
+.hx-visits-filters .date-dmy-field,
+.hx-visits-filters .js-date-dmy {
+  width: 100%;
+  min-width: 0;
+  min-height: 2rem;
+  height: 2rem;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.82rem;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.hx-visits-filters .date-dmy-field {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0;
+}
+
+.hx-visits-filters .date-dmy-field .js-date-dmy {
+  flex: 1;
+  height: 2rem;
+}
+
+.hx-visits-filters .date-dmy-picker-btn {
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
+  padding: 0;
+  flex: 0 0 2rem;
+}
+
+.hx-visits-filters .hx-visits-f-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  flex: 0 0 auto;
+  min-height: 2rem;
+}
+
+.hx-visits-filters .hx-visits-f-actions .si-btn,
+.hx-visits-filters .hx-visits-f-actions .btn {
+  min-height: 2rem;
+  height: 2rem;
+  padding: 0 0.85rem;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+
+/* سطح الفلاتر فوق الجدول حتى لا تُقصّ قائمة العميل */
+.si-report-page.si-report-visits .si-surface.no-print,
+.si-stage.si-report-visits > .si-surface.no-print {
+  padding: 0.55rem 0.75rem !important;
+  margin-bottom: 0.55rem !important;
+  overflow: visible !important;
+  position: relative;
+  z-index: 30;
+}
+
+.si-report-page.si-report-visits .si-surface.no-print:has(.hx-smart-cust-panel:not([hidden])),
+.si-stage.si-report-visits > .si-surface.no-print:has(.hx-smart-cust-panel:not([hidden])),
+.si-report-page.si-report-visits .si-surface.no-print.is-cust-open,
+.si-stage.si-report-visits > .si-surface.no-print.is-cust-open {
+  z-index: 200 !important;
+}
+
+.hx-visits-filters .hx-visits-f--rep,
+.hx-visits-filters .hx-visits-f--customer {
+  overflow: visible !important;
+}
+
+.si-report-page.si-report-visits .si-print-area,
+.si-report-page.si-report-visits .si-table-wrap,
+.si-stage.si-report-visits .si-print-area,
+.si-stage.si-report-visits .si-table-wrap {
+  position: relative;
+  z-index: 1;
+}
+
+.hx-visits-filters,
+.hx-visits-filters .hx-visits-f--customer,
+.hx-visits-filters .hx-smart-cust {
+  overflow: visible !important;
+}
+
+@media (max-width: 1100px) {
+  .hx-visits-filters .hx-visits-f--from,
+  .hx-visits-filters .hx-visits-f--to,
+  .hx-visits-filters .hx-visits-f--method,
+  .hx-visits-filters .hx-visits-f--status {
+    flex: 1 1 8rem;
+    width: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .hx-visits-filters .hx-visits-f--from,
+  .hx-visits-filters .hx-visits-f--to,
+  .hx-visits-filters .hx-visits-f--method,
+  .hx-visits-filters .hx-visits-f--status,
+  .hx-visits-filters .hx-visits-f--rep,
+  .hx-visits-filters .hx-visits-f--customer {
+    flex: 1 1 calc(50% - 0.3rem);
+    width: auto;
+  }
+  .hx-visits-filters .hx-visits-f-actions {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .hx-visits-filters .hx-visits-f--from,
+  .hx-visits-filters .hx-visits-f--to,
+  .hx-visits-filters .hx-visits-f--method,
+  .hx-visits-filters .hx-visits-f--status,
+  .hx-visits-filters .hx-visits-f--rep,
+  .hx-visits-filters .hx-visits-f--customer,
+  .hx-visits-filters .hx-visits-f-actions {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+.si-report-page.si-report-visits tr.si-visits-no-order td,
+.report-sales-page.report-visits-page tr.report-visits-no-order td {
+  background: #fee2e2 !important;
+}
+
+.si-report-page.si-report-visits tr.si-visits-totals-row td,
+.report-sales-page.report-visits-page tr.report-visits-totals-row td {
+  background: #e2e8f0 !important;
+  font-weight: 700;
+}
+
+.si-report-page.si-report-visits .si-table-wrap,
+.si-report-page.si-report-tours .si-table-wrap {
+  overflow-x: auto !important;
+  max-height: none !important;
+}
+
+.si-report-page.si-report-visits .si-table,
+.si-report-page.si-report-tours .si-table {
+  width: 100% !important;
+  min-width: var(--rep-table-min) !important;
+  table-layout: auto !important;
+  border-collapse: collapse !important;
+  font-size: 0.78rem !important;
+}
+
+.si-report-page.si-report-visits .si-table thead th,
+.si-report-page.si-report-tours .si-table thead th {
+  position: static !important;
+  white-space: nowrap !important;
+  padding: 0.45rem 0.5rem !important;
+  font-size: 0.72rem !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.si-report-page.si-report-visits .si-table tbody td,
+.si-report-page.si-report-tours .si-table tbody td {
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 12rem;
+  padding: 0.38rem 0.45rem !important;
+  vertical-align: middle !important;
+  line-height: 1.3 !important;
+  text-align: center !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.si-report-page.si-report-visits .hx-date-weekday,
+.report-sales-page.report-visits-page .hx-date-weekday,
+.hx-visits-filters .hx-date-weekday {
+  display: inline;
+  font-size: 0.68rem;
+  font-weight: 600;
+  margin: 0;
+  min-height: 0;
+  color: #94a3b8;
+  text-align: start;
+}
+
+.si-report-page.si-report-visits .si-col-sales,
+.report-sales-page.report-visits-page .col-sales {
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.si-report-page.si-report-visits .si-col-date,
+.si-report-page.si-report-tours .si-col-date {
+  max-width: 9.5rem !important;
+}
+
+.si-report-page.si-report-visits .si-col-customer,
+.si-report-page.si-report-tours .si-col-customer {
+  max-width: 11rem !important;
+  text-align: start !important;
+}
+
+.si-report-page.si-report-visits .si-col-reason {
+  max-width: 9rem !important;
+  text-align: start !important;
+}
+
+.si-report-page.si-report-visits .si-col-order {
+  max-width: 7.5rem !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.si-report-page.si-report-visits .si-col-order a {
+  color: #1d4ed8;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.si-report-page.si-report-visits .si-col-order a:hover {
+  text-decoration: underline;
+}
+
+.si-report-page.si-report-visits .si-col-location,
+.si-report-page.si-report-tours .si-col-location {
+  max-width: 8.5rem !important;
+  text-align: start !important;
+}
+
+.si-report-page.si-report-visits .si-col-checkin,
+.si-report-page.si-report-visits .si-col-checkout,
+.si-report-page.si-report-visits .si-col-duration,
+.si-report-page.si-report-visits .si-col-method,
+.si-report-page.si-report-visits .si-col-checkout-method,
+.si-report-page.si-report-tours .si-col-checkin,
+.si-report-page.si-report-tours .si-col-checkout,
+.si-report-page.si-report-tours .si-col-duration,
+.si-report-page.si-report-tours .si-col-method,
+.si-report-page.si-report-tours .si-col-checkout-method {
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.si-report-page.si-report-visits .si-col-timing,
+.si-report-page.si-report-tours .si-col-timing {
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.si-report-page.si-report-visits .si-col-status,
+.si-report-page.si-report-visits .si-col-scope,
+.si-report-page.si-report-tours .si-col-status {
+  max-width: 6.5rem !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+.si-report-page.si-report-visits .si-ts-compact,
+.si-report-page.si-report-tours .si-ts-compact {
+  display: inline-block;
+  white-space: nowrap !important;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-size: 0.76rem;
+  letter-spacing: 0.01em;
+}
+
+.si-report-page.si-report-visits .si-table .si-pill,
+.si-report-page.si-report-tours .si-table .si-pill {
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  max-width: 100%;
+}
+
+.si-report-page.si-report-visits .si-rep-group-row td {
+  background: #e2e8f0 !important;
+  text-align: start !important;
+  font-weight: 700;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  max-width: none !important;
+  padding: 0.5rem 0.65rem !important;
+}
+
+.si-report-page.si-report-visits .si-cust-code {
+  font-size: 0.72rem;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 6mm 5mm 12mm 5mm;
+    @bottom-center {
+      content: counter(page) "/" counter(pages);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 9pt;
+      font-weight: 700;
+      color: #0f172a;
+    }
+  }
+
+  .si-report-page.si-report-visits .si-col-select,
+  .si-report-page.si-report-tours .si-col-select {
+    display: none !important;
+  }
+
+  .si-report-page.si-report-visits .si-table,
+  .si-report-page.si-report-tours .si-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 7.5pt !important;
+    table-layout: fixed !important;
+  }
+
+  .si-report-page.si-report-visits .si-table th,
+  .si-report-page.si-report-visits .si-table td,
+  .si-report-page.si-report-tours .si-table th,
+  .si-report-page.si-report-tours .si-table td {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    padding: 0.12rem 0.22rem !important;
+    font-size: 7.5pt !important;
+    border: 1px solid #94a3b8 !important;
+  }
+
+  .si-report-page.si-report-visits .si-col-checkin,
+  .si-report-page.si-report-visits .si-col-checkout,
+  .si-report-page.si-report-visits .si-col-duration,
+  .si-report-page.si-report-visits .si-col-method,
+  .si-report-page.si-report-visits .si-col-checkout-method,
+  .si-report-page.si-report-visits .si-col-sales,
+  .si-report-page.si-report-tours .si-col-checkin,
+  .si-report-page.si-report-tours .si-col-checkout,
+  .si-report-page.si-report-tours .si-col-duration,
+  .si-report-page.si-report-tours .si-col-method,
+  .si-report-page.si-report-tours .si-col-checkout-method,
+  .si-report-page.si-report-visits .si-col-timing,
+  .si-report-page.si-report-tours .si-col-timing,
+  .si-report-page.si-report-visits .si-col-status,
+  .si-report-page.si-report-visits .si-col-scope {
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  .si-report-page.si-report-visits .si-col-duration,
+  .si-report-page.si-report-visits .si-col-sales {
+    font-weight: 700;
+  }
+}
+
+
+/* لوحات الفلاتر العائمة — تتجاوز overflow/sticky في التقارير */
+.hx-smart-cust-panel.hx-filter-panel--float,
+.ora-multi-panel.hx-filter-panel--float,
+.report-cust-pick-list.hx-filter-panel--float,
+[data-ora-multi-panel].hx-filter-panel--float {
+  position: fixed !important;
+  inset: auto !important;
+  z-index: 100600 !important;
+  background: #fff !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+body.co-ora-body .si-report-page .si-surface.no-print,
+body.co-ora-body .report-sales-page .si-surface.no-print,
+body.co-ora-body .si-report-page .ora-report-sticky-chrome,
+body.co-ora-body .si-report-page .si-rail,
+.si-report-page .hx-visits-filters,
+.si-report-page .ora-imv-filter,
+.si-report-page .report-sales-filters {
+  overflow: visible !important;
+}
+
+
+/* ترتيب فلاتر الزيارات: صف تواريخ/حالة + صف اختيار مندوب/عميل */
+.hx-visits-filters--grid {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.55rem;
+}
+.hx-visits-filters--grid .hx-visits-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.45rem 0.55rem;
+  width: 100%;
+}
+.hx-visits-filters--grid .hx-visits-row--primary .hx-visits-f--from,
+.hx-visits-filters--grid .hx-visits-row--primary .hx-visits-f--to {
+  flex: 0 1 10rem;
+  width: 10rem;
+}
+.hx-visits-filters--grid .hx-visits-row--primary .hx-visits-f--method,
+.hx-visits-filters--grid .hx-visits-row--primary .hx-visits-f--status {
+  flex: 0 1 8.5rem;
+  width: 8.5rem;
+}
+.hx-visits-filters--grid .hx-visits-row--pickers .hx-visits-f--rep {
+  flex: 1 1 14rem;
+  min-width: 12rem;
+  max-width: 22rem;
+}
+.hx-visits-filters--grid .hx-visits-row--pickers .hx-visits-f--customer {
+  flex: 2 1 18rem;
+  min-width: 14rem;
+}
+.hx-visits-filters .hx-entity-pick-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  text-align: right;
+  cursor: pointer;
+  background: #fff;
+}
+.hx-visits-filters .hx-entity-pick-ico {
+  flex: 0 0 auto;
+  width: 1.35rem;
+  height: 1.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #94a3b8;
+  border-radius: 0.25rem;
+  background: linear-gradient(180deg, #f8fafc, #e2e8f0);
+  color: #1e3a5f;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.hx-visits-filters .hx-entity-pick .hx-smart-cust-panel {
+  display: none !important;
+}
+.hx-visits-filters .hx-entity-pick .hx-smart-cust-caret {
+  display: none !important;
+}
+@media (max-width: 720px) {
+  .hx-visits-filters--grid .hx-visits-row--pickers .hx-visits-f--rep,
+  .hx-visits-filters--grid .hx-visits-row--pickers .hx-visits-f--customer {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}

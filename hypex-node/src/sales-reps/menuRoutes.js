@@ -2797,101 +2797,101 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
         ],
       })}
       <section class="si-surface no-print" style="padding:0.85rem 1rem;margin-bottom:.75rem">
-        <form method="get" action="/sales-reps/reports/visits" class="si-meta hx-visits-filters">
-          <label class="hx-visits-f hx-visits-f--from">
-            <span class="hx-visits-f-label">من تاريخ <span class="hx-date-weekday" id="si-weekday-from">${esc(weekdayAr(from))}</span></span>
-            <span class="hx-date-field">
-              <input class="si-field si-field--mono" type="date" name="from" id="si-visits-from" value="${esc(from)}" dir="ltr">
-            </span>
-          </label>
-          <label class="hx-visits-f hx-visits-f--to">
-            <span class="hx-visits-f-label">إلى تاريخ <span class="hx-date-weekday" id="si-weekday-to">${esc(weekdayAr(to))}</span></span>
-            <span class="hx-date-field">
-              <input class="si-field si-field--mono" type="date" name="to" id="si-visits-to" value="${esc(to)}" dir="ltr">
-            </span>
-          </label>
-          <label class="hx-visits-f hx-visits-f--method">
-            <span class="hx-visits-f-label">النوع</span>
-            <select class="si-field" name="method">
-              <option value="" ${method === '' ? 'selected' : ''}>— الكل —</option>
-              <option value="GPS" ${method === 'GPS' ? 'selected' : ''}>GPS</option>
-              <option value="MANUAL" ${method === 'MANUAL' ? 'selected' : ''}>يدوي</option>
-            </select>
-          </label>
-          <div class="hx-visits-f hx-visits-f--rep">
-            <span class="hx-visits-f-label">المندوب</span>
-            <div class="hx-smart-cust" id="hx-visits-smart-rep">
-              <div id="hx-visits-rep-hidden">
-                ${
-                  selectedRepCount
-                    ? salesRepIds
-                        .map((id) => `<input type="hidden" name="sales_rep_id" value="${id}">`)
-                        .join('')
-                    : ''
-                }
-              </div>
-              <button type="button" class="si-field hx-smart-cust-toggle" id="hx-visits-rep-toggle"
-                aria-haspopup="listbox" aria-expanded="false" aria-controls="hx-visits-rep-panel">
-                <span class="hx-smart-cust-toggle-text" id="hx-visits-rep-label">${esc(repToggleLabel)}</span>
-                <span class="hx-smart-cust-caret" aria-hidden="true"></span>
-              </button>
-              <div class="hx-smart-cust-panel" id="hx-visits-rep-panel" hidden>
-                <input class="si-field hx-smart-cust-search" type="search" id="hx-visits-rep-q"
-                  placeholder="ابحث عن مندوب…" autocomplete="off">
-                <label class="hx-cust-check-item hx-cust-check-item--all">
-                  <input type="checkbox" id="hx-rep-all" ${selectedRepCount < 1 ? 'checked' : ''}>
-                  <span>تحديد الكل</span>
-                </label>
-                <div class="hx-smart-cust-list" id="hx-visits-rep-list" role="group">
-                  ${repCheckHtml || '<div class="hx-smart-cust-empty">لا يوجد مندوبون.</div>'}
-                </div>
-              </div>
-              <script type="application/json" id="hx-visits-reps-json">${repsJson}</script>
+        <form method="get" action="/sales-reps/reports/visits" class="si-meta hx-visits-filters hx-visits-filters--grid">
+          <div class="hx-visits-row hx-visits-row--primary">
+            <label class="hx-visits-f hx-visits-f--from">
+              <span class="hx-visits-f-label">من تاريخ <span class="hx-date-weekday" id="si-weekday-from">${esc(weekdayAr(from))}</span></span>
+              <span class="hx-date-field">
+                <input class="si-field si-field--mono" type="date" name="from" id="si-visits-from" value="${esc(from)}" dir="ltr">
+              </span>
+            </label>
+            <label class="hx-visits-f hx-visits-f--to">
+              <span class="hx-visits-f-label">إلى تاريخ <span class="hx-date-weekday" id="si-weekday-to">${esc(weekdayAr(to))}</span></span>
+              <span class="hx-date-field">
+                <input class="si-field si-field--mono" type="date" name="to" id="si-visits-to" value="${esc(to)}" dir="ltr">
+              </span>
+            </label>
+            <label class="hx-visits-f hx-visits-f--method">
+              <span class="hx-visits-f-label">النوع</span>
+              <select class="si-field" name="method">
+                <option value="" ${method === '' ? 'selected' : ''}>— الكل —</option>
+                <option value="GPS" ${method === 'GPS' ? 'selected' : ''}>GPS</option>
+                <option value="MANUAL" ${method === 'MANUAL' ? 'selected' : ''}>يدوي</option>
+              </select>
+            </label>
+            <label class="hx-visits-f hx-visits-f--status">
+              <span class="hx-visits-f-label">الحالة</span>
+              <select class="si-field" name="status">
+                <option value="" ${status === '' ? 'selected' : ''}>— الكل —</option>
+                <option value="open" ${status === 'open' ? 'selected' : ''}>داخل الزيارة</option>
+                <option value="closed" ${status === 'closed' ? 'selected' : ''}>مكتملة</option>
+                <option value="pending" ${status === 'pending' ? 'selected' : ''}>بانتظار موافقة</option>
+              </select>
+            </label>
+            <div class="hx-visits-f-actions">
+              <button class="si-btn si-btn--primary" type="submit">عرض</button>
+              ${ui.siPrintBtnHtml('طباعة')}
             </div>
           </div>
-          <div class="hx-visits-f hx-visits-f--customer">
-            <span class="hx-visits-f-label">العميل</span>
-            <div class="hx-smart-cust" id="hx-visits-smart-cust">
-              <div id="hx-visits-customer-hidden">
-                ${
-                  selectedCount
-                    ? customerIds
-                        .map((id) => `<input type="hidden" name="customer_id" value="${id}">`)
-                        .join('')
-                    : ''
-                }
-              </div>
-              <button type="button" class="si-field hx-smart-cust-toggle" id="hx-visits-customer-toggle"
-                aria-haspopup="listbox" aria-expanded="false" aria-controls="hx-visits-cust-panel">
-                <span class="hx-smart-cust-toggle-text" id="hx-visits-customer-label">${esc(customerToggleLabel)}</span>
-                <span class="hx-smart-cust-caret" aria-hidden="true"></span>
-              </button>
-              <div class="hx-smart-cust-panel" id="hx-visits-cust-panel" hidden>
-                <input class="si-field hx-smart-cust-search" type="search" id="hx-visits-customer-q"
-                  placeholder="ابحث بالاسم أو الرمز…" autocomplete="off">
-                <label class="hx-cust-check-item hx-cust-check-item--all">
-                  <input type="checkbox" id="hx-cust-all" ${selectedCount < 1 ? 'checked' : ''}>
-                  <span>تحديد الكل</span>
-                </label>
-                <div class="hx-smart-cust-list" id="hx-visits-cust-list" role="group">
-                  ${custCheckHtml || '<div class="hx-smart-cust-empty">لا يوجد عملاء في الفترة.</div>'}
+          <div class="hx-visits-row hx-visits-row--pickers">
+            <div class="hx-visits-f hx-visits-f--rep">
+              <span class="hx-visits-f-label">المندوب</span>
+              <div class="hx-smart-cust hx-entity-pick" id="hx-visits-smart-rep" data-hx-ent-bound="1">
+                <div id="hx-visits-rep-hidden">
+                  ${
+                    selectedRepCount
+                      ? salesRepIds
+                          .map((id) => `<input type="hidden" name="sales_rep_id" value="${id}">`)
+                          .join('')
+                      : ''
+                  }
                 </div>
+                <button type="button" class="si-field hx-smart-cust-toggle hx-entity-pick-btn" id="hx-visits-rep-toggle"
+                  aria-haspopup="dialog" aria-expanded="false">
+                  <span class="hx-smart-cust-toggle-text" id="hx-visits-rep-label">${esc(repToggleLabel)}</span>
+                  <span class="hx-entity-pick-ico" aria-hidden="true">⌕</span>
+                </button>
+                <div class="hx-smart-cust-panel" id="hx-visits-rep-panel" hidden>
+                  <div class="hx-smart-cust-list" id="hx-visits-rep-list" role="group">
+                    ${repCheckHtml || ''}
+                  </div>
+                  <label class="hx-cust-check-item hx-cust-check-item--all" hidden>
+                    <input type="checkbox" id="hx-rep-all" ${selectedRepCount < 1 ? 'checked' : ''}>
+                    <span>كل المندوبين</span>
+                  </label>
+                </div>
+                <script type="application/json" id="hx-visits-reps-json">${repsJson}</script>
               </div>
-              <script type="application/json" id="hx-visits-customers-json">${customersJson}</script>
             </div>
-          </div>
-          <label class="hx-visits-f hx-visits-f--status">
-            <span class="hx-visits-f-label">الحالة</span>
-            <select class="si-field" name="status">
-              <option value="" ${status === '' ? 'selected' : ''}>— الكل —</option>
-              <option value="open" ${status === 'open' ? 'selected' : ''}>داخل الزيارة</option>
-              <option value="closed" ${status === 'closed' ? 'selected' : ''}>مكتملة</option>
-              <option value="pending" ${status === 'pending' ? 'selected' : ''}>بانتظار موافقة</option>
-            </select>
-          </label>
-          <div class="hx-visits-f-actions">
-            <button class="si-btn si-btn--primary" type="submit">عرض</button>
-            ${ui.siPrintBtnHtml('طباعة')}
+            <div class="hx-visits-f hx-visits-f--customer">
+              <span class="hx-visits-f-label">العميل</span>
+              <div class="hx-smart-cust hx-entity-pick" id="hx-visits-smart-cust" data-hx-ent-bound="1">
+                <div id="hx-visits-customer-hidden">
+                  ${
+                    selectedCount
+                      ? customerIds
+                          .map((id) => `<input type="hidden" name="customer_id" value="${id}">`)
+                          .join('')
+                      : ''
+                  }
+                </div>
+                <button type="button" class="si-field hx-smart-cust-toggle hx-entity-pick-btn" id="hx-visits-customer-toggle"
+                  aria-haspopup="dialog" aria-expanded="false">
+                  <span class="hx-smart-cust-toggle-text" id="hx-visits-customer-label">${esc(customerToggleLabel)}</span>
+                  <span class="hx-entity-pick-ico" aria-hidden="true">⌕</span>
+                </button>
+                <div class="hx-smart-cust-panel" id="hx-visits-cust-panel" hidden>
+                  <div class="hx-smart-cust-list" id="hx-visits-cust-list" role="group">
+                    ${custCheckHtml || ''}
+                  </div>
+                  <label class="hx-cust-check-item hx-cust-check-item--all" hidden>
+                    <input type="checkbox" id="hx-cust-all" ${selectedCount < 1 ? 'checked' : ''}>
+                    <span>كل العملاء</span>
+                  </label>
+                </div>
+                <script type="application/json" id="hx-visits-customers-json">${customersJson}</script>
+              </div>
+            </div>
           </div>
         </form>
         <script>
@@ -2899,8 +2899,8 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
           var days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
           function toIso(v){
             v = String(v||'').trim();
-            if (/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) return v;
-            var m = v.match(/^(\\d{1,2})[\\/.\\-](\\d{1,2})[\\/.\\-](\\d{4})$/);
+            if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+            var m = v.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
             if (!m) return '';
             var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
             if (d < 1 || d > 31 || mo < 1 || mo > 12) return '';
@@ -2909,8 +2909,8 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
           function weekday(v){
             var iso = toIso(v);
             if (!iso) return '';
-            var d = new Date(iso + 'T12:00:00');
-            return Number.isNaN(d.getTime()) ? '' : (days[d.getDay()]||'');
+            var dt = new Date(iso + 'T12:00:00');
+            return Number.isNaN(dt.getTime()) ? '' : (days[dt.getDay()]||'');
           }
           function bind(id, outId){
             var el = document.getElementById(id);
@@ -2923,331 +2923,175 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
           bind('si-visits-from','si-weekday-from');
           bind('si-visits-to','si-weekday-to');
 
-          /* قائمة عميل متعددة الاختيار (checkboxes) */
-          var custToggle = document.getElementById('hx-visits-customer-toggle');
-          var custLabelEl = document.getElementById('hx-visits-customer-label');
-          var custPanel = document.getElementById('hx-visits-cust-panel');
-          var custList = document.getElementById('hx-visits-cust-list');
-          var custAllCb = document.getElementById('hx-cust-all');
-          var custHidden = document.getElementById('hx-visits-customer-hidden');
-          var custSearch = document.getElementById('hx-visits-customer-q');
-          var custSearchTimer = null;
-          var custFetchToken = 0;
-          var custAll = [];
-          try {
-            var raw = document.getElementById('hx-visits-customers-json');
-            custAll = raw ? JSON.parse(raw.textContent || '[]') : [];
-          } catch (e) { custAll = []; }
-          if (!Array.isArray(custAll)) custAll = [];
-          function custNameById(id){
-            for (var i = 0; i < custAll.length; i++){
-              if (Number(custAll[i].id) === Number(id)){
-                var c = custAll[i];
-                return (c.code ? (c.code + ' — ') : '') + (c.name || ('#' + c.id));
-              }
-            }
-            return 'عميل';
+          function readJson(id){
+            try {
+              var el = document.getElementById(id);
+              var data = JSON.parse(el && el.textContent || '[]');
+              return Array.isArray(data) ? data : [];
+            } catch (e) { return []; }
           }
-          function isOpen(){ return custPanel && !custPanel.hidden; }
-          function filterSurface(){
-            var wrap = document.getElementById('hx-visits-smart-cust') || document.getElementById('hx-visits-smart-rep');
-            return wrap ? wrap.closest('.si-surface') : null;
+          function normalize(list){
+            return (list || []).map(function(r){
+              return {
+                id: r.id,
+                code: String(r.code || ''),
+                label: String(r.name || r.name_ar || r.label || '')
+              };
+            }).filter(function(r){ return r.id != null && String(r.id) !== ''; });
           }
-          function syncSurfaceOpenClass(){
-            var surf = filterSurface();
-            if (!surf) return;
-            var anyOpen = (custPanel && !custPanel.hidden) || (repPanel && !repPanel.hidden);
-            if (anyOpen) surf.classList.add('is-cust-open');
-            else surf.classList.remove('is-cust-open');
+          function selectedFromHidden(hostId){
+            var host = document.getElementById(hostId);
+            if (!host) return [];
+            return Array.prototype.slice.call(host.querySelectorAll('input[type="hidden"]'))
+              .map(function(inp){ return String(inp.value); })
+              .filter(Boolean);
           }
-          function filterCheckItems(listEl, needle, oneClass){
-            if (!listEl) return;
-            var q = String(needle || '').trim().toLowerCase();
-            var visible = 0;
-            Array.prototype.forEach.call(listEl.querySelectorAll('.hx-cust-check-item'), function(lab){
-              if (lab.classList.contains('hx-cust-check-item--all')) return;
-              var inp = lab.querySelector('.' + oneClass);
-              if (!inp) return;
-              var text = (lab.textContent || '').toLowerCase();
-              var show = !q || text.indexOf(q) >= 0 || String(inp.value).indexOf(q) >= 0;
-              if (show){ lab.classList.remove('is-hidden'); visible++; }
-              else lab.classList.add('is-hidden');
-            });
-            var empty = listEl.querySelector('.hx-smart-cust-empty');
-            if (!visible && q){
-              if (!empty){
-                empty = document.createElement('div');
-                empty.className = 'hx-smart-cust-empty';
-                listEl.appendChild(empty);
-              }
-              empty.textContent = 'لا توجد نتائج مطابقة.';
-              empty.hidden = false;
-              empty.removeAttribute('hidden');
-            } else if (empty){
-              empty.hidden = true;
-              empty.setAttribute('hidden','');
-            }
-          }
-          function ensureCustCheck(c){
-            if (!custList || !c || !c.id) return;
-            var id = String(c.id);
-            if (custList.querySelector('.hx-cust-one[value="' + id + '"]')) return;
-            var label = (c.code ? (c.code + ' — ') : '') + (c.name || ('#' + c.id));
-            var lab = document.createElement('label');
-            lab.className = 'hx-cust-check-item';
-            lab.innerHTML = '<input type="checkbox" class="hx-cust-one" value="' + id + '"><span></span>';
-            lab.querySelector('span').textContent = label;
-            custList.appendChild(lab);
-            custAll.push({ id: Number(c.id), name: c.name || '', code: c.code || '' });
-          }
-          function applyCustSearch(q){
-            filterCheckItems(custList, q, 'hx-cust-one');
-            var needle = String(q || '').trim();
-            if (needle.length < 2) return;
-            var token = ++custFetchToken;
-            fetch('/api/lookup/customers?q=' + encodeURIComponent(needle), { credentials: 'same-origin' })
-              .then(function(r){ return r.json(); })
-              .then(function(data){
-                if (token !== custFetchToken) return;
-                if (!data || !data.ok) return;
-                (data.rows || []).forEach(function(c){
-                  ensureCustCheck({
-                    id: Number(c.id) || 0,
-                    name: String(c.name_ar || c.name || ''),
-                    code: String(c.code || '')
-                  });
-                });
-                filterCheckItems(custList, needle, 'hx-cust-one');
-              })
-              .catch(function(){});
-          }
-          function closePanel(){
-            if (!custPanel) return;
-            custPanel.hidden = true;
-            custPanel.setAttribute('hidden','');
-            if (custToggle) custToggle.setAttribute('aria-expanded','false');
-            if (custSearch) custSearch.value = '';
-            filterCheckItems(custList, '', 'hx-cust-one');
-            syncSurfaceOpenClass();
-          }
-          function openPanel(){
-            if (!custPanel) return;
-            closeRepPanel();
-            ensureChecksFromTable();
-            custPanel.hidden = false;
-            custPanel.removeAttribute('hidden');
-            if (custToggle) custToggle.setAttribute('aria-expanded','true');
-            syncSurfaceOpenClass();
-            if (custSearch) setTimeout(function(){ custSearch.focus(); custSearch.select(); }, 0);
-          }
-          function ensureChecksFromTable(){
-            if (!custList) return;
-            var existing = {};
-            Array.prototype.forEach.call(custList.querySelectorAll('.hx-cust-one'), function(el){
-              existing[String(el.value)] = true;
-            });
-            Array.prototype.forEach.call(document.querySelectorAll('.si-col-customer[data-customer-id]'), function(td){
-              var id = Number(td.getAttribute('data-customer-id') || 0) || 0;
-              if (!id || existing[String(id)]) return;
-              existing[String(id)] = true;
-              var name = td.getAttribute('data-customer-name') || (td.textContent || '').trim();
-              var code = td.getAttribute('data-customer-code') || '';
-              var label = (code ? (code + ' — ') : '') + name;
-              var lab = document.createElement('label');
-              lab.className = 'hx-cust-check-item';
-              lab.innerHTML = '<input type="checkbox" class="hx-cust-one" value="' + id + '"><span></span>';
-              lab.querySelector('span').textContent = label || ('#' + id);
-              custList.appendChild(lab);
-              custAll.push({ id: id, name: name, code: code });
-            });
-            var empty = custList.querySelector('.hx-smart-cust-empty');
-            if (empty && custList.querySelector('.hx-cust-one')) empty.remove();
-          }
-          function selectedOnes(){
-            if (!custList) return [];
-            return Array.prototype.slice.call(custList.querySelectorAll('.hx-cust-one:checked'))
-              .map(function(el){ return Number(el.value)||0; })
-              .filter(function(id){ return id > 0; });
-          }
-          function syncHiddenAndLabel(){
-            var ids = selectedOnes();
-            var allOn = !!(custAllCb && custAllCb.checked) || ids.length < 1;
-            if (custAllCb && ids.length < 1) custAllCb.checked = true;
-            if (custAllCb && ids.length > 0) custAllCb.checked = false;
-            allOn = !!(custAllCb && custAllCb.checked);
-            if (custHidden){
-              custHidden.innerHTML = '';
-              if (!allOn){
-                ids.forEach(function(id){
-                  var inp = document.createElement('input');
-                  inp.type = 'hidden';
-                  inp.name = 'customer_id';
-                  inp.value = String(id);
-                  custHidden.appendChild(inp);
-                });
-              }
-            }
-            if (custLabelEl){
-              if (allOn || ids.length < 1) custLabelEl.textContent = '— الكل —';
-              else if (ids.length === 1) custLabelEl.textContent = custNameById(ids[0]);
-              else custLabelEl.textContent = ids.length + ' عملاء محددون';
-            }
-          }
-          if (custToggle && custPanel){
-            custToggle.addEventListener('click', function(e){
-              e.preventDefault();
-              if (isOpen()) closePanel();
-              else openPanel();
-            });
-            if (custAllCb){
-              custAllCb.addEventListener('change', function(){
-                if (custAllCb.checked && custList){
-                  Array.prototype.forEach.call(custList.querySelectorAll('.hx-cust-one'), function(el){
-                    el.checked = false;
-                  });
-                }
-                syncHiddenAndLabel();
+          function applyPick(opts){
+            var ids = opts.ids || [];
+            var items = opts.items || [];
+            var host = document.getElementById(opts.hiddenId);
+            var labelEl = document.getElementById(opts.labelId);
+            var list = document.getElementById(opts.listId);
+            var allCb = document.getElementById(opts.allId);
+            var oneCls = opts.oneCls;
+            var fieldName = opts.fieldName;
+            var allLabel = opts.allLabel;
+            var manyLabel = opts.manyLabel;
+            var idSet = {};
+            ids.forEach(function(id){ idSet[String(id)] = true; });
+            if (list){
+              Array.prototype.forEach.call(list.querySelectorAll('input[type="checkbox"].' + oneCls), function(inp){
+                inp.checked = !!idSet[String(inp.value)];
               });
-            }
-            if (custList){
-              custList.addEventListener('change', function(e){
-                if (!e.target || !e.target.classList || !e.target.classList.contains('hx-cust-one')) return;
-                if (e.target.checked && custAllCb) custAllCb.checked = false;
-                syncHiddenAndLabel();
-              });
-            }
-            if (custSearch){
-              custSearch.addEventListener('input', function(){
-                clearTimeout(custSearchTimer);
-                var v = custSearch.value;
-                custSearchTimer = setTimeout(function(){ applyCustSearch(v); }, 140);
-              });
-              custSearch.addEventListener('keydown', function(e){
-                if (e.key === 'Escape'){
-                  e.preventDefault();
-                  closePanel();
-                  if (custToggle) custToggle.focus();
+              // أضف عناصر جديدة من نتائج البحث إن لزم
+              items.forEach(function(it){
+                if (!list.querySelector('.' + oneCls + '[value="' + String(it.id).replace(/"/g,'') + '"]')){
+                  var lab = document.createElement('label');
+                  lab.className = 'hx-cust-check-item';
+                  lab.innerHTML = '<input type="checkbox" class="' + oneCls + '" value="' + String(it.id) + '" checked><span></span>';
+                  lab.querySelector('span').textContent = (it.code ? (it.code + ' — ') : '') + (it.label || ('#' + it.id));
+                  list.appendChild(lab);
                 }
               });
             }
-            syncHiddenAndLabel();
+            if (allCb) allCb.checked = ids.length < 1;
+            if (host){
+              host.innerHTML = '';
+              ids.forEach(function(id){
+                var inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = fieldName;
+                inp.value = String(id);
+                host.appendChild(inp);
+              });
+            }
+            if (labelEl){
+              if (ids.length < 1) labelEl.textContent = allLabel;
+              else if (ids.length === 1){
+                var one = items[0];
+                labelEl.textContent = one
+                  ? ((one.code ? (one.code + ' — ') : '') + (one.label || ''))
+                  : String(ids[0]);
+              } else labelEl.textContent = ids.length + ' ' + manyLabel;
+            }
+          }
+          function openEntityModal(cfg){
+            if (!window.ReportEntityModal || typeof window.ReportEntityModal.open !== 'function'){
+              alert('تعذر فتح نافذة الاختيار. حدّث الصفحة.');
+              return;
+            }
+            window.ReportEntityModal.open({
+              title: cfg.title,
+              kicker: cfg.kicker,
+              items: cfg.items,
+              selectedIds: cfg.selectedIds,
+              colCode: cfg.colCode || 'الرمز',
+              colName: cfg.colName || 'الاسم',
+              allowEmptyAsAll: true,
+              applyAllLabel: 'اعتماد «' + cfg.allLabel + '»',
+              onSearch: cfg.onSearch || null,
+              onApply: function(ids, items){
+                applyPick({
+                  ids: ids,
+                  items: items,
+                  hiddenId: cfg.hiddenId,
+                  labelId: cfg.labelId,
+                  listId: cfg.listId,
+                  allId: cfg.allId,
+                  oneCls: cfg.oneCls,
+                  fieldName: cfg.fieldName,
+                  allLabel: cfg.allLabel,
+                  manyLabel: cfg.manyLabel
+                });
+              }
+            });
           }
 
-          /* قائمة مندوب متعددة الاختيار (checkboxes) */
           var repToggle = document.getElementById('hx-visits-rep-toggle');
-          var repLabelEl = document.getElementById('hx-visits-rep-label');
-          var repPanel = document.getElementById('hx-visits-rep-panel');
-          var repList = document.getElementById('hx-visits-rep-list');
-          var repAllCb = document.getElementById('hx-rep-all');
-          var repHidden = document.getElementById('hx-visits-rep-hidden');
-          var repSearch = document.getElementById('hx-visits-rep-q');
-          var repSearchTimer = null;
-          var repAll = [];
-          try {
-            var rawRep = document.getElementById('hx-visits-reps-json');
-            repAll = rawRep ? JSON.parse(rawRep.textContent || '[]') : [];
-          } catch (e2) { repAll = []; }
-          if (!Array.isArray(repAll)) repAll = [];
-          function repNameById(id){
-            for (var i = 0; i < repAll.length; i++){
-              if (Number(repAll[i].id) === Number(id)) return repAll[i].name || ('#' + id);
-            }
-            return 'مندوب';
-          }
-          function isRepOpen(){ return repPanel && !repPanel.hidden; }
-          function closeRepPanel(){
-            if (!repPanel) return;
-            repPanel.hidden = true;
-            repPanel.setAttribute('hidden','');
-            if (repToggle) repToggle.setAttribute('aria-expanded','false');
-            if (repSearch) repSearch.value = '';
-            filterCheckItems(repList, '', 'hx-rep-one');
-            syncSurfaceOpenClass();
-          }
-          function openRepPanel(){
-            if (!repPanel) return;
-            closePanel();
-            repPanel.hidden = false;
-            repPanel.removeAttribute('hidden');
-            if (repToggle) repToggle.setAttribute('aria-expanded','true');
-            syncSurfaceOpenClass();
-            if (repSearch) setTimeout(function(){ repSearch.focus(); repSearch.select(); }, 0);
-          }
-          function selectedReps(){
-            if (!repList) return [];
-            return Array.prototype.slice.call(repList.querySelectorAll('.hx-rep-one:checked'))
-              .map(function(el){ return Number(el.value)||0; })
-              .filter(function(id){ return id > 0; });
-          }
-          function syncRepHiddenAndLabel(){
-            var ids = selectedReps();
-            if (repAllCb && ids.length < 1) repAllCb.checked = true;
-            if (repAllCb && ids.length > 0) repAllCb.checked = false;
-            var allOn = !!(repAllCb && repAllCb.checked);
-            if (repHidden){
-              repHidden.innerHTML = '';
-              if (!allOn){
-                ids.forEach(function(id){
-                  var inp = document.createElement('input');
-                  inp.type = 'hidden';
-                  inp.name = 'sales_rep_id';
-                  inp.value = String(id);
-                  repHidden.appendChild(inp);
-                });
-              }
-            }
-            if (repLabelEl){
-              if (allOn || ids.length < 1) repLabelEl.textContent = '— الكل —';
-              else if (ids.length === 1) repLabelEl.textContent = repNameById(ids[0]);
-              else repLabelEl.textContent = ids.length + ' مندوبون محددون';
-            }
-          }
-          if (repToggle && repPanel){
+          if (repToggle){
             repToggle.addEventListener('click', function(e){
               e.preventDefault();
-              if (isRepOpen()) closeRepPanel();
-              else openRepPanel();
+              openEntityModal({
+                title: 'اختيار المندوبين',
+                kicker: 'المندوبون',
+                colCode: 'الرقم',
+                colName: 'اسم المندوب',
+                items: normalize(readJson('hx-visits-reps-json')),
+                selectedIds: selectedFromHidden('hx-visits-rep-hidden'),
+                hiddenId: 'hx-visits-rep-hidden',
+                labelId: 'hx-visits-rep-label',
+                listId: 'hx-visits-rep-list',
+                allId: 'hx-rep-all',
+                oneCls: 'hx-rep-one',
+                fieldName: 'sales_rep_id',
+                allLabel: '— الكل —',
+                manyLabel: 'مندوبون محددون'
+              });
             });
-            if (repAllCb){
-              repAllCb.addEventListener('change', function(){
-                if (repAllCb.checked && repList){
-                  Array.prototype.forEach.call(repList.querySelectorAll('.hx-rep-one'), function(el){
-                    el.checked = false;
-                  });
-                }
-                syncRepHiddenAndLabel();
-              });
-            }
-            if (repList){
-              repList.addEventListener('change', function(e){
-                if (!e.target || !e.target.classList || !e.target.classList.contains('hx-rep-one')) return;
-                if (e.target.checked && repAllCb) repAllCb.checked = false;
-                syncRepHiddenAndLabel();
-              });
-            }
-            if (repSearch){
-              repSearch.addEventListener('input', function(){
-                clearTimeout(repSearchTimer);
-                var v = repSearch.value;
-                repSearchTimer = setTimeout(function(){ filterCheckItems(repList, v, 'hx-rep-one'); }, 120);
-              });
-              repSearch.addEventListener('keydown', function(e){
-                if (e.key === 'Escape'){
-                  e.preventDefault();
-                  closeRepPanel();
-                  if (repToggle) repToggle.focus();
-                }
-              });
-            }
-            syncRepHiddenAndLabel();
           }
 
-          document.addEventListener('click', function(e){
-            var custWrap = document.getElementById('hx-visits-smart-cust');
-            var repWrap = document.getElementById('hx-visits-smart-rep');
-            if (custWrap && !custWrap.contains(e.target)) closePanel();
-            if (repWrap && !repWrap.contains(e.target)) closeRepPanel();
-          });
+          var custToggle = document.getElementById('hx-visits-customer-toggle');
+          var custFetchToken = 0;
+          if (custToggle){
+            custToggle.addEventListener('click', function(e){
+              e.preventDefault();
+              openEntityModal({
+                title: 'اختيار العملاء',
+                kicker: 'العملاء',
+                colCode: 'الرمز',
+                colName: 'اسم العميل',
+                items: normalize(readJson('hx-visits-customers-json')),
+                selectedIds: selectedFromHidden('hx-visits-customer-hidden'),
+                hiddenId: 'hx-visits-customer-hidden',
+                labelId: 'hx-visits-customer-label',
+                listId: 'hx-visits-cust-list',
+                allId: 'hx-cust-all',
+                oneCls: 'hx-cust-one',
+                fieldName: 'customer_id',
+                allLabel: '— الكل —',
+                manyLabel: 'عملاء محددون',
+                onSearch: function(needle, done){
+                  var q = String(needle || '').trim();
+                  if (q.length < 2) return;
+                  var token = ++custFetchToken;
+                  fetch('/api/lookup/customers?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(data){
+                      if (token !== custFetchToken) return;
+                      if (!data || !data.ok) return;
+                      done((data.rows || []).map(function(c){
+                        return {
+                          id: Number(c.id) || 0,
+                          code: String(c.code || ''),
+                          label: String(c.name_ar || c.name || '')
+                        };
+                      }).filter(function(c){ return c.id > 0; }));
+                    })
+                    .catch(function(){});
+                }
+              });
+            });
+          }
         })();
         </script>
         <p class="muted" style="margin:.65rem 0 0;font-size:.82rem;line-height:1.45">
