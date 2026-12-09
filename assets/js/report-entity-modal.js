@@ -36,10 +36,10 @@
       '<div class="hx-lk__search">' +
       '<input type="search" id="hx-ent-q" class="hx-lk__input" placeholder="…ابحث" autocomplete="off">' +
       '</div>' +
-      '<div class="hx-lk__cols" id="hx-ent-cols" aria-hidden="true">' +
-      '<span class="hx-lk__cols-check"></span>' +
-      '<span class="hx-lk__cols-code" id="hx-ent-col-code">الرمز</span>' +
-      '<span class="hx-lk__cols-name" id="hx-ent-col-name">الاسم</span>' +
+      '<div class="hx-lk__cols" id="hx-ent-cols" role="row">' +
+      '<div class="hx-lk__cols-check" aria-hidden="true"></div>' +
+      '<div class="hx-lk__cols-code" id="hx-ent-col-code">الرمز</div>' +
+      '<div class="hx-lk__cols-name" id="hx-ent-col-name">الاسم</div>' +
       '</div>' +
       '<div class="hx-lk__list" id="hx-ent-list" role="listbox"></div>' +
       '<footer class="hx-lk__foot">' +
