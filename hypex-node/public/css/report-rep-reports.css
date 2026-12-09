@@ -250,18 +250,30 @@
 
 /* سطح الفلاتر فوق الجدول حتى لا تُقصّ قائمة العميل */
 .si-report-page.si-report-visits .si-surface.no-print,
-.si-stage.si-report-visits > .si-surface.no-print {
+.si-stage.si-report-visits > .si-surface.no-print,
+.si-report-page.ora-visits-chrome .ora-rep-filter-rail,
+.si-report-page.ora-visits-chrome .ora-report-sticky-chrome {
   padding: 0.55rem 0.75rem !important;
   margin-bottom: 0.55rem !important;
   overflow: visible !important;
   position: relative;
   z-index: 30;
 }
+.si-report-page.ora-visits-chrome .ora-report-sticky-chrome {
+  padding: 0 0 0.35rem !important;
+  margin-bottom: 0 !important;
+}
+.si-report-page.ora-visits-chrome .ora-rep-filter-rail {
+  padding: 0.35rem 0 0 !important;
+  margin-bottom: 0 !important;
+}
 
 .si-report-page.si-report-visits .si-surface.no-print:has(.hx-smart-cust-panel:not([hidden])),
 .si-stage.si-report-visits > .si-surface.no-print:has(.hx-smart-cust-panel:not([hidden])),
 .si-report-page.si-report-visits .si-surface.no-print.is-cust-open,
-.si-stage.si-report-visits > .si-surface.no-print.is-cust-open {
+.si-stage.si-report-visits > .si-surface.no-print.is-cust-open,
+.si-report-page.ora-visits-chrome .ora-rep-filter-rail.is-cust-open,
+.si-report-page.ora-visits-chrome .ora-report-sticky-chrome:has(.hx-smart-cust-panel:not([hidden])) {
   z-index: 200 !important;
 }
 
@@ -651,4 +663,127 @@ body.co-ora-body .si-report-page .si-rail,
     flex: 1 1 100%;
     max-width: none;
   }
+}
+
+
+/* تقرير زيارات العملاء — نفس كروم باقي التقارير: فلاتر + عرض التقرير أقصى الجانب */
+.si-report-page.ora-visits-chrome {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+}
+.si-report-page.ora-visits-chrome .ora-report-sticky-chrome {
+  flex: 0 0 auto;
+  position: relative !important;
+  top: auto !important;
+  z-index: 30;
+  margin: 0;
+  padding: 0 0 0.35rem;
+  overflow: visible !important;
+}
+.si-report-page.ora-visits-chrome .ora-rep-filter-rail,
+.si-report-page.ora-visits-chrome .si-rail {
+  margin: 0 !important;
+  padding: 0.35rem 0 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+.si-report-page.ora-visits-chrome #hx-visits-filter.ora-filter-row,
+.si-report-page.ora-visits-chrome .hx-visits-filters.ora-filter-row {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+.si-report-page.ora-visits-chrome #hx-visits-filter .ora-filter-cluster--who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.45rem 0.55rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.si-report-page.ora-visits-chrome #hx-visits-filter .ora-filter-actions {
+  display: flex;
+  align-items: flex-end;
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  min-height: 2.2rem;
+}
+.si-report-page.ora-visits-chrome #hx-visits-filter .ora-filter-actions .si-btn {
+  min-height: 2.2rem;
+  height: 2.2rem;
+  padding: 0 0.95rem;
+  white-space: nowrap;
+}
+.si-report-page.ora-visits-chrome #hx-visits-filter .hx-visits-f--from,
+.si-report-page.ora-visits-chrome #hx-visits-filter .hx-visits-f--to {
+  flex: 0 1 10rem;
+  width: 10rem;
+}
+.si-report-page.ora-visits-chrome #hx-visits-filter .hx-visits-f--method,
+.si-report-page.ora-visits-chrome #hx-visits-filter .hx-visits-f--status {
+  flex: 0 1 8rem;
+  width: 8rem;
+}
+.si-report-page.ora-visits-chrome #hx-visits-filter .hx-visits-f--rep {
+  flex: 0 1 12rem;
+  min-width: 10rem;
+  max-width: 14rem;
+}
+.si-report-page.ora-visits-chrome #hx-visits-filter .hx-visits-f--customer {
+  flex: 1 1 14rem;
+  min-width: 12rem;
+  max-width: 22rem;
+}
+.si-report-page.ora-visits-chrome .ora-report-sticky-note {
+  margin: 0.45rem 0 0 !important;
+}
+.si-report-page.ora-visits-chrome .si-print-area.report-sales-result {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.si-report-page.ora-visits-chrome .ora-rep-filter-rail.is-cust-open,
+.si-report-page.ora-visits-chrome .ora-report-sticky-chrome:has(.hx-smart-cust-panel:not([hidden])) {
+  z-index: 200 !important;
+}
+@media (max-width: 900px) {
+  .si-report-page.ora-visits-chrome #hx-visits-filter .ora-filter-actions {
+    margin-inline-start: 0;
+    width: 100%;
+  }
+}
+
+/* لوحات فلاتر منقولة إلى body — فوق كل المحتوى */
+body > .hx-smart-cust-panel,
+body > .hx-smart-cust-panel.hx-filter-panel--float,
+body > .ora-multi-panel.hx-filter-panel--float {
+  position: fixed !important;
+  z-index: 100600 !important;
+  background: #fff !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22) !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.35rem !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+body > .hx-smart-cust-panel[hidden],
+body > .ora-multi-panel[hidden] {
+  display: none !important;
 }

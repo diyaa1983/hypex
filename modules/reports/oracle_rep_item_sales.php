@@ -680,10 +680,7 @@ $exportJsUrl = app_url('assets/js/report-sales-export.js') . (is_file($exportJsP
                     </div>
                 </div>
             </label>
-            <label class="field">
-                <span class="field-label">المستودع</span>
-                <input class="input" type="number" name="store" value="<?= (int) $store ?>" min="1" dir="ltr">
-            </label>
+            <input type="hidden" name="store" value="<?= (int) $store ?>">
         </div>
         <div style="margin-top:0.5rem;">
             <button class="btn btn-primary" type="submit">عرض التقرير</button>

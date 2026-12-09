@@ -103,7 +103,43 @@ body.app-body:not(.app-body--focus) .app-mdi-layer {
 body.has-topnav .app-mdi-layer,
 body.app-body.has-topnav:not(.app-body--focus) .app-mdi-layer {
   --app-mdi-sidebar: 0;
-  top: 0;
+  /* اترك شريط القائمة ظاهراً فوق النوافذ حتى لا تُخفى بداية القائمة المنسدلة */
+  top: var(--hx-topnav-stack-h, var(--app-mdi-top, 3.35rem));
+}
+
+/* القائمة العلوية دائماً فوق طبقات MDI (1150–1175) */
+body.has-topnav .hx-topnav,
+body.has-topnav .hx-topnav.sidebar {
+  position: relative;
+  z-index: 12000 !important;
+  overflow: visible !important;
+}
+
+body.has-topnav .hx-nav-drop,
+body.has-topnav .hx-nav-fly,
+body.has-topnav .hx-nav-fly.hx-nav-fly--fixed {
+  z-index: 2147483000 !important;
+}
+
+/* أثناء فتح قائمة: كل طبقات MDI تحت القائمة */
+body.app-mdi-nav-menu-open .app-mdi-hub-overlay:not([hidden]) {
+  z-index: 200000 !important;
+}
+body.app-mdi-nav-menu-open .app-mdi-screen-overlay:not([hidden]),
+body.app-mdi-nav-menu-open .app-mdi-layer {
+  z-index: 1 !important;
+  pointer-events: none !important;
+}
+body.app-mdi-nav-menu-open .hx-topnav {
+  z-index: 200001 !important;
+}
+body > .hx-nav-drop.hx-nav-drop--fixed,
+body > .hx-nav-fly.hx-nav-fly--fixed {
+  z-index: 2147483000 !important;
+}
+body.hx-nav-menu-open .app-mdi-window-head,
+body.app-mdi-nav-menu-open .app-mdi-window-head {
+  z-index: 1 !important;
 }
 
 body.app-mdi-taskbar-open {

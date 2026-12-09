@@ -2218,7 +2218,8 @@ router.get('/sales-reps/reports/by-customers', async (req, res) => {
     );
 
   const body = `
-    <div class="si-stage si-report-page">
+    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome ora-rep-by-cust-chrome" data-report-route="report_sales_rep_customers" data-hx-print-landscape="1">
+      <div class="ora-report-sticky-chrome">
       ${ui.hero({
         mark: '👥',
         kicker: KICKER,
@@ -2230,24 +2231,30 @@ router.get('/sales-reps/reports/by-customers', async (req, res) => {
           { label: 'لوحة المندوبين', href: HUB },
         ],
       })}
-      <section class="si-surface no-print" style="padding:0.85rem 1rem;margin-bottom:.75rem">
-        <form method="get" action="/sales-reps/reports/by-customers" class="si-meta" style="align-items:end">
-          <label>المندوب
-            <select class="si-field" name="sales_rep_id" required>
-              <option value="">— اختر المندوب —</option>
-              ${repOpts}
-            </select>
-          </label>
-          <label style="display:flex;align-items:center;gap:.35rem;padding-bottom:.35rem">
-            <input type="checkbox" name="all" value="1" ${showInactive ? 'checked' : ''}>
-            تضمين الموقوفين
-          </label>
-          <button class="si-btn si-btn--primary" type="submit">عرض</button>
-          ${ui.siPrintBtnHtml('طباعة')}
+      <div class="si-rail no-print ora-rep-filter-rail">
+        <form id="hx-by-cust-filter" method="get" action="/sales-reps/reports/by-customers" class="si-search report-sales-filters ora-filter-row" data-app-busy-msg="جاري تحميل التقرير…">
+          <div class="ora-filter-cluster ora-filter-cluster--who">
+            <label class="hx-by-cust-f hx-by-cust-f--rep">المندوب
+              <select class="si-field" name="sales_rep_id" required>
+                <option value="">— اختر المندوب —</option>
+                ${repOpts}
+              </select>
+            </label>
+            <label class="hx-by-cust-f hx-by-cust-f--all">
+              <span class="hx-by-cust-check">
+                <input type="checkbox" name="all" value="1" ${showInactive ? 'checked' : ''}>
+                تضمين الموقوفين
+              </span>
+            </label>
+          </div>
+          <div class="ora-filter-actions">
+            <button class="si-btn si-btn--primary" type="submit">عرض التقرير</button>
+          </div>
         </form>
+      </div>
         ${
           salesRepId
-            ? `<p class="muted" style="margin:.65rem 0 0;font-size:.82rem">
+            ? `<p class="muted no-print ora-report-sticky-note" style="margin:.45rem 0 0;font-size:.82rem">
                 المندوب: <b>${esc(selectedRep?.name_ar || '')}</b>
                 ${selectedRep?.code ? ` <span dir="ltr">(${esc(selectedRep.code)})</span>` : ''}
                 · الإجمالي <b dir="ltr">${rows.length}</b>
@@ -2256,8 +2263,45 @@ router.get('/sales-reps/reports/by-customers', async (req, res) => {
               </p>`
             : ''
         }
-      </section>
-      <div class="si-print-area">
+      </div>
+      <style>
+        .si-report-page.ora-rep-by-cust-chrome { display:flex!important;flex-direction:column!important;min-height:0!important; }
+        .si-report-page.ora-rep-by-cust-chrome .ora-report-sticky-chrome { flex:0 0 auto;position:relative!important;z-index:12;padding:0 0 .35rem;overflow:visible!important; }
+        .si-report-page.ora-rep-by-cust-chrome .ora-rep-filter-rail,
+        .si-report-page.ora-rep-by-cust-chrome .si-rail { margin:0!important;padding:.35rem 0 0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important; }
+        .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter.ora-filter-row {
+          display:flex!important;flex-wrap:wrap;align-items:flex-end;gap:.5rem 1rem;width:100%!important;max-width:none!important;
+          margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+        }
+        .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter .ora-filter-cluster--who {
+          display:flex;flex-wrap:wrap;align-items:flex-end;gap:.45rem .7rem;flex:1 1 auto;min-width:0;
+        }
+        .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter .ora-filter-cluster--who > label {
+          display:flex;flex-direction:column;justify-content:flex-end;gap:.12rem;min-width:0;
+          font-size:.8rem!important;font-weight:700!important;color:#5c6578!important;white-space:nowrap;line-height:1.2;
+        }
+        .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter .hx-by-cust-f--rep { flex:0 1 16rem;width:16rem;max-width:22rem; }
+        .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter .hx-by-cust-f--all { justify-content:flex-end; }
+        .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter .hx-by-cust-check {
+          display:inline-flex;align-items:center;gap:.35rem;min-height:2.2rem;font-size:.82rem;font-weight:600;color:#334155;white-space:nowrap;
+        }
+        .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter .ora-filter-actions {
+          display:flex;align-items:flex-end;margin-inline-start:auto;flex:0 0 auto;min-height:2.2rem;
+        }
+        .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter .ora-filter-actions .si-btn {
+          min-height:2.2rem;height:2.2rem;padding:0 .95rem;white-space:nowrap;
+        }
+        .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter .si-field {
+          width:100%!important;min-width:0!important;height:2.2rem;min-height:2.2rem;box-sizing:border-box;
+          border:1px solid #cbd5e1!important;background:#fff!important;border-radius:7px!important;padding:0 .55rem!important;font-size:13px!important;
+        }
+        .si-report-page.ora-rep-by-cust-chrome .si-print-area.report-sales-result { flex:1 1 auto;min-height:0;overflow:auto; }
+        @media (max-width:720px) {
+          .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter .hx-by-cust-f--rep { flex:1 1 100%;width:100%;max-width:none; }
+          .si-report-page.ora-rep-by-cust-chrome #hx-by-cust-filter .ora-filter-actions { margin-inline-start:0;width:100%; }
+        }
+      </style>
+      <div class="si-print-area report-sales-result">
       ${ui.tableSurface(
         salesRepId
           ? `عملاء المندوب: ${esc(selectedRep?.name_ar || '')}`
@@ -2782,8 +2826,9 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
   const livePoll = from <= todayIso() && to >= todayIso();
 
   const body = `
-    <div class="si-stage si-report-page si-report-visits" data-hx-print-landscape="1">
+    <div class="si-stage si-report-page si-report-visits report-sales-page ora-rep-items-chrome ora-visits-chrome" data-report-route="report_sales_rep_visits" data-hx-print-landscape="1">
       ${repReportStyle()}
+      <div class="ora-report-sticky-chrome">
       ${ui.hero({
         mark: '📍',
         kicker: KICKER,
@@ -2796,20 +2841,18 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
           { label: 'لوحة المندوبين', href: HUB, primary: true },
         ],
       })}
-      <section class="si-surface no-print" style="padding:0.85rem 1rem;margin-bottom:.75rem">
-        <form method="get" action="/sales-reps/reports/visits" class="si-meta hx-visits-filters hx-visits-filters--grid">
-          <div class="hx-visits-row hx-visits-row--primary">
+      <div class="si-rail no-print ora-rep-filter-rail">
+        <form id="hx-visits-filter" method="get" action="/sales-reps/reports/visits" class="si-search report-sales-filters ora-filter-row hx-visits-filters" data-app-busy-msg="جاري تحميل التقرير…">
+          <div class="ora-filter-cluster ora-filter-cluster--who">
             <label class="hx-visits-f hx-visits-f--from">
               <span class="hx-visits-f-label">من تاريخ <span class="hx-date-weekday" id="si-weekday-from">${esc(weekdayAr(from))}</span></span>
-              <span class="hx-date-field">
-                <input class="si-field si-field--mono" type="date" name="from" id="si-visits-from" value="${esc(from)}" dir="ltr">
-              </span>
+              <input class="si-field js-date-dmy" type="text" name="from" id="si-visits-from" value="${esc(isoToDmy(from))}"
+                     placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required>
             </label>
             <label class="hx-visits-f hx-visits-f--to">
               <span class="hx-visits-f-label">إلى تاريخ <span class="hx-date-weekday" id="si-weekday-to">${esc(weekdayAr(to))}</span></span>
-              <span class="hx-date-field">
-                <input class="si-field si-field--mono" type="date" name="to" id="si-visits-to" value="${esc(to)}" dir="ltr">
-              </span>
+              <input class="si-field js-date-dmy" type="text" name="to" id="si-visits-to" value="${esc(isoToDmy(to))}"
+                     placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required>
             </label>
             <label class="hx-visits-f hx-visits-f--method">
               <span class="hx-visits-f-label">النوع</span>
@@ -2828,12 +2871,6 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
                 <option value="pending" ${status === 'pending' ? 'selected' : ''}>بانتظار موافقة</option>
               </select>
             </label>
-            <div class="hx-visits-f-actions">
-              <button class="si-btn si-btn--primary" type="submit">عرض</button>
-              ${ui.siPrintBtnHtml('طباعة')}
-            </div>
-          </div>
-          <div class="hx-visits-row hx-visits-row--pickers">
             <div class="hx-visits-f hx-visits-f--rep">
               <span class="hx-visits-f-label">المندوب</span>
               <div class="hx-smart-cust" id="hx-visits-smart-rep">
@@ -2897,7 +2934,11 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
               </div>
             </div>
           </div>
+          <div class="ora-filter-actions hx-visits-f-actions">
+            <button class="si-btn si-btn--primary" type="submit">عرض التقرير</button>
+          </div>
         </form>
+      </div>
         <script>
         (function(){
           var days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -2955,7 +2996,10 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
           function isOpen(){ return custPanel && !custPanel.hidden; }
           function filterSurface(){
             var wrap = document.getElementById('hx-visits-smart-cust') || document.getElementById('hx-visits-smart-rep');
-            return wrap ? wrap.closest('.si-surface') : null;
+            if (!wrap) return null;
+            return wrap.closest('.ora-rep-filter-rail')
+              || wrap.closest('.ora-report-sticky-chrome')
+              || wrap.closest('.si-surface');
           }
           function syncSurfaceOpenClass(){
             var surf = filterSurface();
@@ -3033,6 +3077,7 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
             if (custSearch) custSearch.value = '';
             filterCheckItems(custList, '', 'hx-cust-one');
             syncSurfaceOpenClass();
+            if (window.HypexFilterFloat && window.HypexFilterFloat.clear) window.HypexFilterFloat.clear(custPanel);
           }
           function openPanel(){
             if (!custPanel) return;
@@ -3042,6 +3087,7 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
             custPanel.removeAttribute('hidden');
             if (custToggle) custToggle.setAttribute('aria-expanded','true');
             syncSurfaceOpenClass();
+            if (window.HypexFilterFloat && window.HypexFilterFloat.place) window.HypexFilterFloat.place(custPanel, custToggle);
             if (custSearch) setTimeout(function(){ custSearch.focus(); custSearch.select(); }, 0);
           }
           function ensureChecksFromTable(){
@@ -3167,6 +3213,7 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
             if (repSearch) repSearch.value = '';
             filterCheckItems(repList, '', 'hx-rep-one');
             syncSurfaceOpenClass();
+            if (window.HypexFilterFloat && window.HypexFilterFloat.clear) window.HypexFilterFloat.clear(repPanel);
           }
           function openRepPanel(){
             if (!repPanel) return;
@@ -3175,6 +3222,7 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
             repPanel.removeAttribute('hidden');
             if (repToggle) repToggle.setAttribute('aria-expanded','true');
             syncSurfaceOpenClass();
+            if (window.HypexFilterFloat && window.HypexFilterFloat.place) window.HypexFilterFloat.place(repPanel, repToggle);
             if (repSearch) setTimeout(function(){ repSearch.focus(); repSearch.select(); }, 0);
           }
           function selectedReps(){
@@ -3254,14 +3302,14 @@ router.get('/sales-reps/reports/visits', async (req, res) => {
           });
         })();
         </script>
-        <p class="muted" style="margin:.65rem 0 0;font-size:.82rem;line-height:1.45">
+        <p class="muted no-print ora-report-sticky-note" style="margin:.45rem 0 0;font-size:.82rem;line-height:1.45">
           ${rows.length} زيارة مسجّلة من تطبيق الهاتف في الفترة المحددة${
             groupByRep ? ' · مجمّعة حسب المندوب' : ''
           }.
         </p>
         ${deleteToolbar}
-      </section>
-      <div class="si-print-area si-report-page si-report-visits" data-hx-print-landscape="1">
+      </div>
+      <div class="si-print-area report-sales-result si-report-page si-report-visits" data-hx-print-landscape="1">
       ${ui.tableSurface(
         'تفاصيل الزيارات',
         `عدد الزيارات: ${rows.length}`,
@@ -3625,39 +3673,58 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
   }
 
   const body = `
-    <div class="si-stage si-report-page report-sales-page si-report-visits" data-report-route="report_oracle_rep_collections">
+    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome ora-coll-chrome si-report-visits" data-report-route="report_oracle_rep_collections">
       <style>
-        .si-report-page[data-report-route="report_oracle_rep_collections"] .hx-coll-filters {
-          display: flex !important;
-          flex-wrap: nowrap;
-          align-items: flex-end;
-          gap: 0.5rem 0.65rem;
-          width: 100%;
+        .si-report-page.ora-coll-chrome { display:flex!important;flex-direction:column!important;min-height:0!important; }
+        .si-report-page.ora-coll-chrome .ora-report-sticky-chrome { flex:0 0 auto;position:relative!important;z-index:30;padding:0 0 .35rem;overflow:visible!important; }
+        .si-report-page.ora-coll-chrome .ora-rep-filter-rail,
+        .si-report-page.ora-coll-chrome .si-rail { margin:0!important;padding:.35rem 0 0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important; }
+        .si-report-page.ora-coll-chrome #hx-coll-filter.ora-filter-row,
+        .si-report-page.ora-coll-chrome .hx-coll-filters.ora-filter-row {
+          display:flex!important;flex-wrap:nowrap;align-items:flex-end;gap:.45rem .65rem;width:100%!important;max-width:none!important;
+          margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;
         }
-        .si-report-page[data-report-route="report_oracle_rep_collections"] .hx-coll-filters > .hx-visits-f,
-        .si-report-page[data-report-route="report_oracle_rep_collections"] .hx-coll-filters > .hx-visits-f-actions {
-          margin: 0;
+        .si-report-page.ora-coll-chrome #hx-coll-filter .ora-filter-cluster--who {
+          display:flex;flex-wrap:nowrap;align-items:flex-end;gap:.4rem .5rem;flex:1 1 auto;min-width:0;
         }
-        .si-report-page[data-report-route="report_oracle_rep_collections"] .hx-coll-filters .hx-visits-f--rep,
-        .si-report-page[data-report-route="report_oracle_rep_collections"] .hx-coll-filters .hx-visits-f--customer {
-          flex: 1 1 0;
-          min-width: 11rem;
+        .si-report-page.ora-coll-chrome #hx-coll-filter .ora-filter-actions {
+          display:flex!important;align-items:flex-end;margin-inline-start:auto;flex:0 0 auto;min-height:2.2rem;visibility:visible!important;
         }
-        .si-report-page[data-report-route="report_oracle_rep_collections"] .hx-coll-filters .hx-visits-f--from,
-        .si-report-page[data-report-route="report_oracle_rep_collections"] .hx-coll-filters .hx-visits-f--to {
-          flex: 0 0 9.5rem;
-          width: 9.5rem;
+        .si-report-page.ora-coll-chrome #hx-coll-filter .ora-filter-actions .si-btn {
+          min-height:2.2rem;height:2.2rem;padding:0 .95rem;white-space:nowrap;
         }
-        .si-report-page[data-report-route="report_oracle_rep_collections"] .hx-coll-filters .hx-visits-f-actions {
-          flex: 0 0 auto;
-          padding-bottom: 1px;
+        .si-report-page.ora-coll-chrome #hx-coll-filter .hx-visits-f--rep { flex:0 1 11rem;min-width:9rem;max-width:12rem; }
+        .si-report-page.ora-coll-chrome #hx-coll-filter .hx-visits-f--customer { flex:0 1 12rem;min-width:10rem;max-width:14rem; }
+        .si-report-page.ora-coll-chrome #hx-coll-filter .hx-visits-f--from,
+        .si-report-page.ora-coll-chrome #hx-coll-filter .hx-visits-f--to { flex:0 0 9.5rem;width:9.5rem; }
+        .si-report-page.ora-coll-chrome #hx-coll-filter .si-field,
+        .si-report-page.ora-coll-chrome #hx-coll-filter .hx-smart-cust-toggle {
+          height:2.2rem;min-height:2.2rem;box-sizing:border-box;
+          border:1px solid #cbd5e1!important;background:#fff!important;border-radius:7px!important;padding:0 .55rem!important;font-size:13px!important;
         }
-        @media (max-width: 900px) {
-          .si-report-page[data-report-route="report_oracle_rep_collections"] .hx-coll-filters {
-            flex-wrap: wrap;
-          }
+        .si-report-page.ora-coll-chrome .ora-report-sticky-note { margin:.35rem 0 0!important;font-size:.8rem!important; }
+        .si-report-page.ora-coll-chrome .si-print-area.report-sales-result { flex:1 1 auto;min-height:0;overflow:auto;position:relative;z-index:1; }
+        .si-report-page.ora-coll-chrome .ora-report-sticky-chrome { z-index:40!important;overflow:visible!important; }
+        .si-report-page.ora-coll-chrome .ora-filter-cluster--who,
+        .si-report-page.ora-coll-chrome .hx-visits-f--rep,
+        .si-report-page.ora-coll-chrome .hx-visits-f--customer,
+        .si-report-page.ora-coll-chrome .hx-smart-cust { overflow:visible!important;position:relative;z-index:5; }
+        .si-report-page.ora-coll-chrome .ora-rep-filter-rail.is-cust-open,
+        .si-report-page.ora-coll-chrome .ora-report-sticky-chrome:has(.hx-smart-cust-panel:not([hidden])),
+        .si-report-page.ora-coll-chrome .ora-report-sticky-chrome:has(body > .hx-smart-cust-panel) { z-index:200!important; }
+        body > .hx-smart-cust-panel,
+        body > .hx-smart-cust-panel.hx-filter-panel--float {
+          position:fixed!important;z-index:100600!important;background:#fff!important;
+          box-shadow:0 14px 36px rgba(15,23,42,.22)!important;border:1px solid #cbd5e1!important;
+          border-radius:.35rem!important;overflow-x:hidden!important;overflow-y:auto!important;
+          display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important;
+        }
+        body > .hx-smart-cust-panel[hidden] { display:none!important; }
+        @media (max-width:900px) {
+          .si-report-page.ora-coll-chrome #hx-coll-filter .ora-filter-actions { margin-inline-start:0;width:100%; }
         }
       </style>
+      <div class="ora-report-sticky-chrome">
       ${ui.hero({
         mark: '💵',
         kicker: KICKER,
@@ -3669,10 +3736,11 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
           { label: 'تقرير الزيارات', href: '/sales-reps/reports/visits' },
         ],
       })}
-      <p class="muted no-print" style="margin:0 1rem .35rem;font-size:.8rem">البيانات من Oracle · مثل تقرير Forms «كشف تحصيلات المندوبين».</p>
-      <div class="si-surface no-print" style="margin:0 1rem 1rem;padding:.85rem 1rem;overflow:visible">
-        <form method="get" action="${esc(BASE)}" class="hx-visits-filters hx-coll-filters" data-app-busy-msg="جاري تحميل التحصيلات…">
+      <p class="muted no-print ora-report-sticky-note">البيانات من Oracle · مثل تقرير Forms «كشف تحصيلات المندوبين».</p>
+      <div class="si-rail no-print ora-rep-filter-rail">
+        <form id="hx-coll-filter" method="get" action="${esc(BASE)}" class="si-search report-sales-filters ora-filter-row hx-visits-filters hx-coll-filters" data-app-busy-msg="جاري تحميل التحصيلات…">
           <input type="hidden" name="run" value="1" />
+          <div class="ora-filter-cluster ora-filter-cluster--who">
           <div class="hx-visits-f hx-visits-f--rep">
             <span class="hx-visits-f-label">المندوب</span>
             <div class="hx-smart-cust" id="hx-coll-smart-rep">
@@ -3745,10 +3813,12 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
             <input class="si-field js-date-dmy" type="text" name="to" value="${esc(isoToDmy(toIso))}"
                    placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required>
           </label>
-          <div class="hx-visits-f-actions">
+          </div>
+          <div class="ora-filter-actions hx-visits-f-actions">
             <button class="si-btn si-btn--primary" type="submit">عرض التقرير</button>
           </div>
         </form>
+      </div>
         <script>
         (function(){
           function filterCheckItems(list, q, cls){
@@ -3761,6 +3831,63 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
               if (!q || txt.indexOf(q) !== -1) lab.classList.remove('is-hidden');
               else lab.classList.add('is-hidden');
             });
+          }
+          function floatPanel(panel, anchor){
+            if (!panel || !anchor) return;
+            if (window.HypexFilterFloat && typeof window.HypexFilterFloat.place === 'function') {
+              window.HypexFilterFloat.place(panel, anchor);
+              return;
+            }
+            /* احتياطي إن لم يُحمّل report-filter-float */
+            if (panel.parentElement !== document.body) {
+              panel.__hxFilterOrigParent = panel.parentNode;
+              panel.__hxFilterOrigNext = panel.nextSibling;
+              document.body.appendChild(panel);
+            }
+            panel.classList.add('hx-filter-panel--float');
+            var rect = anchor.getBoundingClientRect();
+            var vw = window.innerWidth || 1024;
+            var vh = window.innerHeight || 768;
+            var pad = 8;
+            var width = Math.max(rect.width, 280);
+            var left = Math.min(Math.max(pad, rect.right - width), vw - pad - width);
+            var top = rect.bottom + 4;
+            var maxH = Math.max(200, Math.min(420, vh - top - pad));
+            panel.style.setProperty('position', 'fixed', 'important');
+            panel.style.setProperty('z-index', '100600', 'important');
+            panel.style.setProperty('left', Math.round(left) + 'px', 'important');
+            panel.style.setProperty('right', 'auto', 'important');
+            panel.style.setProperty('top', Math.round(top) + 'px', 'important');
+            panel.style.setProperty('width', Math.round(width) + 'px', 'important');
+            panel.style.setProperty('max-height', Math.round(maxH) + 'px', 'important');
+            panel.style.setProperty('display', 'flex', 'important');
+            panel.style.setProperty('flex-direction', 'column', 'important');
+            panel.style.setProperty('visibility', 'visible', 'important');
+            panel.style.setProperty('opacity', '1', 'important');
+            panel.style.setProperty('background', '#fff', 'important');
+            panel.style.setProperty('overflow-y', 'auto', 'important');
+          }
+          function unfloatPanel(panel){
+            if (!panel) return;
+            if (window.HypexFilterFloat && typeof window.HypexFilterFloat.clear === 'function') {
+              window.HypexFilterFloat.clear(panel);
+              return;
+            }
+            panel.classList.remove('hx-filter-panel--float');
+            ['position','top','left','right','bottom','width','max-height','z-index','min-width','display','flex-direction','visibility','opacity'].forEach(function(p){
+              panel.style.removeProperty(p);
+            });
+            if (panel.__hxFilterOrigParent) {
+              try {
+                if (panel.__hxFilterOrigNext && panel.__hxFilterOrigNext.parentNode === panel.__hxFilterOrigParent) {
+                  panel.__hxFilterOrigParent.insertBefore(panel, panel.__hxFilterOrigNext);
+                } else {
+                  panel.__hxFilterOrigParent.appendChild(panel);
+                }
+              } catch (e) {}
+              panel.__hxFilterOrigParent = null;
+              panel.__hxFilterOrigNext = null;
+            }
           }
           function wireMulti(opts){
             var toggle = document.getElementById(opts.toggleId);
@@ -3817,6 +3944,9 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
                 else labelEl.textContent = ids.length + ' ' + manyLabel;
               }
             }
+            function isOpen(){
+              return !!(panel && !panel.hidden && !panel.hasAttribute('hidden'));
+            }
             function close(){
               if (!panel) return;
               panel.hidden = true;
@@ -3824,21 +3954,29 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
               if (toggle) toggle.setAttribute('aria-expanded','false');
               if (search) search.value = '';
               filterCheckItems(list, '', oneCls);
+              unfloatPanel(panel);
             }
             function open(){
               if (!panel) return;
               document.querySelectorAll('.hx-smart-cust-panel').forEach(function(p){
-                if (p !== panel){ p.hidden = true; p.setAttribute('hidden',''); }
+                if (p !== panel){
+                  p.hidden = true;
+                  p.setAttribute('hidden','');
+                  unfloatPanel(p);
+                }
               });
               panel.hidden = false;
               panel.removeAttribute('hidden');
               if (toggle) toggle.setAttribute('aria-expanded','true');
-              if (search) setTimeout(function(){ search.focus(); search.select(); }, 0);
+              floatPanel(panel, toggle);
+              window.requestAnimationFrame(function(){ floatPanel(panel, toggle); });
+              if (search) setTimeout(function(){ try { search.focus(); search.select(); } catch (eF) {} }, 0);
             }
             if (toggle && panel){
               toggle.addEventListener('click', function(e){
                 e.preventDefault();
-                if (panel.hidden) open(); else close();
+                e.stopPropagation();
+                if (isOpen()) close(); else open();
               });
             }
             if (allCb){
@@ -3857,21 +3995,25 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
               });
             }
             if (search){
-              var t = null;
+              var tmr = null;
               search.addEventListener('input', function(){
-                clearTimeout(t);
+                clearTimeout(tmr);
                 var v = search.value;
-                t = setTimeout(function(){ filterCheckItems(list, v, oneCls); }, 120);
+                tmr = setTimeout(function(){ filterCheckItems(list, v, oneCls); }, 120);
               });
               search.addEventListener('keydown', function(e){
                 if (e.key === 'Escape'){ e.preventDefault(); close(); if (toggle) toggle.focus(); }
               });
             }
             document.addEventListener('click', function(e){
-              if (!panel || panel.hidden) return;
+              if (!isOpen()) return;
               var root = toggle && toggle.closest('.hx-smart-cust');
-              if (root && !root.contains(e.target)) close();
+              var t = e.target;
+              if (panel.contains(t)) return;
+              if (root && root.contains(t)) return;
+              close();
             });
+            window.addEventListener('resize', function(){ if (isOpen()) floatPanel(panel, toggle); });
             sync();
           }
           wireMulti({

@@ -5382,9 +5382,7 @@ const oracleRepItemsHandler = async (req, res) => {
                 </div>
               </div>
             </label>
-            <label class="ora-filter-store">المستودع
-              <input class="si-field" type="number" name="store" value="${store}" min="1" dir="ltr">
-            </label>
+            <input type="hidden" name="store" value="${store}" />
             <div class="ora-filter-actions">
               <button type="submit" class="si-btn si-btn--primary">عرض التقرير</button>
             </div>
@@ -5555,7 +5553,7 @@ const oracleRepItemsHandler = async (req, res) => {
         #ora-rep-filter .ora-filter-cluster--when {
           flex: 0 0 auto;
           margin-inline-start: auto;
-          grid-template-columns: minmax(6.5rem, 9rem) minmax(6.5rem, 9rem) 4.25rem auto;
+          grid-template-columns: minmax(6.5rem, 9rem) minmax(6.5rem, 9rem) auto;
         }
         #ora-rep-filter .ora-filter-actions {
           display: flex;

@@ -1000,133 +1000,124 @@ const handler = async (req, res) => {
     }${esc(repNote)} · Oracle (قراءة فقط)</p>`;
 
     const filterForm = `
-      <form method="post" action="${BASE}" class="ora-imv-filter" id="ora-imv-filter" autocomplete="off">
-        <div class="ora-imv-f ora-imv-f--year">
-          <span class="ora-imv-lab">السنة</span>
-          <div class="ora-multi" id="ora-imv-year-multi" data-ora-name="report_year" data-ora-empty="كل السنوات" data-ora-labels="1">
-            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل السنوات</button>
-            <div class="ora-multi-panel" data-ora-multi-panel hidden>
-              <div class="ora-multi-actions">
-                <button type="button" data-ora-all>تحديد الكل</button>
-                <button type="button" data-ora-none>إلغاء الكل</button>
+      <form method="post" action="${BASE}" class="si-search report-sales-filters ora-filter-row ora-imv-filter" id="ora-imv-filter" autocomplete="off" data-app-busy-msg="جاري تحميل التقرير…">
+        <div class="ora-filter-cluster ora-filter-cluster--who">
+          <label>المندوب
+            <div class="ora-multi" id="ora-imv-rep-multi" data-ora-name="sales_rep_id" data-ora-empty="كل المناديب">
+              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل المناديب</button>
+              <div class="ora-multi-panel" data-ora-multi-panel data-ora-imv-panel hidden>
+                <div class="ora-multi-actions">
+                  <button type="button" data-ora-all>تحديد الكل</button>
+                  <button type="button" data-ora-none>كل المناديب</button>
+                </div>
+                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن مندوب…" autocomplete="off">
+                <div class="ora-multi-list" data-ora-multi-list></div>
               </div>
-              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن سنة…" autocomplete="off">
-              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
-          </div>
-        </div>
-        <div class="ora-imv-f ora-imv-f--month">
-          <span class="ora-imv-lab">الشهر</span>
-          <div class="ora-multi" id="ora-imv-month-multi" data-ora-name="report_month" data-ora-empty="كل الأشهر" data-ora-labels="1">
-            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأشهر</button>
-            <div class="ora-multi-panel" data-ora-multi-panel hidden>
-              <div class="ora-multi-actions">
-                <button type="button" data-ora-all>تحديد الكل</button>
-                <button type="button" data-ora-none>إلغاء الكل</button>
+          </label>
+          <label>الفئة
+            <div class="ora-multi" id="ora-imv-cat-multi" data-ora-name="category_id" data-ora-empty="كل الفئات">
+              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الفئات</button>
+              <div class="ora-multi-panel" data-ora-multi-panel data-ora-imv-panel hidden>
+                <div class="ora-multi-actions">
+                  <button type="button" data-ora-all>تحديد الكل</button>
+                  <button type="button" data-ora-none>كل الفئات</button>
+                </div>
+                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن فئة…" autocomplete="off">
+                <div class="ora-multi-list" data-ora-multi-list></div>
               </div>
-              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن شهر…" autocomplete="off">
-              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
-          </div>
-        </div>
-        <div class="ora-imv-f ora-imv-f--day">
-          <span class="ora-imv-lab">اليوم</span>
-          <div class="ora-multi" id="ora-imv-day-multi" data-ora-name="report_day" data-ora-empty="كل الأيام" data-ora-labels="1">
-            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأيام</button>
-            <div class="ora-multi-panel" data-ora-multi-panel hidden>
-              <div class="ora-multi-actions">
-                <button type="button" data-ora-all>تحديد الكل</button>
-                <button type="button" data-ora-none>إلغاء الكل</button>
+          </label>
+          <label>المادة
+            <div class="ora-multi" id="ora-imv-item-multi" data-ora-name="item_code" data-ora-empty="كل المواد">
+              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل المواد</button>
+              <div class="ora-multi-panel" data-ora-multi-panel data-ora-imv-panel hidden>
+                <div class="ora-multi-actions">
+                  <button type="button" data-ora-all>تحديد الكل</button>
+                  <button type="button" data-ora-none>كل المواد</button>
+                </div>
+                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث بالاسم أو الرمز…" autocomplete="off">
+                <div class="ora-multi-list" data-ora-multi-list></div>
               </div>
-              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن يوم…" autocomplete="off">
-              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
-          </div>
+          </label>
         </div>
-        <label class="ora-imv-f ora-imv-f--store">المستودع
-          <input class="si-field si-field--mono" type="number" name="store" min="1" value="${esc(store)}" dir="ltr">
-        </label>
-        <div class="ora-imv-f ora-imv-f--rep">
-          <span class="ora-imv-lab">المندوب</span>
-          <div class="ora-multi" id="ora-imv-rep-multi" data-ora-name="sales_rep_id" data-ora-empty="كل المناديب">
-            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل المناديب</button>
-            <div class="ora-multi-panel" data-ora-multi-panel hidden>
-              <div class="ora-multi-actions">
-                <button type="button" data-ora-all>تحديد الكل</button>
-                <button type="button" data-ora-none>إلغاء الكل</button>
+        <div class="ora-filter-cluster ora-filter-cluster--when">
+          <label>السنة
+            <div class="ora-multi" id="ora-imv-year-multi" data-ora-name="report_year" data-ora-empty="كل السنوات" data-ora-labels="1">
+              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل السنوات</button>
+              <div class="ora-multi-panel" data-ora-multi-panel data-ora-imv-panel hidden>
+                <div class="ora-multi-actions">
+                  <button type="button" data-ora-all>تحديد الكل</button>
+                  <button type="button" data-ora-none>مسح التحديد</button>
+                </div>
+                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن سنة…" autocomplete="off">
+                <div class="ora-multi-list" data-ora-multi-list></div>
               </div>
-              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن مندوب…" autocomplete="off">
-              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
-          </div>
-        </div>
-        <div class="ora-imv-f ora-imv-f--cat">
-          <span class="ora-imv-lab">الفئة</span>
-          <div class="ora-multi" id="ora-imv-cat-multi" data-ora-name="category_id" data-ora-empty="كل الفئات">
-            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الفئات</button>
-            <div class="ora-multi-panel" data-ora-multi-panel hidden>
-              <div class="ora-multi-actions">
-                <button type="button" data-ora-all>تحديد الكل</button>
-                <button type="button" data-ora-none>إلغاء الكل</button>
+          </label>
+          <label>الشهر
+            <div class="ora-multi" id="ora-imv-month-multi" data-ora-name="report_month" data-ora-empty="كل الأشهر" data-ora-labels="1">
+              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأشهر</button>
+              <div class="ora-multi-panel" data-ora-multi-panel data-ora-imv-panel hidden>
+                <div class="ora-multi-actions">
+                  <button type="button" data-ora-all>تحديد الكل</button>
+                  <button type="button" data-ora-none>كل الأشهر</button>
+                </div>
+                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن شهر…" autocomplete="off">
+                <div class="ora-multi-list" data-ora-multi-list></div>
               </div>
-              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن فئة…" autocomplete="off">
-              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
-          </div>
-        </div>
-        <div class="ora-imv-f ora-imv-f--item">
-          <span class="ora-imv-lab">المادة</span>
-          <div class="ora-multi" id="ora-imv-item-multi" data-ora-name="item_code" data-ora-empty="كل المواد">
-            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل المواد</button>
-            <div class="ora-multi-panel" data-ora-multi-panel hidden>
-              <div class="ora-multi-actions">
-                <button type="button" data-ora-all>تحديد الكل</button>
-                <button type="button" data-ora-none>إلغاء الكل</button>
+          </label>
+          <label>اليوم
+            <div class="ora-multi" id="ora-imv-day-multi" data-ora-name="report_day" data-ora-empty="كل الأيام" data-ora-labels="1">
+              <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الأيام</button>
+              <div class="ora-multi-panel" data-ora-multi-panel data-ora-imv-panel hidden>
+                <div class="ora-multi-actions">
+                  <button type="button" data-ora-all>تحديد الكل</button>
+                  <button type="button" data-ora-none>كل الأيام</button>
+                </div>
+                <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن يوم…" autocomplete="off">
+                <div class="ora-multi-list" data-ora-multi-list></div>
               </div>
-              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث بالاسم أو الرمز…" autocomplete="off">
-              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
+          </label>
+          <input type="hidden" name="store" value="${esc(store)}" />
+          <label>العرض
+            <select class="si-field" name="mode">
+              <option value="summary"${mode === 'summary' ? ' selected' : ''}>ملخص</option>
+              <option value="detail"${mode === 'detail' ? ' selected' : ''}>تفصيلي</option>
+            </select>
+          </label>
+          <div class="ora-filter-actions">
+            <button type="submit" class="si-btn si-btn--primary">عرض التقرير</button>
           </div>
-        </div>
-        <label class="ora-imv-f ora-imv-f--mode">العرض
-          <select class="si-field" name="mode">
-            <option value="summary"${mode === 'summary' ? ' selected' : ''}>ملخص</option>
-            <option value="detail"${mode === 'detail' ? ' selected' : ''}>تفصيلي</option>
-          </select>
-        </label>
-        <div class="ora-imv-f ora-imv-f--actions">
-          <button type="submit" class="si-btn si-btn--primary">عرض</button>
         </div>
       </form>`;
 
 
     const pageHtml = `
-    <div class="si-stage si-report-page report-sales-page ora-imv-page" data-report-route="${PERM}" data-hx-print-landscape="1">
-      <div class="ora-imv-sticky no-print">
-        <header class="si-hero">
-          <div class="si-brand-lockup">
-            <div class="si-brand-text">
-              <p class="si-kicker">Hypex Sales · Oracle</p>
-              <h1>كشف حركات مادة (Oracle)</h1>
-              <p class="si-sub">مبيعات ومرتجعات مادة من Oracle حسب الفترة والفلاتر</p>
-            </div>
-          </div>
-          <div class="si-hero-actions">
-            <div class="si-export-bar" role="group" aria-label="طباعة وتصدير">
-              ${ui.siListLinkHtml('/sales', 'لوحة المبيعات')}
-              ${ui.siPrintBtnHtml('طباعة')}
-              <button type="button" class="si-btn si-btn--icon si-btn--export si-btn--excel" id="ora-imv-excel-btn" data-excel="1" aria-label="Excel" title="Excel"${run ? '' : ' disabled'}>${ui.EXCEL_ICON_SVG}</button>
-              ${ui.siPdfBtnHtml('PDF')}
-            </div>
-          </div>
-        </header>
-        <section class="si-surface ora-imv-chrome">
-          ${filterForm}
-        </section>
-        ${leadHtml}
+    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome ora-imv-page" data-report-route="${PERM}" data-hx-print-landscape="1">
+      <div class="ora-report-sticky-chrome ora-imv-sticky no-print">
+      ${ui.hero({
+        mark: '📋',
+        kicker: 'تقارير المبيعات',
+        title: 'كشف حركات مادة (Oracle)',
+        subtitle: '',
+        actions: [
+          ui.listAction('/sales', 'لوحة المبيعات'),
+          ui.printAction(),
+          { icon: 'excel', label: 'Excel', excel: true, id: 'ora-imv-excel-btn' },
+        ],
+      })}
+      <p class="muted no-print ora-report-sticky-note">مبيعات ومرتجعات مادة من Oracle حسب الفترة والفلاتر — قراءة فقط.</p>
+      <div class="si-rail no-print ora-rep-filter-rail ora-imv-chrome">
+        ${filterForm}
+      </div>
+      ${leadHtml}
       </div>
       ${errHtml}
-      <div class="si-print-area ora-imv-result">${run ? tableHtml : ''}</div>
+      <div class="si-print-area report-sales-result ora-imv-result">${run ? tableHtml : ''}</div>
     </div>
     <style>
       .ora-imv-preview-banner {
@@ -1190,14 +1181,12 @@ const handler = async (req, res) => {
         z-index: 35 !important;
       }
       .ora-imv-sticky {
-        position: sticky !important;
-        top: var(--ora-imv-title-h, 0px) !important;
-        z-index: 30 !important;
-        background: #eef2f7 !important;
-        background-color: #eef2f7 !important;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
-        border-bottom: 1px solid #94a3b8;
-        transition: box-shadow 0.18s ease;
+        position: relative !important;
+        top: auto !important;
+        z-index: 12 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        border-bottom: 0 !important;
       }
       .ora-imv-sticky--compact {
         box-shadow: 0 1px 5px rgba(15, 23, 42, 0.14);
@@ -1251,10 +1240,35 @@ const handler = async (req, res) => {
         padding: 0.18rem 0.7rem !important;
         font-size: 0.82rem !important;
       }
-      .ora-imv-chrome { margin: 0 !important; background: #fff !important; }
+      .ora-imv-page .ora-report-sticky-chrome {
+        flex: 0 0 auto;
+        background: transparent;
+        box-shadow: none;
+        padding: 0 0 .35rem;
+        border-bottom: 0;
+      }
+      .ora-imv-page .ora-report-sticky-note {
+        margin: 0 0 .35rem;
+        padding: 0 .15rem;
+        font-size: .8rem;
+        line-height: 1.35;
+        color: #5c6578;
+      }
+      .ora-imv-page .ora-rep-filter-rail,
+      .ora-imv-chrome {
+        display: block;
+        margin: 0 !important;
+        border-radius: 10px;
+        padding: .65rem .85rem .7rem;
+        background: #fff !important;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+      }
       .ora-imv-lead {
-        margin: 0.15rem 0.75rem 0.35rem;
+        margin: .35rem 0 0;
+        padding: 0 .15rem;
         font-size: 0.82rem;
+        color: #5c6578;
       }
       .ora-imv-result {
         display: block !important;
@@ -1262,83 +1276,149 @@ const handler = async (req, res) => {
         max-height: none !important;
         min-height: 8rem !important;
         overflow: visible !important;
-        padding: 0 0.35rem 1.25rem;
+        padding: 0 0.15rem 1.25rem;
       }
-      .ora-imv-result::-webkit-scrollbar { width: 12px; height: 12px; }
-      .ora-imv-result::-webkit-scrollbar-thumb {
-        background: #94a3b8;
-        border-radius: 6px;
-        border: 2px solid #e2e8f0;
+      #ora-imv-filter.ora-filter-row {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: .5rem 1rem;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        overflow: visible;
       }
-      .ora-imv-result::-webkit-scrollbar-track { background: #e2e8f0; }
-      .ora-imv-filter {
-        display: flex;
-        flex-wrap: nowrap;
-        gap: 0.45rem 0.55rem;
-        align-items: flex-end;
-        padding: 0.55rem 0.7rem 0.65rem;
-        overflow-x: auto;
-        overflow-y: visible;
-      }
-      .ora-imv-f {
+      #ora-imv-filter .ora-filter-cluster {
         display: grid;
-        gap: 0.2rem;
-        min-width: 6.5rem;
-        flex: 0 0 auto;
-        max-width: none;
+        gap: .2rem .45rem;
+        align-items: end;
+        min-width: 0;
       }
-      .ora-imv-f--year { width: 6.8rem; min-width: 6.8rem; }
-      .ora-imv-f--month { width: 8.2rem; min-width: 8.2rem; }
-      .ora-imv-f--day { width: 7.2rem; min-width: 7.2rem; }
-      .ora-imv-f--store { width: 5.5rem; min-width: 5.5rem; }
-      .ora-imv-f--rep { width: 9.5rem; min-width: 9.5rem; }
-      .ora-imv-f--cat { width: 9rem; min-width: 9rem; }
-      .ora-imv-f--item { width: 10rem; min-width: 10rem; }
-      .ora-imv-f--mode { width: 7rem; min-width: 7rem; }
-      .ora-imv-f--actions { flex: 0 0 auto; width: auto; align-self: flex-end; }
-      .ora-imv-lab { font-size: 0.78rem; font-weight: 700; color: #5c6578; }
-      .ora-multi { position: relative; min-width: 0; }
-      .ora-multi-btn {
-        width: 100%;
-        text-align: right;
-        cursor: pointer;
+      #ora-imv-filter .ora-filter-cluster--who {
+        flex: 0 1 auto;
+        grid-template-columns: repeat(3, minmax(7.5rem, 10.5rem));
+      }
+      #ora-imv-filter .ora-filter-cluster--when {
+        flex: 0 0 auto;
+        margin-inline-start: auto;
+        grid-template-columns: minmax(6rem, 8.5rem) minmax(6rem, 8.5rem) minmax(5.5rem, 7.5rem) 6.5rem auto;
+      }
+      #ora-imv-filter .ora-filter-cluster > label,
+      #ora-imv-filter .ora-filter-store {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: .12rem;
+        min-width: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: .8rem !important;
+        font-weight: 700 !important;
+        color: #5c6578 !important;
+        white-space: nowrap;
+        line-height: 1.2;
+      }
+      #ora-imv-filter .ora-filter-actions {
+        display: flex;
+        align-items: end;
+        height: 2.2rem;
+      }
+      #ora-imv-filter .ora-filter-actions .si-btn {
+        min-height: 2.2rem;
+        height: 2.2rem;
+        padding: 0 .95rem;
+        white-space: nowrap;
+      }
+      #ora-imv-filter .si-field,
+      #ora-imv-filter .ora-multi-btn {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 2.2rem;
+        min-height: 2.2rem;
+        box-sizing: border-box;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-weight: 700;
+        border: 1px solid #cbd5e1 !important;
+        background: #fff !important;
+        border-radius: 7px !important;
+        padding: 0 .55rem !important;
+        font-size: 13px !important;
       }
-      .ora-multi-panel {
-        background: #fff;
-        border: 1px solid rgba(15, 23, 42, 0.18);
+      #ora-imv-filter .ora-filter-store .si-field {
+        text-align: center;
+        font-weight: 800;
+      }
+      .ora-multi { position: relative; min-width: 0; }
+      .ora-multi-panel[data-ora-imv-panel] {
+        position: fixed !important;
+        z-index: 100600 !important;
+        display: flex !important;
+        flex-direction: column;
+        gap: .35rem;
+        background: #fff !important;
+        border: 1px solid #cbd5e1;
         border-radius: 10px;
-        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
-        padding: 0.5rem;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, .18);
+        padding: .35rem;
         max-height: min(22rem, 70vh);
-        overflow: auto;
+        min-width: 18rem;
+        opacity: 1 !important;
       }
-      .ora-multi-panel[hidden] { display: none !important; }
-      .ora-multi-actions { display: flex; gap: 0.35rem; margin-bottom: 0.35rem; flex-wrap: wrap; }
-      .ora-multi-actions button {
-        font-size: 0.72rem;
-        padding: 0.2rem 0.45rem;
+      .ora-multi-panel[data-ora-imv-panel][hidden] { display: none !important; }
+      .ora-multi-panel[data-ora-imv-panel] .ora-multi-actions {
+        display: flex; gap: .35rem; flex-wrap: wrap;
+      }
+      .ora-multi-panel[data-ora-imv-panel] .ora-multi-actions button {
+        flex: 1 1 auto;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        border-radius: 6px;
+        padding: .35rem .45rem;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1e3a5f;
+        cursor: pointer;
+      }
+      .ora-multi-panel[data-ora-imv-panel] .ora-multi-q {
+        width: 100%;
+        box-sizing: border-box;
+        background: #fff !important;
         border: 1px solid #cbd5e1;
         border-radius: 6px;
-        background: #f8fafc;
-        cursor: pointer;
+        padding: .45rem .6rem;
+        font-size: 14px;
+        font-weight: 600;
       }
-      .ora-multi-q { width: 100%; margin-bottom: 0.35rem; }
-      .ora-multi-list { overflow: auto; max-height: 14rem; }
-      .ora-multi-item {
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-        padding: 0.35rem 0.4rem;
-        cursor: pointer;
-        border-radius: 6px;
+      .ora-multi-panel[data-ora-imv-panel] .ora-multi-list {
+        overflow: auto; max-height: 14rem; background: #fff;
       }
-      .ora-multi-item:hover { background: #f1f5f9; }
-      .ora-multi-name { flex: 1; text-align: right; min-width: 0; }
-      .ora-multi-code { font-size: 0.75rem; color: #64748b; direction: ltr; }
+      .ora-multi-panel[data-ora-imv-panel] .ora-multi-item {
+        display: flex; align-items: center; gap: .6rem;
+        padding: .5rem .7rem; cursor: pointer; direction: rtl;
+        background: #fff; border-bottom: 1px solid #f1f5f9;
+      }
+      .ora-multi-panel[data-ora-imv-panel] .ora-multi-item:hover { background: #eef2ff; }
+      .ora-multi-panel[data-ora-imv-panel] .ora-multi-name { flex: 1; text-align: right; min-width: 0; }
+      .ora-multi-panel[data-ora-imv-panel] .ora-multi-code {
+        font-size: 12px; font-weight: 700; color: #64748b;
+        background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; padding: .1rem .45rem;
+      }
+      @media (max-width: 1100px) {
+        #ora-imv-filter .ora-filter-cluster--who,
+        #ora-imv-filter .ora-filter-cluster--when {
+          flex: 1 1 100%;
+          margin-inline-start: 0;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #ora-imv-filter .ora-filter-actions {
+          grid-column: 1 / -1;
+        }
+        #ora-imv-filter .ora-filter-actions .si-btn { width: 100%; }
+      }
       .ora-imv-result .si-table-wrap {
         overflow: visible;
         border: 1px solid #94a3b8;
@@ -1817,10 +1897,95 @@ const handler = async (req, res) => {
       if (excelBtn) {
         excelBtn.addEventListener('click', function () {
           var table = document.getElementById('ora-imv-full-table') || document.getElementById('ora-imv-result-table');
-          if (!table) return;
-          var clone = table.cloneNode(true);
-          var html = '<html><head><meta charset="UTF-8"></head><body dir="rtl">' + clone.outerHTML + '</body></html>';
-          var blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+          if (!table) {
+            window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
+            return;
+          }
+          function xmlEsc(s) {
+            return String(s == null ? '' : s)
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;');
+          }
+          function cellText(el) {
+            var raw = String(el.textContent || '').replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ').trim();
+            if (raw === '—' || raw === '-' || raw === '–' || raw === '−') return '';
+            return raw;
+          }
+          function isNumCell(td, text) {
+            if (!text) return false;
+            if (td.classList && (td.classList.contains('si-num') || td.getAttribute('dir') === 'ltr')) return true;
+            return /^[+\\-]?[\\d,.]+$/.test(text);
+          }
+          function rowXml(cells, isHead, isFoot) {
+            var parts = ['<Row>'];
+            cells.forEach(function (cell) {
+              var text = cellText(cell);
+              var style = isHead ? 'sHead' : (isFoot ? 'sFoot' : (isNumCell(cell, text) ? 'sNum' : 'sText'));
+              var span = Number(cell.getAttribute('colspan') || 1) || 1;
+              var merge = span > 1 ? ' ss:MergeAcross="' + (span - 1) + '"' : '';
+              if (!text) {
+                parts.push('<Cell ss:StyleID="' + style + '"' + merge + '/>');
+                return;
+              }
+              if (!isHead && isNumCell(cell, text)) {
+                var n = Number(String(text).replace(/,/g, '').replace(/^\\+/, ''));
+                if (isFinite(n)) {
+                  parts.push('<Cell ss:StyleID="' + style + '"' + merge + '><Data ss:Type="Number">' + n + '</Data></Cell>');
+                  return;
+                }
+              }
+              parts.push('<Cell ss:StyleID="' + style + '"' + merge + '><Data ss:Type="String">' + xmlEsc(text) + '</Data></Cell>');
+            });
+            parts.push('</Row>');
+            return parts.join('');
+          }
+          var rowsXml = [];
+          var maxCols = 1;
+          table.querySelectorAll('tr').forEach(function (tr) {
+            if (tr.hidden) return;
+            var cells = Array.prototype.slice.call(tr.children);
+            if (!cells.length) return;
+            var colCount = 0;
+            cells.forEach(function (c) { colCount += Number(c.getAttribute('colspan') || 1) || 1; });
+            if (colCount > maxCols) maxCols = colCount;
+            var isHead = !!(tr.closest('thead') || (cells[0] && cells[0].tagName === 'TH'));
+            var isFoot = !!(tr.closest('tfoot') || (tr.classList && tr.classList.contains('si-total')));
+            rowsXml.push(rowXml(cells, isHead, isFoot));
+          });
+          var colXml = [];
+          for (var ci = 0; ci < maxCols; ci += 1) {
+            colXml.push('<Column ss:AutoFitWidth="1" ss:Width="' + (ci === 0 ? '140' : '90') + '"/>');
+          }
+          var nl = '\\n';
+          var border = '<Borders>' +
+            '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+            '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+            '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+            '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+            '</Borders>';
+          var xml =
+            '<?xml version="1.0"?>' + nl +
+            '<?mso-application progid="Excel.Sheet"?>' + nl +
+            '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
+            ' xmlns:o="urn:schemas-microsoft-com:office:office"' + nl +
+            ' xmlns:x="urn:schemas-microsoft-com:office:excel"' + nl +
+            ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
+            ' xmlns:html="http://www.w3.org/TR/REC-html40">' + nl +
+            '<DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Language>ar-SA</Language></DocumentProperties>' + nl +
+            '<Styles>' + nl +
+            '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="11"/></Style>' + nl +
+            '<Style ss:ID="sHead"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1"/><Interior ss:Color="#C5D6EA" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
+            '<Style ss:ID="sText"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10"/>' + border + '</Style>' + nl +
+            '<Style ss:ID="sNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
+            '<Style ss:ID="sFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#EEF2F7" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
+            '</Styles>' + nl +
+            '<Worksheet ss:Name="حركات مادة">' +
+            '<Table ss:ExpandedColumnCount="' + maxCols + '" ss:FullColumns="1">' + colXml.join('') + rowsXml.join('') + '</Table>' +
+            '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><DisplayRightToLeft/></WorksheetOptions>' +
+            '</Worksheet></Workbook>';
+          var blob = new Blob(['\\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
           saveOraImvExcelBlob(blob, 'كشف-حركات-مادة.xls');
         });
       }

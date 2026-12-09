@@ -719,8 +719,8 @@
         var st = hubDoc.createElement('style');
         st.id = styleId;
         st.textContent = [
-          '.hx-topnav{overflow:visible!important;position:relative;z-index:20000}',
-          '.hx-nav-drop,.hx-nav-fly{z-index:20001!important}',
+          '.hx-topnav{overflow:visible!important;position:relative;z-index:12000!important}',
+          '.hx-nav-drop,.hx-nav-fly,.hx-nav-fly.hx-nav-fly--fixed,.hx-nav-drop.hx-nav-drop--fixed{z-index:2147483000!important}',
           '#app-mdi-taskbar-hub{position:relative;z-index:41;width:100%;min-height:2.15rem;padding:4px 10px 6px;background:#111827;border-top:1px solid rgba(255,255,255,.1);box-sizing:border-box;display:flex;align-items:center;gap:.45rem;flex:0 0 auto}',
           '#app-mdi-taskbar-hub[hidden]{display:none!important}',
           '#app-mdi-taskbar-hub .app-mdi-taskbar-windows{display:flex;align-items:stretch;gap:.35rem;flex-wrap:wrap;min-width:0}',
@@ -1400,8 +1400,68 @@
     global.location.href = href;
   }
 
+  function setNavMenuOpenState(open) {
+    if (!document.body) return;
+    document.body.classList.toggle('app-mdi-nav-menu-open', !!open);
+    try {
+      var nav = document.querySelector('.hx-topnav');
+      if (nav) {
+        var h = Math.ceil(nav.getBoundingClientRect().height || 0);
+        if (h > 0) document.documentElement.style.setProperty('--hx-topnav-stack-h', h + 'px');
+      }
+      /* ارفع iframe القائمة فوق الشاشات أثناء فتح القائمة */
+      if (hubOverlayEl) {
+        if (open) {
+          hubOverlayEl.style.zIndex = '200000';
+          hubOverlayEl.style.pointerEvents = 'auto';
+        } else {
+          hubOverlayEl.style.zIndex = '';
+          hubOverlayEl.style.pointerEvents = '';
+        }
+      }
+      if (screenOverlayEl) {
+        if (open) {
+          screenOverlayEl.style.zIndex = '1';
+          screenOverlayEl.style.pointerEvents = 'none';
+        } else {
+          screenOverlayEl.style.zIndex = '';
+          screenOverlayEl.style.pointerEvents = '';
+        }
+      }
+      if (layerEl) {
+        if (open) {
+          layerEl.style.zIndex = '1';
+          layerEl.style.pointerEvents = 'none';
+        } else {
+          layerEl.style.zIndex = '';
+          layerEl.style.pointerEvents = '';
+        }
+      }
+    } catch (eH) {}
+  }
+
   function handleHubParentMessage(e) {
     if (!e.data || e.origin !== global.location.origin) {
+      return;
+    }
+    if (e.data.type === 'hypex-nav-menu') {
+      var fromHub = false;
+      try {
+        fromHub = !!(hubFrameEl && e.source && e.source === hubFrameEl.contentWindow);
+      } catch (eHubSrc) {
+        fromHub = false;
+      }
+      /* قائمة داخل شاشة embed=menu تُعالَج داخل iframe — لا ترفع القائمة فوق الشاشة فتخفيها */
+      if (fromHub || !screenOverlayEl || screenOverlayEl.hidden) {
+        setNavMenuOpenState(!!e.data.open);
+      } else if (!e.data.open) {
+        setNavMenuOpenState(false);
+      }
+      return;
+    }
+    if (e.data.type === 'hypex-topnav-height' && e.data.height) {
+      var hh = Number(e.data.height) || 0;
+      if (hh > 0) document.documentElement.style.setProperty('--hx-topnav-stack-h', Math.ceil(hh) + 'px');
       return;
     }
     if (e.data.type === 'manager:mdi-parent-nav' && e.data.href) {
@@ -2745,6 +2805,30 @@
     );
   }
 
+  function bindTopnavMenuStacking() {
+    if (global.__mdiTopnavMenuStackBound) return;
+    global.__mdiTopnavMenuStackBound = true;
+    function syncH() {
+      var nav = document.querySelector('.hx-topnav');
+      if (!nav) return;
+      var h = Math.ceil(nav.getBoundingClientRect().height || 0);
+      if (h > 0) document.documentElement.style.setProperty('--hx-topnav-stack-h', h + 'px');
+    }
+    document.addEventListener(
+      'click',
+      function () {
+        var open = !!document.querySelector('.hx-topnav .hx-nav-item.is-open');
+        setNavMenuOpenState(open);
+        if (open) syncH();
+      },
+      true
+    );
+    global.addEventListener('resize', syncH);
+    syncH();
+    setTimeout(syncH, 50);
+    setTimeout(syncH, 300);
+  }
+
   function initMdiUi() {
     ensureShell();
     restorePersistedWindows();
@@ -2754,6 +2838,7 @@
     global.addEventListener('message', handleHubParentMessage);
     bindMinimizeButton(ensureMinimizeButton());
     bindTopnavParkIntercept();
+    bindTopnavMenuStacking();
   }
 
   if (document.readyState === 'loading') {
