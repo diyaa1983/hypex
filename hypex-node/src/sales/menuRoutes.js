@@ -1991,23 +1991,24 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
   const mismatchWarn = '';
   const rowsHtml =
     rows
-      .map(
-        (r) => `<tr>
-      <td class="si-num" dir="ltr">${esc(r.rep_no)}</td>
-      <td>${esc(r.rep_name || '')}</td>
+      .map((r) => {
+        const no = Number(r.rep_no) || 0;
+        const nm = String(r.rep_name || '').trim() || (no > 0 ? `مندوب ${no}` : '—');
+        return `<tr>
+      <td class="ora-net-rep-name">${esc(nm)}${no > 0 ? ` <span class="ora-net-rep-no" dir="ltr">#${esc(no)}</span>` : ''}</td>
       <td class="si-num" dir="ltr">${esc(r.inv_cnt)}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.net))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.cost))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.profit))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.profit_pct))}</td>
-    </tr>`
-      )
-      .join('') || (run && !err ? ui.emptyRow(7, 'لا توجد بيانات') : '');
+    </tr>`;
+      })
+      .join('') || (run && !err ? ui.emptyRow(6, 'لا توجد بيانات') : '');
 
   const foot =
     rows.length > 0
-      ? `<tr>
-          <td colspan="2" style="font-weight:800">الإجمالي</td>
+      ? `<tr class="ora-net-total-row">
+          <td style="font-weight:800">الإجمالي</td>
           <td class="si-num" dir="ltr" style="font-weight:800">${esc(totals.inv_cnt)}</td>
           <td class="si-num" dir="ltr" style="font-weight:800">${esc(fmtAmt(totals.net))}</td>
           <td class="si-num" dir="ltr" style="font-weight:800">${esc(fmtAmt(totals.cost))}</td>
@@ -2073,71 +2074,560 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
         : '';
     /* إخفاء جدول/سطر المعادلة — تبقى بيانات التقرير والفواتير */
     const diag = f.formula ? `${altBanner}${invTable}` : '';
+    const headTitle = repName
+      ? `مندوب: ${esc(repName)}${oracleRepNo > 0 ? ` (#${oracleRepNo})` : ''}`
+      : 'ملخص المندوبين — Oracle';
     tableBlock =
       diag +
-      ui.tableSurface(
-        repName
-          ? `مندوب: ${esc(repName)}${oracleRepNo > 0 ? ` (#${oracleRepNo})` : ''}`
-          : 'ملخص المندوبين — Oracle',
-        `${rows.length} مندوب`,
-        ['رقم المندوب', 'اسم المندوب', 'فواتير', 'الصافي', 'التكلفة', 'الربح', 'الربح %'],
-        rowsHtml + foot
-      );
+      `<section class="ora-cust-block ora-net-sales-block">
+        <header class="ora-cust-head">
+          <div class="ora-rep">${headTitle}</div>
+          <span class="si-count">${rows.length} مندوب</span>
+        </header>
+        <div class="si-table-wrap ora-portrait-wrap">
+          <table class="si-table ora-portrait-table ora-net-sales-table report-sales-table">
+            <thead><tr>
+              <th class="ora-vhead">اسم المندوب</th>
+              <th class="ora-vhead si-num">فواتير</th>
+              <th class="ora-vhead si-num">الصافي</th>
+              <th class="ora-vhead si-num">التكلفة</th>
+              <th class="ora-vhead si-num">الربح</th>
+              <th class="ora-vhead si-num">الربح %</th>
+            </tr></thead>
+            <tbody>${rowsHtml}${foot}</tbody>
+          </table>
+        </div>
+      </section>`;
   }
 
+  const selectedRepIds = oracleRepNo > 0 ? [oracleRepNo] : [];
   const body = `
-    <div class="si-stage si-report-page report-sales-page" data-report-route="report_oracle_rep_net_sales">
+    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome ora-net-sales-chrome" data-report-route="report_oracle_rep_net_sales">
+      <div class="ora-report-sticky-chrome">
       ${ui.hero({
         mark: '📊',
         kicker: 'تقارير المبيعات',
-        title: 'صافي فواتير مبيعات المندوب (Oracle)',
+        title: 'صافي مبيعات المندوب (Oracle)',
         subtitle: '',
-        actions: [ui.listAction('/sales', 'لوحة المبيعات'), ui.printAction()],
+        actions: [
+          ui.listAction('/sales', 'لوحة المبيعات'),
+          ui.printAction(),
+          ui.excelAction(),
+        ],
       })}
-      ${mapWarn}
+      <p class="muted no-print ora-report-sticky-note">قائمة المندوب كما في Forms (ACCINV.REP / JOB_TYPE) — الرقم = MAN_NUM. المبالغ من Oracle.</p>
       ${mismatchWarn}
-      <div class="si-rail no-print">
-        <form method="get" action="${esc(BASE)}" class="si-search report-sales-filters" data-app-busy-msg="جاري تحميل التقرير…" style="display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:flex-end;max-width:100%;margin:0">
+      <div class="si-rail no-print ora-rep-filter-rail">
+        <form id="ora-net-filter" method="get" action="${esc(BASE)}" class="si-search report-sales-filters ora-filter-row" data-app-busy-msg="جاري تحميل التقرير…">
           <input type="hidden" name="run" value="1" />
-          <label style="font-size:.8rem;font-weight:700;color:#5c6578;flex:1 1 16rem;min-width:14rem">المندوب (Oracle)
-            <div class="report-cust-pick" id="report-sales-rep-pick" style="margin-top:.25rem">
-              <input type="hidden" name="sales_rep_id" data-rep-id value="${oracleRepNo > 0 ? oracleRepNo : ''}">
-              <input type="text" class="si-field report-cust-pick-inp" data-rep-search
-                     placeholder="ابحث بالاسم أو رقم المندوب… (فارغ = الكل)" autocomplete="off" spellcheck="false"
-                     aria-label="بحث عن مندوب" style="min-width:100%;width:100%">
-              <div class="report-cust-pick-list" data-rep-list hidden></div>
-            </div>
-          </label>
-          <label style="font-size:.8rem;font-weight:700;color:#5c6578">من تاريخ
-            <input class="si-field js-date-dmy" type="text" name="from" value="${esc(isoToDmy(range.from))}"
-                   placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required
-                   style="margin-top:.25rem;min-width:9.5rem">
-          </label>
-          <label style="font-size:.8rem;font-weight:700;color:#5c6578">إلى تاريخ
-            <input class="si-field js-date-dmy" type="text" name="to" value="${esc(isoToDmy(range.to))}"
-                   placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required
-                   style="margin-top:.25rem;min-width:9.5rem">
-          </label>
-          <label style="font-size:.8rem;font-weight:700;color:#5c6578">المستودع
-            <input class="si-field" type="number" name="store" value="${store}" min="1" dir="ltr"
-                   style="margin-top:.25rem;width:5.5rem">
-          </label>
-          <button class="si-btn si-btn--primary" type="submit">عرض التقرير</button>
+          <input type="hidden" name="store" value="${store}" />
+          <div class="ora-filter-cluster ora-filter-cluster--who">
+            <label>المندوب
+              <div class="ora-multi" id="ora-net-rep-multi" data-ora-name="sales_rep_id" data-ora-empty="كل مندوبي Oracle" data-ora-max="1">
+                <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل مندوبي Oracle</button>
+                ${oracleRepNo > 0 ? `<input type="hidden" name="sales_rep_id" value="${oracleRepNo}" data-ora-hidden="1">` : ''}
+                <div class="ora-multi-panel" data-ora-multi-panel data-ora-net-panel hidden>
+                  <div class="ora-multi-actions">
+                    <button type="button" data-ora-none>كل مندوبي Oracle</button>
+                  </div>
+                  <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث بالاسم أو الرقم…" autocomplete="off">
+                  <div class="ora-multi-list" data-ora-multi-list></div>
+                </div>
+              </div>
+            </label>
+            <label>من تاريخ
+              <input class="si-field js-date-dmy" type="text" name="from" value="${esc(isoToDmy(range.from))}"
+                     placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required>
+            </label>
+            <label>إلى تاريخ
+              <input class="si-field js-date-dmy" type="text" name="to" value="${esc(isoToDmy(range.to))}"
+                     placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required>
+            </label>
+          </div>
+          <div class="ora-filter-actions">
+            <button type="submit" class="si-btn si-btn--primary">عرض التقرير</button>
+          </div>
         </form>
       </div>
+      </div>
+      <style>
+        /* صافي مبيعات المندوب — نفس كروم مبيعات جميع المندوبين */
+        html:has(.si-report-page.ora-net-sales-chrome),
+        body:has(.si-report-page.ora-net-sales-chrome),
+        body.app-body:has(.si-report-page.ora-net-sales-chrome),
+        body.app-body--embed:has(.si-report-page.ora-net-sales-chrome),
+        body.co-ora-body:has(.si-report-page.ora-net-sales-chrome) {
+          height: 100% !important;
+          max-height: 100% !important;
+          overflow: hidden !important;
+        }
+        body:has(.si-report-page.ora-net-sales-chrome) .app-shell,
+        body.app-body--embed:has(.si-report-page.ora-net-sales-chrome) .app-shell {
+          height: 100% !important;
+          max-height: 100% !important;
+          min-height: 0 !important;
+          overflow: hidden !important;
+          display: flex !important;
+          flex-direction: column !important;
+        }
+        body:has(.si-report-page.ora-net-sales-chrome) .main.si-main,
+        body:has(.si-report-page.ora-net-sales-chrome) main.main,
+        body:has(.si-report-page.ora-net-sales-chrome) .app-embed-main,
+        body.app-body--embed:has(.si-report-page.ora-net-sales-chrome) .main.si-main,
+        body.app-body--embed:has(.si-report-page.ora-net-sales-chrome) main.main,
+        body.app-body--embed:has(.si-report-page.ora-net-sales-chrome) .app-embed-main {
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+          min-height: 0 !important;
+          height: 100% !important;
+          max-height: 100% !important;
+          flex: 1 1 auto !important;
+        }
+        body:has(.si-report-page.ora-net-sales-chrome) .hx-ora-screen,
+        body:has(.si-report-page.ora-net-sales-chrome) .hx-ora-screen-body,
+        body.app-body--embed:has(.si-report-page.ora-net-sales-chrome) .hx-ora-screen,
+        body.app-body--embed:has(.si-report-page.ora-net-sales-chrome) .hx-ora-screen-body {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          height: 100% !important;
+          max-height: 100% !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+        }
+        .si-report-page.ora-net-sales-chrome {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          height: 100% !important;
+          max-height: 100% !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-report-sticky-chrome {
+          flex: 0 0 auto;
+          position: relative !important;
+          top: auto !important;
+          z-index: 12;
+          margin: 0;
+          padding: 0 0 .35rem;
+          background: transparent;
+          box-shadow: none;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-report-sticky-note {
+          margin: 0 0 .35rem;
+          padding: 0 .15rem;
+          font-size: .8rem;
+          line-height: 1.35;
+          color: #5c6578;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-report-sticky-chrome .si-hero {
+          margin-bottom: .25rem;
+        }
+        .si-report-page.ora-net-sales-chrome .si-rail,
+        .si-report-page.ora-net-sales-chrome .ora-rep-filter-rail {
+          display: block;
+          border-radius: 10px;
+          padding: .65rem .85rem .7rem;
+          background: #fff;
+          border: 1px solid #cbd5e1;
+          box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+        }
+        .si-report-page.ora-net-sales-chrome .si-print-area.report-sales-result {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          overflow: auto !important;
+          overflow-x: auto !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch;
+          padding: 0 .15rem .75rem;
+          touch-action: pan-x pan-y;
+        }
+        .si-report-page.ora-net-sales-chrome #ora-net-filter.ora-filter-row {
+          display: flex !important;
+          flex-wrap: wrap;
+          align-items: end;
+          gap: .5rem 1rem;
+          width: 100% !important;
+          max-width: none !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          border: 0 !important;
+          border-radius: 0 !important;
+          background: transparent !important;
+          box-shadow: none !important;
+          overflow: visible;
+        }
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-cluster {
+          display: grid;
+          gap: .2rem .45rem;
+          align-items: end;
+          min-width: 0;
+        }
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-cluster--who {
+          flex: 0 1 auto;
+          width: auto;
+          max-width: none;
+          grid-template-columns: 11rem minmax(8rem, 11rem) minmax(8rem, 11rem);
+        }
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-cluster--who > label:first-child .ora-multi,
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-cluster--who > label:first-child .ora-multi-btn {
+          max-width: 11rem;
+        }
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-actions {
+          display: flex;
+          align-items: end;
+          height: 2.2rem;
+          margin-inline-start: auto;
+        }
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-cluster > label,
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-store {
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-end;
+          gap: .12rem;
+          min-width: 0;
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: .8rem !important;
+          font-weight: 700 !important;
+          color: #5c6578 !important;
+          white-space: nowrap;
+          line-height: 1.2;
+        }
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-actions .si-btn {
+          min-height: 2.2rem;
+          height: 2.2rem;
+          padding: 0 .95rem;
+          white-space: nowrap;
+        }
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .si-field,
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-multi-btn {
+          width: 100% !important;
+          min-width: 0 !important;
+          height: 2.2rem;
+          min-height: 2.2rem;
+          box-sizing: border-box;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          border: 1px solid #cbd5e1 !important;
+          background: #fff !important;
+          border-radius: 7px !important;
+          padding: 0 .55rem !important;
+          font-size: 13px !important;
+        }
+        .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-store .si-field {
+          text-align: center;
+          font-weight: 800;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-sales-block {
+          margin: .35rem 0 .75rem;
+          background: #fff;
+          border: 1px solid #cbd5e1;
+          border-radius: 10px;
+          overflow: hidden;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-sales-block .ora-cust-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: .75rem;
+          padding: .55rem .85rem;
+          background: linear-gradient(180deg, #edf2f7 0%, #dbe4f0 100%);
+          border-bottom: 1px solid #94a3b8;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-sales-block .ora-rep {
+          font-weight: 800;
+          color: #0f172a;
+          font-size: .95rem;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-sales-block .si-count {
+          font-size: .8rem;
+          font-weight: 700;
+          color: #334155;
+          background: rgba(255,255,255,.65);
+          border: 1px solid #94a3b8;
+          border-radius: 999px;
+          padding: .15rem .55rem;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-sales-table {
+          width: 100%;
+          border-collapse: separate !important;
+          border-spacing: 0;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-sales-table thead th {
+          writing-mode: horizontal-tb;
+          white-space: nowrap;
+          text-align: center;
+          font-size: .82rem;
+          font-weight: 800;
+          padding: .55rem .45rem;
+          background: #c5d6ea !important;
+          color: #0f172a !important;
+          border-bottom: 2px solid #64748b;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-sales-table tbody td {
+          padding: .45rem .55rem;
+          border-bottom: 1px solid #e2e8f0;
+          font-size: .88rem;
+          background: #fff;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-sales-table tbody tr:nth-child(even) td {
+          background: #f8fafc;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-rep-name {
+          text-align: right;
+          font-weight: 700;
+          color: #0f172a;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-rep-no {
+          margin-inline-start: .35rem;
+          color: #64748b;
+          font-weight: 600;
+          font-size: .8rem;
+        }
+        .si-report-page.ora-net-sales-chrome .ora-net-total-row td {
+          background: #eef2f7 !important;
+          border-top: 2px solid #64748b;
+        }
+        /* قائمة المندوب تُنقل إلى body — لازم ستايل غير مقيّد بـ .ora-net-sales-chrome */
+        .ora-multi-panel[data-ora-net-panel] {
+          position: fixed !important;
+          z-index: 100600 !important;
+          display: flex !important;
+          flex-direction: column;
+          gap: .35rem;
+          max-height: min(22rem, 70vh);
+          min-width: 18rem;
+          box-sizing: border-box;
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: 15px;
+          line-height: 1.45;
+          color: #0f172a;
+          background: #fff !important;
+          border: 1px solid #cbd5e1;
+          border-radius: 10px;
+          box-shadow: 0 12px 32px rgba(15, 23, 42, .18);
+          padding: .35rem;
+          opacity: 1 !important;
+          pointer-events: auto !important;
+        }
+        .ora-multi-panel[data-ora-net-panel][hidden] { display: none !important; }
+        .ora-multi-panel[data-ora-net-panel] .ora-multi-q {
+          width: 100%;
+          box-sizing: border-box;
+          background: #fff !important;
+          border: 1px solid #cbd5e1;
+          border-radius: 6px;
+          padding: .45rem .6rem;
+          color: #0f172a;
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: 14px;
+          font-weight: 600;
+        }
+        .ora-multi-panel[data-ora-net-panel] .ora-multi-q:focus {
+          outline: none;
+          border-color: #1e3a5f;
+          background: #fff !important;
+        }
+        .ora-multi-panel[data-ora-net-panel] .ora-multi-list {
+          overflow: auto;
+          max-height: 16rem;
+          background: #fff !important;
+        }
+        .ora-multi-panel[data-ora-net-panel] .ora-multi-item {
+          display: flex !important;
+          align-items: center;
+          gap: .6rem;
+          padding: .5rem .7rem;
+          cursor: pointer;
+          direction: rtl;
+          text-align: right;
+          background: #fff !important;
+          border-bottom: 1px solid #f1f5f9;
+          color: #0f172a;
+          font-weight: 600;
+        }
+        .ora-multi-panel[data-ora-net-panel] .ora-multi-item:hover { background: #eef2ff !important; }
+        .ora-multi-panel[data-ora-net-panel] .ora-multi-item input[type="checkbox"] {
+          width: 1rem; height: 1rem; margin: 0; flex: 0 0 auto;
+        }
+        .ora-multi-panel[data-ora-net-panel] .ora-multi-name {
+          flex: 1 1 auto; min-width: 0; text-align: right;
+        }
+        .ora-multi-panel[data-ora-net-panel] .ora-multi-code {
+          flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #64748b;
+          background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; padding: .1rem .45rem;
+        }
+        .ora-multi-panel[data-ora-net-panel] .ora-multi-actions {
+          display: flex; gap: .35rem; flex-wrap: wrap;
+        }
+        .ora-multi-panel[data-ora-net-panel] .ora-multi-actions button {
+          flex: 1 1 auto;
+          border: 1px solid #cbd5e1;
+          background: #f8fafc;
+          border-radius: 6px;
+          padding: .35rem .45rem;
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: 12px;
+          font-weight: 700;
+          color: #1e3a5f;
+          cursor: pointer;
+        }
+        @media (max-width: 900px) {
+          .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-cluster--who {
+            flex: 1 1 100%;
+            grid-template-columns: 1fr;
+          }
+          .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-actions {
+            width: 100%;
+            margin-inline-start: 0;
+            justify-content: stretch;
+          }
+          .si-report-page.ora-net-sales-chrome #ora-net-filter .ora-filter-actions .si-btn {
+            width: 100%;
+          }
+        }
+      </style>
       <div class="si-print-area report-sales-result">${tableBlock}</div>
       <script type="application/json" id="report-sales-reps-json">${repsJson}</script>
+      <script type="application/json" id="ora-net-selected">${JSON.stringify({ reps: selectedRepIds }).replace(/</g, '\\u003c')}</script>
       <script>
-      document.addEventListener('DOMContentLoaded', function () {
-        var el = document.getElementById('report-sales-reps-json');
-        var root = document.getElementById('report-sales-rep-pick');
-        if (!el || !root || !window.ReportRepPicker) return;
-        var reps = [];
-        try { reps = JSON.parse(el.textContent || '[]'); } catch (e) {}
-        var hidden = root.querySelector('[data-rep-id]');
-        var initialId = hidden && hidden.value ? parseInt(hidden.value, 10) : 0;
-        window.ReportRepPicker.init(root, reps, { initialId: initialId });
-      });
+      (function () {
+        function initOraMulti(root, items, selected) {
+          if (!root) return null;
+          var btn = root.querySelector('[data-ora-multi-btn]');
+          var panel = root.querySelector('[data-ora-multi-panel]');
+          var q = root.querySelector('[data-ora-multi-q]');
+          var list = root.querySelector('[data-ora-multi-list]');
+          if (!btn || !panel || !q || !list) return null;
+          var name = root.getAttribute('data-ora-name') || 'id';
+          var emptyLabel = root.getAttribute('data-ora-empty') || 'الكل';
+          var maxSelect = Number(root.getAttribute('data-ora-max') || 0) || 0;
+          var allItems = Array.isArray(items) ? items.slice() : [];
+          var visible = allItems.slice();
+          var sel = {};
+          (selected || []).forEach(function (id) {
+            if (id != null && String(id) !== '') sel[String(id)] = true;
+          });
+          function selectedIds() {
+            return Object.keys(sel).filter(function (id) { return !!sel[id]; });
+          }
+          function labelOf() {
+            var ids = selectedIds();
+            if (!ids.length) return emptyLabel;
+            if (ids.length === 1) {
+              var one = allItems.find(function (it) { return String(it.id) === ids[0]; });
+              return one ? (one.label || one.name_ar || ids[0]) : ids[0];
+            }
+            return ids.length + ' محدد';
+          }
+          function syncHidden() {
+            root.querySelectorAll('input[data-ora-hidden]').forEach(function (n) { n.remove(); });
+            selectedIds().forEach(function (id) {
+              var input = document.createElement('input');
+              input.type = 'hidden';
+              input.name = name;
+              input.value = id;
+              input.setAttribute('data-ora-hidden', '1');
+              root.appendChild(input);
+            });
+            btn.textContent = labelOf();
+          }
+          function render() {
+            var needle = String(q.value || '').trim().toLowerCase();
+            list.innerHTML = '';
+            visible.forEach(function (it) {
+              var text = String(it.label || it.name_ar || '');
+              var code = String(it.code || it.id || '');
+              var hay = (text + ' ' + code).toLowerCase();
+              if (needle && hay.indexOf(needle) < 0) return;
+              var row = document.createElement('div');
+              row.className = 'ora-multi-item';
+              var cb = document.createElement('input');
+              cb.type = 'checkbox';
+              cb.checked = !!sel[String(it.id)];
+              cb.addEventListener('change', function () {
+                if (cb.checked) {
+                  if (maxSelect === 1) sel = {};
+                  sel[String(it.id)] = true;
+                } else delete sel[String(it.id)];
+                syncHidden();
+                render();
+              });
+              var span = document.createElement('span');
+              span.className = 'ora-multi-name';
+              span.textContent = text || code || '';
+              row.appendChild(cb);
+              row.appendChild(span);
+              if (code) {
+                var codeEl = document.createElement('span');
+                codeEl.className = 'ora-multi-code';
+                codeEl.textContent = code;
+                row.appendChild(codeEl);
+              }
+              row.addEventListener('click', function (ev) {
+                if (ev.target === cb) return;
+                cb.checked = !cb.checked;
+                cb.dispatchEvent(new Event('change'));
+              });
+              list.appendChild(row);
+            });
+          }
+          function place() {
+            var rect = btn.getBoundingClientRect();
+            if (panel.parentElement !== document.body) document.body.appendChild(panel);
+            var width = Math.max(rect.width, 280);
+            var left = rect.left;
+            if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - width - 8);
+            panel.style.position = 'fixed';
+            panel.style.top = Math.round(rect.bottom + 4) + 'px';
+            panel.style.left = Math.round(left) + 'px';
+            panel.style.width = Math.round(width) + 'px';
+            panel.style.zIndex = '100600';
+          }
+          var noneBtn = panel.querySelector('[data-ora-none]');
+          if (noneBtn) {
+            noneBtn.addEventListener('click', function (ev) {
+              ev.preventDefault();
+              sel = {};
+              syncHidden();
+              render();
+            });
+          }
+          btn.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            var open = panel.hidden;
+            document.querySelectorAll('[data-ora-multi-panel]').forEach(function (p) { p.hidden = true; });
+            panel.hidden = !open;
+            if (!panel.hidden) { place(); render(); q.focus(); }
+          });
+          q.addEventListener('input', render);
+          document.addEventListener('click', function (ev) {
+            if (!root.contains(ev.target) && !panel.contains(ev.target)) panel.hidden = true;
+          });
+          syncHidden();
+          return { syncHidden: syncHidden };
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+          var reps = [];
+          var selected = { reps: [] };
+          try { reps = JSON.parse(document.getElementById('report-sales-reps-json').textContent || '[]'); } catch (e1) {}
+          try { selected = JSON.parse(document.getElementById('ora-net-selected').textContent || '{}'); } catch (e2) {}
+          var items = (reps || []).map(function (r) {
+            return { id: String(r.id), label: String(r.name_ar || r.label || ''), code: String(r.code || r.id || '') };
+          });
+          var api = initOraMulti(document.getElementById('ora-net-rep-multi'), items, selected.reps || []);
+          var form = document.getElementById('ora-net-filter');
+          if (form && api) {
+            form.addEventListener('submit', function () {
+              if (api && typeof api.syncHidden === 'function') api.syncHidden();
+            });
+          }
+        });
+      })();
       </script>
     </div>`;
 
@@ -2147,7 +2637,7 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
       title: 'صافي مبيعات المندوب Oracle',
       bodyHtml: body,
       css: ['/assets/css/report-sales.css'],
-      js: ['/assets/js/report-entity-modal.js', '/assets/js/report-rep-picker.js', '/assets/js/sales-print.js'],
+      js: ['/assets/js/sales-print.js'],
     })
   );
 });
