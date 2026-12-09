@@ -406,8 +406,7 @@
     });
     document.dispatchEvent(multi);
     if (multi.defaultPrevented) {
-      toast(items.length > 1 ? 'تم إضافة ' + items.length + ' مواد' : 'تم إضافة المادة', 'ok');
-      return;
+            return;
     }
     items.forEach(function (it) {
       var ev = new CustomEvent('hx:item-picked', {
@@ -417,8 +416,7 @@
       });
       document.dispatchEvent(ev);
     });
-    toast(items.length > 1 ? 'تم إضافة ' + items.length + ' مواد' : 'تم إضافة المادة', 'ok');
-  }
+      }
 
   function closeModal() {
     if (!modal) return;

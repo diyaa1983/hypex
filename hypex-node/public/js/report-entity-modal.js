@@ -9,8 +9,27 @@
   var qTimer = null;
 
   var ORA_JSON = {
-    sales_rep_id: 'report-sales-reps-json',
-    customer_id: 'report-sales-customers-json'
+    sales_rep_id: ['report-sales-reps-json', 'ora-imv-reps-json'],
+    customer_id: ['report-sales-customers-json', 'ora-imv-customers-json'],
+    category_id: ['report-sales-categories-json', 'ora-imv-categories-json'],
+    item_code: ['ora-imv-items-json'],
+    report_year: ['ora-imv-years-json', 'report-sales-years-json'],
+    report_month: ['ora-imv-months-json', 'report-sales-months-json'],
+    report_day: ['ora-imv-days-json']
+  };
+
+  var ORA_ROOT_JSON = {
+    'ora-imv-rep-multi': 'ora-imv-reps-json',
+    'ora-imv-cat-multi': 'ora-imv-categories-json',
+    'ora-imv-item-multi': 'ora-imv-items-json',
+    'ora-imv-year-multi': 'ora-imv-years-json',
+    'ora-imv-month-multi': 'ora-imv-months-json',
+    'ora-imv-day-multi': 'ora-imv-days-json',
+    'ora-rep-multi': 'report-sales-reps-json',
+    'ora-cust-multi': 'report-sales-customers-json',
+    'ora-cat-multi': 'report-sales-categories-json',
+    'ora-year-multi': 'report-sales-years-json',
+    'ora-month-multi': 'report-sales-months-json'
   };
 
   function esc(s) {
@@ -343,6 +362,21 @@
     if (kind === 'customer') {
       return { title: 'اختيار العملاء', kicker: 'العملاء', all: 'كل العملاء', many: 'عملاء محددون', one: 'عميل', colCode: 'الرمز', colName: 'اسم العميل' };
     }
+    if (kind === 'category') {
+      return { title: 'اختيار الفئات', kicker: 'الفئات', all: 'كل الفئات', many: 'فئات محددة', one: 'فئة', colCode: 'الرمز', colName: 'اسم الفئة' };
+    }
+    if (kind === 'item') {
+      return { title: 'اختيار المواد', kicker: 'المواد', all: 'كل المواد', many: 'مواد محددة', one: 'مادة', colCode: 'الرقم', colName: 'اسم المادة' };
+    }
+    if (kind === 'year') {
+      return { title: 'اختيار السنوات', kicker: 'السنوات', all: 'كل السنوات', many: 'سنوات محددة', one: 'سنة', colCode: 'السنة', colName: 'البيان' };
+    }
+    if (kind === 'month') {
+      return { title: 'اختيار الأشهر', kicker: 'الأشهر', all: 'كل الأشهر', many: 'أشهر محددة', one: 'شهر', colCode: 'الرقم', colName: 'الشهر' };
+    }
+    if (kind === 'day') {
+      return { title: 'اختيار الأيام', kicker: 'الأيام', all: 'كل الأيام', many: 'أيام محددة', one: 'يوم', colCode: 'اليوم', colName: 'البيان' };
+    }
     return { title: 'اختيار', kicker: 'القائمة', all: 'الكل', many: 'عناصر محددة', one: 'عنصر', colCode: 'الرمز', colName: 'الاسم' };
   }
 
@@ -489,11 +523,36 @@
       var all = api.allItems();
       if (all && all.length) return normalizeItems(all);
     }
-    var jsonId = ORA_JSON[name];
-    if (jsonId) {
-      var el = document.getElementById(jsonId);
+    if (root && root.__hxOraItems && root.__hxOraItems.length) {
+      return root.__hxOraItems.slice();
+    }
+    var ids = [];
+    var mapped = ORA_JSON[name];
+    if (Array.isArray(mapped)) ids = ids.concat(mapped);
+    else if (mapped) ids.push(mapped);
+    if (root && root.id && ORA_ROOT_JSON[root.id]) ids.push(ORA_ROOT_JSON[root.id]);
+    // تخمين شائع: ora-imv-rep-multi → ora-imv-reps-json
+    if (root && root.id) {
+      var guess = String(root.id).replace(/-multi$/, '-json');
+      ids.push(guess);
+      if (guess.indexOf('-rep-') >= 0) ids.push(guess.replace('-rep-', '-reps-'));
+      if (guess.indexOf('-cat-') >= 0) ids.push(guess.replace('-cat-', '-categories-'));
+      if (guess.indexOf('-item-') >= 0) ids.push(guess.replace('-item-', '-items-'));
+      if (guess.indexOf('-year-') >= 0) ids.push(guess.replace('-year-', '-years-'));
+      if (guess.indexOf('-month-') >= 0) ids.push(guess.replace('-month-', '-months-'));
+      if (guess.indexOf('-day-') >= 0) ids.push(guess.replace('-day-', '-days-'));
+    }
+    var seenId = {};
+    for (var i = 0; i < ids.length; i += 1) {
+      var jid = ids[i];
+      if (!jid || seenId[jid]) continue;
+      seenId[jid] = true;
+      var el = document.getElementById(jid);
       var raw = normalizeItems(readJson(el));
-      if (raw.length) return raw;
+      if (raw.length) {
+        if (root) root.__hxOraItems = raw.slice();
+        return raw;
+      }
     }
     var panel = root.querySelector('[data-ora-multi-panel]');
     var out = [];
@@ -510,22 +569,38 @@
         });
       });
     }
-    return out.filter(function (it) {
+    out = out.filter(function (it) {
       return String(it.id) !== '';
     });
+    if (root && out.length) root.__hxOraItems = out.slice();
+    return out;
+  }
+
+  function oraKind(nameLc, rootId) {
+    nameLc = String(nameLc || '').toLowerCase();
+    rootId = String(rootId || '').toLowerCase();
+    if (nameLc === 'sales_rep_id' || nameLc === 'rep_id' || rootId.indexOf('-rep-') >= 0 || /(?:^|-)rep(?:-|$)/.test(rootId))
+      return 'rep';
+    if (nameLc === 'customer_id' || nameLc.indexOf('customer') >= 0 || rootId.indexOf('cust') >= 0) return 'customer';
+    if (nameLc === 'category_id' || rootId.indexOf('cat') >= 0) return 'category';
+    if (nameLc === 'item_code' || nameLc === 'item_id' || rootId.indexOf('item') >= 0) return 'item';
+    if (nameLc === 'report_year' || nameLc === 'year' || rootId.indexOf('year') >= 0) return 'year';
+    if (nameLc === 'report_month' || nameLc === 'month' || rootId.indexOf('month') >= 0) return 'month';
+    if (nameLc === 'report_day' || nameLc === 'day' || rootId.indexOf('day') >= 0) return 'day';
+    return '';
   }
 
   function enhanceOraMulti(root) {
     if (!root || root.getAttribute('data-hx-ent-bound') === '1') return;
     var name = String(root.getAttribute('data-ora-name') || '');
     var nameLc = name.toLowerCase();
-    if (!(nameLc.indexOf('rep') >= 0 || nameLc === 'customer_id' || nameLc.indexOf('cust') >= 0)) return;
+    var kind = oraKind(nameLc, root.id || '');
+    if (!kind) return;
     var btn = root.querySelector('[data-ora-multi-btn]');
     var panel = root.querySelector('[data-ora-multi-panel]');
     if (!btn || !panel) return;
     root.setAttribute('data-hx-ent-bound', '1');
 
-    var kind = nameLc.indexOf('rep') >= 0 ? 'rep' : 'customer';
     var meta = titlesFor(kind);
     var emptyLabel = root.getAttribute('data-ora-empty') || meta.all;
 
@@ -603,10 +678,9 @@
         panel.hidden = true;
         var items = loadOraItems(root, name);
         if (!items.length) {
-          // انتظر تهيئة initOraMulti ثم أعد المحاولة
           setTimeout(function () {
             openPicker();
-          }, 50);
+          }, 80);
           return;
         }
         openPicker();

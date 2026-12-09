@@ -1695,7 +1695,23 @@ const handler = async (req, res) => {
         if (!root.contains(ev.target) && !panel.contains(ev.target)) panel.hidden = true;
       });
       syncHidden();
-      return { setVisible: setVisible, selectedIds: function () { return selectedIds(); } };
+      function setSelectedIds(ids) {
+        sel = {};
+        (ids || []).forEach(function (id) {
+          if (id != null && String(id) !== '') sel[String(id)] = true;
+        });
+        syncHidden();
+        if (!panel.hidden) render();
+      }
+      var api = {
+        setVisible: setVisible,
+        selectedIds: function () { return selectedIds(); },
+        setSelectedIds: setSelectedIds,
+        allItems: function () { return allItems; },
+        visibleItems: function () { return visible.slice(); }
+      };
+      try { root.__oraApi = api; } catch (eApi) {}
+      return api;
     }
     document.addEventListener('DOMContentLoaded', function () {
       var selected = { categories: [], items: [], years: [], months: [], days: [], reps: [] };
