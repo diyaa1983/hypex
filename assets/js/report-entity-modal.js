@@ -173,6 +173,23 @@
         esc(label || code || it.id) +
         '</span>';
       row.addEventListener('click', function (e) {
+        if (state.single) {
+          var on = true;
+          if (e.target && e.target.classList && e.target.classList.contains('hx-lk__check')) {
+            on = !!e.target.checked;
+          } else {
+            on = !state.sel[String(it.id)];
+          }
+          state.sel = {};
+          Array.prototype.forEach.call(list.querySelectorAll('.hx-lk__row'), function (r) {
+            r.classList.remove('is-selected');
+            var c = r.querySelector('.hx-lk__check');
+            if (c) c.checked = false;
+          });
+          if (on) setRowSelected(row, it, true);
+          else updateAddBtn();
+          return;
+        }
         if (e.target && e.target.classList && e.target.classList.contains('hx-lk__check')) {
           setRowSelected(row, it, e.target.checked);
           return;
@@ -214,10 +231,15 @@
       kicker: opts.kicker || 'فلاتر التقرير',
       items: Array.isArray(opts.items) ? opts.items.slice() : [],
       sel: {},
+      single: !!opts.single,
       allowEmptyAsAll: opts.allowEmptyAsAll !== false,
       applyAllLabel: opts.applyAllLabel || 'اعتماد الكل',
       onApply: opts.onApply || null,
-      hint: opts.hint || '✓ عدة عناصر ثم إضافة · نقر مزدوج لعنصر واحد · Esc للإغلاق',
+      hint:
+        opts.hint ||
+        (opts.single
+          ? '✓ اختر عنصراً ثم إضافة · نقر مزدوج للتأكيد · Esc للإغلاق'
+          : '✓ عدة عناصر ثم إضافة · نقر مزدوج لعنصر واحد · Esc للإغلاق'),
     };
     (opts.selectedIds || []).forEach(function (id) {
       if (id != null && String(id) !== '') state.sel[String(id)] = true;
@@ -225,6 +247,8 @@
     modal.querySelector('#hx-ent-title').textContent = state.title;
     modal.querySelector('#hx-ent-kicker').textContent = state.kicker;
     modal.querySelector('#hx-ent-hint').textContent = state.hint;
+    var allBtn = modal.querySelector('#hx-ent-all');
+    if (allBtn) allBtn.hidden = !!state.single;
     var qEl = modal.querySelector('#hx-ent-q');
     qEl.value = '';
     modal.hidden = false;
@@ -554,9 +578,105 @@
     );
   }
 
+
+  function enhanceReportCustPick(root) {
+    if (!root || root.getAttribute('data-hx-ent-bound') === '1') return;
+    // منتقي المندوب/العميل المخصص يفتح النافذة بنفسه
+    if (root.querySelector('[data-rep-search], [data-cust-search], [data-rep-id], [data-cust-id]')) return;
+    var input =
+      root.querySelector('[data-rep-search]') ||
+      root.querySelector('[data-cust-search]') ||
+      root.querySelector('.report-cust-pick-inp');
+    var hidden =
+      root.querySelector('[data-rep-id]') ||
+      root.querySelector('[data-cust-id]') ||
+      root.querySelector('input[type="hidden"]');
+    var list =
+      root.querySelector('[data-rep-list]') ||
+      root.querySelector('[data-cust-list]') ||
+      root.querySelector('.report-cust-pick-list');
+    if (!input || !hidden) return;
+
+    var isRep = !!(root.querySelector('[data-rep-search]') || root.querySelector('[data-rep-id]'));
+    var kind = isRep ? 'rep' : 'customer';
+    var meta = titlesFor(kind);
+    root.setAttribute('data-hx-ent-bound', '1');
+
+    function loadItems() {
+      var jsonId = isRep ? 'report-sales-reps-json' : 'report-sales-customers-json';
+      var el = document.getElementById(jsonId);
+      var raw = normalizeItems(readJson(el));
+      if (raw.length) return raw;
+      // من كاش المنتقي إن وُجد
+      if (root.__hxPickItems && root.__hxPickItems.length) return root.__hxPickItems.slice();
+      return [];
+    }
+
+    function openFromPick(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      }
+      if (list) list.hidden = true;
+      var selected = hidden.value ? [String(hidden.value)] : [];
+      open({
+        title: meta.title,
+        kicker: meta.kicker,
+        items: loadItems(),
+        selectedIds: selected,
+        single: true,
+        allowEmptyAsAll: true,
+        applyAllLabel: 'اعتماد الكل (بدون تحديد)',
+        onApply: function (ids, items) {
+          if (!ids.length) {
+            hidden.value = '';
+            input.value = '';
+          } else {
+            var one = (items && items[0]) || null;
+            hidden.value = String(ids[0]);
+            if (one) {
+              var lab = one.label || '';
+              var code = one.code || '';
+              input.value = lab && code ? lab + ' (' + code + ')' : lab || code;
+            } else {
+              input.value = String(ids[0]);
+            }
+          }
+          try {
+            hidden.dispatchEvent(new Event('change', { bubbles: true }));
+          } catch (eCh) {}
+        },
+      });
+    }
+
+    input.addEventListener(
+      'focus',
+      function (e) {
+        openFromPick(e);
+      },
+      true
+    );
+    input.addEventListener(
+      'click',
+      function (e) {
+        openFromPick(e);
+      },
+      true
+    );
+    input.addEventListener(
+      'keydown',
+      function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'Enter') openFromPick(e);
+      },
+      true
+    );
+  }
+
   function boot() {
     document.querySelectorAll('.hx-smart-cust').forEach(enhanceSmartCust);
     document.querySelectorAll('.ora-multi[data-ora-name]').forEach(enhanceOraMulti);
+    document.querySelectorAll('.report-cust-pick').forEach(enhanceReportCustPick);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -569,5 +689,6 @@
     close: close,
     enhanceSmartCust: enhanceSmartCust,
     enhanceOraMulti: enhanceOraMulti,
+    enhanceReportCustPick: enhanceReportCustPick,
   };
 })();

@@ -117,6 +117,10 @@ $cssPath = app_path('assets/css/report-sales.css');
 $cssUrl = app_url('assets/css/report-sales.css') . (is_file($cssPath) ? '?v=' . (string) filemtime($cssPath) : '');
 $repJsPath = app_path('assets/js/report-rep-picker.js');
 $repJsUrl = app_url('assets/js/report-rep-picker.js') . (is_file($repJsPath) ? '?v=' . (string) filemtime($repJsPath) : '');
+$entModalJsPath = app_path('assets/js/report-entity-modal.js');
+$entModalJsUrl = app_url('assets/js/report-entity-modal.js') . (is_file($entModalJsPath) ? '?v=' . (string) filemtime($entModalJsPath) : '');
+$scCssPath = app_path('assets/css/hx-shortcuts.css');
+$scCssUrl = app_url('assets/css/hx-shortcuts.css') . (is_file($scCssPath) ? '?v=' . (string) filemtime($scCssPath) : '');
 ?>
 <link rel="stylesheet" href="<?= esc($cssUrl) ?>">
 
@@ -253,6 +257,7 @@ $repJsUrl = app_url('assets/js/report-rep-picker.js') . (is_file($repJsPath) ? '
 </div>
 
 <script type="application/json" id="report-sales-reps-json"><?= $repsJson ?></script>
+<script src="<?= esc($entModalJsUrl) ?>"></script>
 <script src="<?= esc($repJsUrl) ?>"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {

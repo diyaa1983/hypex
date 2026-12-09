@@ -2187,7 +2187,7 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
       title: 'صافي مبيعات المندوب Oracle',
       bodyHtml: body,
       css: ['/assets/css/report-sales.css'],
-      js: ['/assets/js/report-rep-picker.js', '/assets/js/sales-print.js'],
+      js: ['/assets/js/report-entity-modal.js', '/assets/js/report-rep-picker.js', '/assets/js/sales-print.js'],
     })
   );
 });

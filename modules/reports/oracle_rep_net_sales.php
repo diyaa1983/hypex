@@ -200,6 +200,10 @@ $invCssPath = app_path('assets/css/sales-invoice.css');
 $invCssUrl = app_url('assets/css/sales-invoice.css') . (is_file($invCssPath) ? '?v=' . (string) filemtime($invCssPath) : '');
 $repJsPath = app_path('assets/js/report-rep-picker.js');
 $repJsUrl = app_url('assets/js/report-rep-picker.js') . (is_file($repJsPath) ? '?v=' . (string) filemtime($repJsPath) : '');
+$entModalJsPath = app_path('assets/js/report-entity-modal.js');
+$entModalJsUrl = app_url('assets/js/report-entity-modal.js') . (is_file($entModalJsPath) ? '?v=' . (string) filemtime($entModalJsPath) : '');
+$scCssPath = app_path('assets/css/hx-shortcuts.css');
+$scCssUrl = app_url('assets/css/hx-shortcuts.css') . (is_file($scCssPath) ? '?v=' . (string) filemtime($scCssPath) : '');
 $exportJsPath = app_path('assets/js/report-sales-export.js');
 $exportJsUrl = app_url('assets/js/report-sales-export.js') . (is_file($exportJsPath) ? '?v=' . (string) filemtime($exportJsPath) : '');
 
@@ -213,6 +217,7 @@ if ($showResult) {
 }
 ?>
 <link rel="stylesheet" href="<?= esc($cssUrl) ?>">
+<link rel="stylesheet" href="<?= esc($scCssUrl) ?>">
 <link rel="stylesheet" href="<?= esc($invCssUrl) ?>">
 
 <div class="card report-sales-page"<?= $pageDataAttrs ?>>
@@ -343,6 +348,7 @@ if ($showResult) {
 
 <script type="application/json" id="report-sales-reps-json"><?= $repsJson ?></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="<?= esc($entModalJsUrl) ?>" defer></script>
 <script src="<?= esc($repJsUrl) ?>" defer></script>
 <script src="<?= esc($exportJsUrl) ?>"></script>
 <script>
