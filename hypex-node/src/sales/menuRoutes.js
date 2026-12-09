@@ -4841,7 +4841,7 @@ const oracleRepItemsHandler = async (req, res) => {
           top: auto !important;
           z-index: 12;
           margin: 0;
-          padding: 0 0 .45rem;
+          padding: 0 0 .15rem;
           background: #d4d0c8;
           box-shadow: 0 1px 0 #808080;
         }
@@ -4854,18 +4854,18 @@ const oracleRepItemsHandler = async (req, res) => {
           padding: 0 .15rem .75rem;
         }
         .si-report-page.ora-rep-items-chrome .ora-report-sticky-note {
-          margin: 0 0 .3rem;
-          font-size: .78rem;
-          line-height: 1.35;
+          margin: 0 0 .15rem;
+          font-size: .72rem;
+          line-height: 1.25;
         }
         .si-report-page.ora-rep-items-chrome .ora-report-sticky-chrome .si-hero {
-          margin-bottom: .35rem;
+          margin-bottom: .15rem;
         }
         .si-report-page.ora-rep-items-chrome .ora-report-sticky-chrome .ora-tools {
           display: flex;
           flex-wrap: wrap;
-          gap: .35rem;
-          margin: .5rem 0 0;
+          gap: .3rem;
+          margin: .2rem 0 0;
           align-items: center;
         }
         .si-report-page.ora-rep-items-chrome .ora-report-sticky-chrome .ora-tools .si-btn {
@@ -4889,8 +4889,8 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         .si-report-page.ora-rep-items-chrome .si-rail {
           display: block;
-          border-radius: 10px;
-          padding: .55rem .7rem .6rem;
+          border-radius: 8px;
+          padding: .28rem .5rem .32rem;
           background: #f1f5f9;
           border: 1px solid #dbe3ee;
         }
@@ -5967,39 +5967,26 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         function pin() {
           if (window.matchMedia && window.matchMedia('print').matches) return;
-          var box = (main || document.documentElement).getBoundingClientRect();
-          var top = 0;
-          if (title) {
-            var tr = title.getBoundingClientRect();
-            top = Math.max(0, Math.ceil(tr.bottom));
-          }
-          // ثبّت الترويسة على الشاشة
-          chrome.style.position = 'fixed';
-          chrome.style.top = top + 'px';
-          chrome.style.left = Math.max(0, Math.floor(box.left)) + 'px';
-          chrome.style.right = Math.max(0, Math.floor(window.innerWidth - box.right)) + 'px';
-          chrome.style.width = 'auto';
-          chrome.style.zIndex = '45';
+          // الترويسة في التدفق الطبيعي — إلغاء الفاصل المضاعف ليظهر الجدول مباشرة تحت الفلاتر
+          spacer.style.height = '0';
+          spacer.style.display = 'none';
+          chrome.style.position = '';
+          chrome.style.top = '';
+          chrome.style.left = '';
+          chrome.style.right = '';
+          chrome.style.width = '';
+          chrome.style.zIndex = '';
           chrome.style.margin = '0';
-          chrome.style.boxSizing = 'border-box';
-          var chromeH = Math.ceil(chrome.getBoundingClientRect().height || chrome.offsetHeight || 0);
-          spacer.style.height = chromeH + 'px';
-          spacer.style.display = 'block';
-          // منطقة النتائج فقط تتمرّر تحت الترويسة
-          var resultTop = top + chromeH;
-          result.style.position = 'fixed';
-          result.style.top = resultTop + 'px';
-          result.style.left = Math.max(0, Math.floor(box.left)) + 'px';
-          result.style.right = Math.max(0, Math.floor(window.innerWidth - box.right)) + 'px';
-          result.style.bottom = '0';
-          result.style.height = Math.max(120, window.innerHeight - resultTop) + 'px';
+          result.style.position = '';
+          result.style.top = '';
+          result.style.left = '';
+          result.style.right = '';
+          result.style.bottom = '';
+          result.style.height = '';
           result.style.overflow = 'auto';
-          result.style.zIndex = '5';
+          result.style.zIndex = '';
           result.style.background = '#fff';
           result.style.webkitOverflowScrolling = 'touch';
-          // امنع تمرير الصفحة خلف الترويسة
-          document.documentElement.style.overflow = 'hidden';
-          document.body.style.overflow = 'hidden';
           if (main) main.style.overflow = 'hidden';
           page.style.setProperty('--ora-report-sticky-h', '0px');
         }
