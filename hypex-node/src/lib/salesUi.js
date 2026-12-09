@@ -81,6 +81,9 @@ function salesPage({
   if (!printJs.some((j) => String(j).indexOf('report-filter-float.js') !== -1)) {
     printJs = [...printJs, '/assets/js/report-filter-float.js'];
   }
+  if (!printJs.some((j) => String(j).indexOf('report-entity-modal.js') !== -1)) {
+    printJs = [...printJs, '/assets/js/report-entity-modal.js'];
+  }
   const path = String(activePath || getRequestPath() || '').trim();
   let code = String(screenCode || '').trim();
   if (!code && path) {

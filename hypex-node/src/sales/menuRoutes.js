@@ -6055,12 +6055,24 @@ const oracleRepItemsHandler = async (req, res) => {
         });
         window.addEventListener('resize', function () { if (!panel.hidden) place(); });
         syncHidden();
-        return {
+        function setSelectedIds(ids) {
+          sel = {};
+          (ids || []).forEach(function (id) {
+            if (id != null && String(id) !== '') sel[String(id)] = true;
+          });
+          syncHidden();
+          if (!panel.hidden) render();
+        }
+        var api = {
           setVisible: setVisible,
           selectedIds: selectedNow,
+          setSelectedIds: setSelectedIds,
           syncHidden: syncHidden,
-          allItems: function () { return allItems; }
+          allItems: function () { return allItems; },
+          visibleItems: function () { return visible.slice(); }
         };
+        try { root.__oraApi = api; } catch (eApi) {}
+        return api;
       }
       document.addEventListener('DOMContentLoaded', function () {
         var selected = { reps: [], customers: [], categories: [], sizes: [], years: [], months: [] };

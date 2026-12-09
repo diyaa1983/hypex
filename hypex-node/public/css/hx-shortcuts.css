@@ -579,3 +579,20 @@ body.co-ora-body .si-suggest-empty {
     display: none !important;
   }
 }
+
+
+/* نافذة اختيار مندوب/عميل — فوق كل طبقات التقارير */
+.hx-entity-lk {
+  z-index: 12050 !important;
+}
+body.hx-entity-lk-open {
+  overflow: hidden;
+}
+.hx-entity-lk .hx-lk__row--party {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+}
+.hx-entity-lk .hx-lk__row--party .hx-lk__nm {
+  white-space: normal;
+}
