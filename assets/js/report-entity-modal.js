@@ -382,6 +382,8 @@
   }
 
   function enhanceSmartCust(root) {
+    // المندوب/العميل يبقيان قائمة ذكية أسفل الحقل — لا مودال
+    return;
     if (!root || root.getAttribute('data-hx-ent-bound') === '1') return;
     var toggle = root.querySelector('.hx-smart-cust-toggle');
     if (!toggle) return;
@@ -598,6 +600,8 @@
     var kind = oraKind(nameLc, root.id || '');
     if (!kind) return;
     var rid = String(root.id || '');
+    // المندوب والعميل: قائمة منسدلة عادية — المودال للمواد فقط
+    if (kind === 'rep' || kind === 'customer') return;
     // كشف حركات مادة: نافذة كبيرة للمواد فقط — باقي القوائم منسدلة عادية
     if (rid.indexOf('ora-imv-') === 0 && kind !== 'item') return;
     // سنة/شهر/يوم تبقى دائماً قائمة عادية
@@ -699,6 +703,8 @@
 
 
   function enhanceReportCustPick(root) {
+    // قائمة ذكية أسفل الحقل — لا تحويل إلى مودال
+    return;
     if (!root || root.getAttribute('data-hx-ent-bound') === '1') return;
     // منتقي المندوب/العميل المخصص يفتح النافذة بنفسه
     if (root.querySelector('[data-rep-search], [data-cust-search], [data-rep-id], [data-cust-id]')) return;
