@@ -537,7 +537,104 @@ const handler = async (req, res) => {
       reps.push({ id: manNo, code: String(manNo), name_ar: nm });
     }
     reps.sort((a, b) => String(a.name_ar).localeCompare(String(b.name_ar), 'ar'));
-    const filterOracleRep = oracleRepNos.length === 1;
+
+    // نفس منطق مجاميع الفئات: عند اختيار مندوب = عملاء المندوب في هايبكس (CUST_ACC)
+    // بدون مندوب = حسب MAN_NUM في فاتورة Oracle
+    const addRepCodeKeys = (set, code) => {
+      const raw = String(code || '').trim();
+      if (!raw) return;
+      set.add(raw);
+      const man = parseManNo(raw);
+      if (man > 0) set.add(String(man));
+    };
+    let customers = [];
+    try {
+      customers = await db.query(
+        `SELECT c.id, c.name_ar, c.code, IFNULL(c.oracle_key, '') AS oracle_key,
+                IFNULL(r.code, '') AS primary_rep_code
+         FROM crm_customer c
+         LEFT JOIN crm_sales_rep r ON r.id = c.sales_rep_id
+         WHERE c.is_active = 1
+         ORDER BY c.name_ar
+         LIMIT 4000`
+      );
+    } catch (eCust) {
+      customers = [];
+    }
+    const custRepCodes = new Map();
+    try {
+      const linkRows = await db.query(
+        `SELECT csr.customer_id, r.code
+         FROM crm_customer_sales_rep csr
+         INNER JOIN crm_sales_rep r ON r.id = csr.sales_rep_id`
+      );
+      for (const row of linkRows || []) {
+        const cid = String(Number(row.customer_id) || 0);
+        const code = String(row.code || '').trim();
+        if (!cid || cid === '0' || !code) continue;
+        if (!custRepCodes.has(cid)) custRepCodes.set(cid, new Set());
+        addRepCodeKeys(custRepCodes.get(cid), code);
+      }
+    } catch (eLink) {
+      /* optional table */
+    }
+    for (const c of customers || []) {
+      const cid = String(Number(c.id) || 0);
+      if (!custRepCodes.has(cid)) custRepCodes.set(cid, new Set());
+      addRepCodeKeys(custRepCodes.get(cid), c.primary_rep_code);
+    }
+    const custAccOf = (picked) => {
+      const raw = String(picked?.oracle_key || '').trim() || String(picked?.code || '').trim();
+      return String(raw).replace(/\D+/g, '').replace(/^0+/, '');
+    };
+    let filterOracleRep = true;
+    const accToRep = new Map();
+    const custAccs = [];
+    const seenAcc = new Set();
+    const pushAcc = (picked, linkedRepNo = 0) => {
+      const acc = custAccOf(picked);
+      if (!acc) return;
+      if (linkedRepNo > 0) {
+        const prev = Number(accToRep.get(acc) || 0) || 0;
+        if (!prev) accToRep.set(acc, linkedRepNo);
+      }
+      if (seenAcc.has(acc)) return;
+      seenAcc.add(acc);
+      custAccs.push(acc);
+    };
+    if (oracleRepNos.length > 0) {
+      filterOracleRep = false;
+      const wantReps = new Set(oracleRepNos.map((n) => String(n)));
+      for (const c of customers || []) {
+        const cid = Number(c.id) || 0;
+        if (!cid) continue;
+        const codes = custRepCodes.get(String(cid)) || new Set();
+        let linkedMan = 0;
+        for (const code of codes) {
+          const man = parseManNo(code);
+          if (man > 0 && wantReps.has(String(man))) {
+            linkedMan = man;
+            break;
+          }
+        }
+        if (!linkedMan) continue;
+        pushAcc(c, linkedMan);
+      }
+    }
+
+    const mapOraRow = (r) => {
+      const accKey = String(r.customer_acc || '').replace(/\D+/g, '').replace(/^0+/, '');
+      let no = Number(r.rep_no) || 0;
+      if (filterOracleRep === false) {
+        const mapped = accToRep.get(accKey) || accToRep.get(String(r.customer_acc || '').trim()) || 0;
+        if (mapped > 0) no = mapped;
+      }
+      const current = String(r.rep_name || '').trim();
+      const fromList = no > 0 ? String(reps.find((x) => Number(x.id) === no)?.name_ar || '').trim() : '';
+      const named = current && !/^مندوب\s+\d+$/.test(current) ? current : '';
+      const rep_name = named || fromList || current || (no > 0 ? `مندوب ${no}` : '');
+      return { ...r, rep_no: no, rep_name };
+    };
 
     const catById = new Map(categories.map((c) => [String(c.id), String(c.name_ar || '').trim()]));
     const allowCatNames = new Set();
@@ -624,27 +721,34 @@ const handler = async (req, res) => {
     const foot = { sales: 0, returns: 0, bonus: 0, amount: 0, sales_amount: 0, returns_amount: 0, bonus_amount: 0 };
 
     if (run) {
-      const data = await accNative.run('oracle_rep_item_sales', uid, {
-        from: range.from,
-        to: range.to,
-        store,
-        rep_no: filterOracleRep ? oracleRepNos[0] : null,
-        cust_accs: [],
-        cat_names: [],
-        year_months: period.yearMonths,
-        filter_oracle_rep: filterOracleRep,
-      });
-      if (!data || data.ok === false) {
+      if (oracleRepNos.length && !custAccs.length) {
+        err = 'لا يوجد عملاء مربوطون بالمندوب المحدد في هايبكس، أو حساباتهم غير مربوطة بـ Oracle.';
+      } else if (custAccs.length > 1500) {
+        err = 'عدد العملاء المحددين كبير جداً. اختر مندوباً واحداً أو قلّل النطاق.';
+      }
+      const data = err
+        ? null
+        : await accNative.run('oracle_rep_item_sales', uid, {
+            from: range.from,
+            to: range.to,
+            store,
+            rep_no: filterOracleRep && oracleRepNos.length === 1 ? oracleRepNos[0] : null,
+            cust_accs: custAccs,
+            cat_names: [],
+            year_months: period.yearMonths,
+            filter_oracle_rep: filterOracleRep,
+          });
+      if (!err && (!data || data.ok === false)) {
         let rawErr = String(data?.error || data?.message || 'تعذر الاتصال بـ Oracle.');
         if (rawErr.length > 320) rawErr = `${rawErr.slice(0, 320)}…`;
         err = rawErr;
-      } else {
+      } else if (!err) {
         const sales = (Array.isArray(data.rows) ? data.rows : []).map((r) => ({
-          ...r,
+          ...mapOraRow(r),
           doc_kind: String(r.doc_kind || 'S'),
         }));
         const returns = (Array.isArray(data.return_rows) ? data.return_rows : []).map((r) => ({
-          ...r,
+          ...mapOraRow(r),
           doc_kind: 'R',
           qty: -(Math.abs(Number(r.qty) || 0)),
           bonus: -(Math.abs(Number(r.bonus) || 0)),
@@ -931,7 +1035,7 @@ const handler = async (req, res) => {
       ? ` · أيام: ${reportDaysIn.join('، ')}`
       : '';
     const repNote = oracleRepNos.length
-      ? ` · مندوب: ${oracleRepNos.map((n) => reps.find((r) => Number(r.id) === n)?.name_ar || n).join('، ')}`
+      ? ` · مندوب: ${oracleRepNos.map((n) => reps.find((r) => Number(r.id) === n)?.name_ar || n).join('، ')} · حسب ربط العملاء في هايبكس`
       : '';
     const compareNote = yearCompare
       ? ` · مقارنة سنوات: ${compareYears.join(' و ')}${monthNote}${dayNote}`
