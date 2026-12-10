@@ -358,10 +358,11 @@ const MONTH_LABELS = {
 };
 
 function avgOf(sales, bonus, amount) {
+  // معدل سعر الكرتونة = صافي المبلغ / (كراتين المبيعات + الإضافي)
   const qty = (Number(sales) || 0) + (Number(bonus) || 0);
   const amt = Number(amount) || 0;
-  if (!amt || !Number.isFinite(qty / amt)) return 0;
-  return qty / amt;
+  if (!qty || !Number.isFinite(amt / qty)) return 0;
+  return amt / qty;
 }
 
 function fmtAvg(n) {
@@ -836,7 +837,7 @@ const handler = async (req, res) => {
                 ${compareYears.map((y) => `<th>إضافي ${y}</th>`).join('')}
                 ${compareYears.map((y) => `<th>مبيعات ${y}</th>`).join('')}
                 ${compareYears.map((y) => `<th>مبلغ ${y}</th>`).join('')}
-                ${compareYears.map((y) => `<th>Average ${y}</th>`).join('')}
+                ${compareYears.map((y) => `<th>معدل سعر الكرتونة ${y}</th>`).join('')}
               </tr>`;
       const footBonus = compareYears.map((y) => {
         let s = 0;
@@ -874,7 +875,7 @@ const handler = async (req, res) => {
                 <th>إضافي</th>
                 <th>المبيعات</th>
                 <th>صافي المبلغ</th>
-                <th>Average</th>
+                <th>معدل سعر الكرتونة</th>
               </tr>`;
       const netSalesQty = (Number(foot.sales) || 0) - (Number(foot.returns) || 0);
       const footAvg = avgOf(netSalesQty, foot.bonus, foot.amount);
@@ -939,7 +940,7 @@ const handler = async (req, res) => {
                 <th>إضافي</th>
                 <th>المبيعات</th>
                 <th>المبلغ</th>
-                <th>Average</th>
+                <th>معدل سعر الكرتونة</th>
               </tr>
             </thead>
             <tbody>${bodyHtml}</tbody>
