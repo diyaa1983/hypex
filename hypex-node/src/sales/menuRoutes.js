@@ -4698,11 +4698,13 @@ const oracleRepItemsHandler = async (req, res) => {
         ? `<div class="ora-year-tools no-print">
             <div class="ora-year-zoom" title="تصغير الجدول لعرض كل الأعمدة">
               <span>عرض الجدول:</span>
-              <button type="button" class="ora-zoom-btn is-active" data-ora-zoom="1">100%</button>
+              <button type="button" class="ora-zoom-btn" data-ora-zoom="1">100%</button>
               <button type="button" class="ora-zoom-btn" data-ora-zoom="0.85">85%</button>
               <button type="button" class="ora-zoom-btn" data-ora-zoom="0.72">72%</button>
+              <button type="button" class="ora-zoom-btn" data-ora-zoom="0.6">60%</button>
+              <button type="button" class="ora-zoom-btn ora-zoom-auto is-active" data-ora-zoom="auto">ملاءمة</button>
             </div>
-            <span class="muted" style="font-size:.72rem">مرّر أفقياً لرؤية كل الفئات · عمود فرق الصافي في نهاية الجدول</span>
+            <span class="muted" style="font-size:.72rem">ملاءمة = إظهار كل الأعمدة في الشاشة · أو مرّر أفقياً · الصافي مثبت يساراً</span>
           </div>`
         : '';
       const sectionOf = (body, sec = {}) => { const headsUse = sec.heads || headsSummary; const pickRowUse = sec.pickRow || pickRowSummary; const footRowUse = sec.footRow || footRowSummary; const yearNoteUse = sec.yearNote || yearNoteSummary; const blockExtra = sec.blockClass || ''; return `<section class="ora-cust-block ora-summary-block${blockExtra}" data-ora-rep-key="${esc(repKey)}">
@@ -6294,6 +6296,7 @@ const oracleRepItemsHandler = async (req, res) => {
           border: 1px solid #94a3b8;
           border-radius: .35rem;
           background: #fff;
+          transform-origin: top right;
         }
         table.ora-year-compare thead th[data-sort="customer"],
         table.ora-year-compare td.ora-cust-name {
@@ -6341,29 +6344,65 @@ const oracleRepItemsHandler = async (req, res) => {
           background: #dbe7f5 !important;
           font-size: .68rem;
           font-weight: 800;
-          min-width: 4.4rem !important;
-          width: 4.6rem;
+          min-width: 3.6rem !important;
+          width: 3.8rem;
           box-sizing: border-box;
           border-inline-start: 1px solid #cbd5e1;
         }
         table.ora-year-compare tr.ora-ysub-row th.ora-year-col[data-ora-year="diff"],
         table.ora-year-compare tr.ora-ysub-row th.ora-ydiff-head {
-          min-width: 3.8rem !important;
-          width: 4rem;
+          min-width: 3.2rem !important;
+          width: 3.4rem;
           background: #cfe0f5 !important;
         }
         table.ora-year-compare td.ora-year-col {
-          min-width: 4.4rem !important;
-          width: 4.6rem;
+          min-width: 3.6rem !important;
+          width: 3.8rem;
           box-sizing: border-box;
           text-align: center;
           border-inline-start: 1px solid #e2e8f0;
         }
         table.ora-year-compare td.ora-year-col[data-ora-year="diff"],
         table.ora-year-compare td.ora-ydiff-col {
-          min-width: 3.8rem !important;
-          width: 4rem;
+          min-width: 3.2rem !important;
+          width: 3.4rem;
           background: #eff6ff;
+        }
+        /* تثبيت أعمدة الصافي يساراً (آخر 3 خلايا: سنتان + الفرق) */
+        table.ora-year-compare thead th.ora-col-net,
+        table.ora-year-compare tbody td.ora-net-cell {
+          position: sticky;
+          z-index: 4;
+          background: #dbeafe !important;
+          box-shadow: 2px 0 0 #64748b;
+        }
+        table.ora-year-compare thead th.ora-col-net {
+          z-index: 41 !important;
+          background: #c5d6ea !important;
+        }
+        table.ora-year-compare tr.ora-ysub-row th.ora-col-net:nth-last-child(1),
+        table.ora-year-compare tbody td.ora-net-cell:nth-last-child(1) {
+          left: 0;
+        }
+        table.ora-year-compare tr.ora-ysub-row th.ora-col-net:nth-last-child(2),
+        table.ora-year-compare tbody td.ora-net-cell:nth-last-child(2) {
+          left: 3.4rem;
+        }
+        table.ora-year-compare tr.ora-ysub-row th.ora-col-net:nth-last-child(3),
+        table.ora-year-compare tbody td.ora-net-cell:nth-last-child(3) {
+          left: 6.8rem;
+        }
+        table.ora-year-compare tr.ora-ygroup-row th.ora-col-net.ora-ydiff-group {
+          position: sticky;
+          left: 0;
+          z-index: 41;
+          background: #b7c9df !important;
+        }
+        table.ora-year-compare tr.ora-ygroup-row th.ora-col-net.ora-year-group:not(.ora-ydiff-group) {
+          position: sticky;
+          left: 3.4rem;
+          z-index: 41;
+          background: #b7c9df !important;
         }
         table.ora-year-compare td {
           padding: .18rem .14rem !important;
@@ -8099,11 +8138,130 @@ const oracleRepItemsHandler = async (req, res) => {
           modeEl.value = 'hypex';
         });
       })();
+      function applyOraYearZoom(wrap, zoomVal) {
+        if (!wrap) return;
+        var z = Number(zoomVal) || 1;
+        if (z < 0.4) z = 0.4;
+        if (z > 1) z = 1;
+        wrap.classList.add('ora-year-zoom-wrap');
+        wrap.setAttribute('data-ora-zoom-applied', String(z));
+        wrap.style.zoom = String(z);
+        wrap.style.setProperty('--ora-zoom', String(z));
+        // Firefox وغيره بدون zoom: scale مع أصل يمين (RTL)
+        if (wrap.style.zoom === '' || wrap.style.zoom === undefined) {
+          wrap.style.transform = 'scale(' + z + ')';
+          wrap.style.transformOrigin = 'top right';
+          wrap.style.width = (100 / z) + '%';
+        } else {
+          wrap.style.transform = '';
+          wrap.style.width = '';
+        }
+      }
+      function pinOraYearNetSticky(table) {
+        if (!table || !table.classList.contains('ora-year-compare')) return;
+        var netHeads = Array.prototype.slice.call(
+          table.querySelectorAll('thead tr.ora-ysub-row th.ora-col-net')
+        );
+        if (!netHeads.length) {
+          netHeads = Array.prototype.slice.call(
+            table.querySelectorAll('thead th.ora-col-net')
+          );
+        }
+        if (!netHeads.length) return;
+        // من اليسار البصري: آخر عمود صافي في DOM هو الأقرب لليسار في RTL
+        var left = 0;
+        for (var i = netHeads.length - 1; i >= 0; i -= 1) {
+          var head = netHeads[i];
+          var w = Math.max(head.getBoundingClientRect().width, 48);
+          var year = head.getAttribute('data-ora-year') || '';
+          var sel =
+            year === 'diff'
+              ? 'th.ora-col-net[data-ora-year="diff"], td.ora-net-cell[data-ora-year="diff"]'
+              : 'th.ora-col-net[data-ora-year="' +
+                year +
+                '"], td.ora-net-cell[data-ora-year="' +
+                year +
+                '"]';
+          table.querySelectorAll(sel).forEach(function (cell) {
+            cell.style.left = left + 'px';
+            cell.style.position = 'sticky';
+          });
+          left += w;
+        }
+      }
+      function fitOraYearCompareBlock(block) {
+        if (!block) return 1;
+        var wrap = block.querySelector('.ora-portrait-wrap.ora-year-zoom-wrap, .ora-portrait-wrap');
+        var table = block.querySelector('table.ora-year-compare');
+        if (!wrap || !table) return 1;
+        applyOraYearZoom(wrap, 1);
+        pinOraYearNetSticky(table);
+        var area =
+          document.querySelector('.si-report-page.ora-rep-items-chrome .si-print-area.report-sales-result') ||
+          document.querySelector('.si-print-area.report-sales-result') ||
+          wrap.parentElement;
+        var avail = (area && area.clientWidth) || window.innerWidth || 1200;
+        avail = Math.max(320, avail - 16);
+        var need = table.scrollWidth || table.offsetWidth || avail;
+        var z = 1;
+        if (need > avail) z = Math.max(0.55, Math.min(1, avail / need));
+        // قرّب لأقرب زر معروف إن كان قريباً
+        var presets = [1, 0.85, 0.72, 0.6];
+        var best = z;
+        for (var i = 0; i < presets.length; i += 1) {
+          if (presets[i] <= z + 0.02) {
+            best = presets[i];
+            break;
+          }
+        }
+        if (need * best > avail + 8) best = z;
+        applyOraYearZoom(wrap, best);
+        pinOraYearNetSticky(table);
+        return best;
+      }
+      function syncOraYearZoomButtons(tools, mode, zoomVal) {
+        if (!tools) return;
+        tools.querySelectorAll('.ora-zoom-btn').forEach(function (b) {
+          var attr = String(b.getAttribute('data-ora-zoom') || '');
+          var on =
+            mode === 'auto'
+              ? attr === 'auto'
+              : attr !== 'auto' && Math.abs(Number(attr) - Number(zoomVal)) < 0.001;
+          b.classList.toggle('is-active', on);
+        });
+      }
+      function autoFitAllOraYearCompare() {
+        document.querySelectorAll('.ora-summary-block').forEach(function (block) {
+          if (!block.querySelector('table.ora-year-compare')) return;
+          var tools = block.querySelector('.ora-year-tools');
+          var autoBtn = tools && tools.querySelector('.ora-zoom-btn.ora-zoom-auto, .ora-zoom-btn[data-ora-zoom="auto"]');
+          var manual = tools && tools.querySelector('.ora-zoom-btn.is-active:not([data-ora-zoom="auto"])');
+          if (manual && (!autoBtn || !autoBtn.classList.contains('is-active'))) {
+            var zv = Number(manual.getAttribute('data-ora-zoom') || 1) || 1;
+            var wrapM = block.querySelector('.ora-portrait-wrap');
+            applyOraYearZoom(wrapM, zv);
+            pinOraYearNetSticky(block.querySelector('table.ora-year-compare'));
+            return;
+          }
+          var best = fitOraYearCompareBlock(block);
+          syncOraYearZoomButtons(tools, 'auto', best);
+        });
+      }
+      (function bootOraYearFit() {
+        setTimeout(autoFitAllOraYearCompare, 40);
+        setTimeout(autoFitAllOraYearCompare, 220);
+        setTimeout(autoFitAllOraYearCompare, 650);
+        var fitTimer = null;
+        window.addEventListener('resize', function () {
+          if (fitTimer) clearTimeout(fitTimer);
+          fitTimer = setTimeout(autoFitAllOraYearCompare, 120);
+        });
+      })();
       document.addEventListener('click', function (ev) {
         var zoomBtn = ev.target.closest && ev.target.closest('.ora-zoom-btn');
         if (zoomBtn) {
           ev.preventDefault();
-          var zoomVal = Number(zoomBtn.getAttribute('data-ora-zoom') || 1) || 1;
+          var raw = String(zoomBtn.getAttribute('data-ora-zoom') || '1');
           var tools = zoomBtn.closest('.ora-year-tools');
           var blockZ = zoomBtn.closest('.ora-summary-block');
           var wrapZ = blockZ && blockZ.querySelector('.ora-portrait-wrap');
@@ -8112,10 +8270,11 @@ const oracleRepItemsHandler = async (req, res) => {
               b.classList.toggle('is-active', b === zoomBtn);
             });
           }
-          if (wrapZ) {
-            wrapZ.classList.add('ora-year-zoom-wrap');
-            wrapZ.style.zoom = String(zoomVal);
-            wrapZ.style.setProperty('--ora-zoom', String(zoomVal));
+          if (raw === 'auto') {
+            fitOraYearCompareBlock(blockZ);
+          } else {
+            applyOraYearZoom(wrapZ, Number(raw) || 1);
+            if (blockZ) pinOraYearNetSticky(blockZ.querySelector('table.ora-year-compare'));
           }
           return;
         }
