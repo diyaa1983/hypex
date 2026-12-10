@@ -181,22 +181,22 @@ async function enrichCatFromLocal(rows) {
         const n = normKey(k);
         if (n && byKey.has(n)) return byKey.get(n);
       }
-      if (excelCats) {
-        const xl = excelCats.lookupExcelCategory(
-          row.item_barcode,
-          row.item_code,
-          row.item_sku
-        );
-        if (xl) return { cat: xl, barcode: '', sku: '' };
-      }
       return null;
     };
     const hit = lookup();
     const barcode = barcodeOf(row);
+    // أولاً فئة محلية إن كانت فارغة
     if (hit?.cat && (!cat || cat === 'بدون فئة')) cat = hit.cat;
-    if (!cat && excelCats) {
-      const xl = excelCats.lookupExcelCategory(barcode, row.item_code, row.item_sku);
-      if (xl) cat = xl;
+    // ثم فرض فئة الإكسل كما في مجاميع الفئات
+    if (excelCats) {
+      const xl = excelCats.lookupExcelCategory(
+        barcode || row.item_barcode,
+        row.item_code,
+        row.item_sku
+      );
+      if (xl && (!cat || cat === 'بدون فئة' || !excelCats.isExcelCategory(cat))) {
+        cat = xl;
+      }
     }
     return {
       ...row,
@@ -231,10 +231,11 @@ function splitMovement(row) {
   const amount = Number(row.amount) || 0;
   const isRet = String(row.doc_kind || '').toUpperCase() === 'R' || qty < 0 || amount < 0;
   const absAmt = Math.abs(amount);
+  // إضافي بصافي الإشارة (بيع − مرتجع) لمطابقة مجاميع الفئات
   return {
     sales: !isRet && qty > 0 ? qty : 0,
     returns: isRet ? Math.abs(qty) : 0,
-    bonus: Math.abs(bonus),
+    bonus,
     amount,
     sales_amount: !isRet ? absAmt : 0,
     returns_amount: isRet ? absAmt : 0,
@@ -771,9 +772,18 @@ const handler = async (req, res) => {
           const allowD = new Set(reportDays);
           net = net.filter((r) => allowD.has(dayOfRow(r)));
         }
-        if (oracleRepNos.length > 1 || (oracleRepNos.length === 1 && !filterOracleRep)) {
+        // عند فلترة CUST_ACC من SQL لا نحذف الصفوف مرة أخرى بـ MAN_NUM —
+        // mapOraRow يضبط رقم المندوب للعرض فقط (مثل مجاميع الفئات بعد الربط)
+        if (oracleRepNos.length > 0 && filterOracleRep === false && !custAccs.length) {
           const allowReps = new Set(oracleRepNos.map(Number));
           net = net.filter((r) => allowReps.has(Number(r.rep_no) || 0));
+        } else if (oracleRepNos.length > 0 && filterOracleRep === false && custAccs.length) {
+          const allowReps = new Set(oracleRepNos.map(Number));
+          net = net.filter((r) => {
+            const no = Number(r.rep_no) || 0;
+            // ابقِ الصف إن رُبط للمندوب، أو إن بقي 0 بعد map (الحساب ضمن CUST_ACC أصلاً)
+            return !no || allowReps.has(no);
+          });
         }
         net.sort((a, b) => {
           const d = String(a.sale_date || '').localeCompare(String(b.sale_date || ''));
