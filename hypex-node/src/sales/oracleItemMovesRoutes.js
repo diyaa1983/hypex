@@ -780,7 +780,17 @@ const handler = async (req, res) => {
           });
           const amtVals = compareYears.map((y) => Number(r.byYear?.get?.(y)?.amount) || 0);
           const avgVals = compareYears.map((_, i) => avgOf(salesVals[i], bonusVals[i], amtVals[i]));
-          return `<tr>
+          const sortAttrs =
+            ` data-sort-row data-sort-code="${esc(String(r.item_code || ''))}" data-sort-barcode="${esc(
+              String(r.barcode || '')
+            )}" data-sort-name="${esc(String(r.item_name || ''))}"` +
+            compareYears
+              .map(
+                (y, i) =>
+                  ` data-sort-bonus_y${y}="${bonusVals[i]}" data-sort-sales_y${y}="${salesVals[i]}" data-sort-amount_y${y}="${amtVals[i]}" data-sort-avg_y${y}="${avgVals[i]}"`
+              )
+              .join('');
+          return `<tr${sortAttrs}>
       <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
       <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
       <td>${esc(r.item_name)}</td>
@@ -795,14 +805,17 @@ const handler = async (req, res) => {
       rows
         .map((r) => {
           const netQty = (Number(r.sales) || 0) - (Number(r.returns) || 0);
-          return `<tr>
+          const avg = avgOf(netQty, r.bonus, r.amount);
+          return `<tr data-sort-row data-sort-code="${esc(String(r.item_code || ''))}" data-sort-barcode="${esc(
+            String(r.barcode || '')
+          )}" data-sort-name="${esc(String(r.item_name || ''))}" data-sort-bonus="${Number(r.bonus) || 0}" data-sort-sales="${netQty}" data-sort-amount="${Number(r.amount) || 0}" data-sort-avg="${avg}">
       <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
       <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
       <td>${esc(r.item_name)}</td>
       <td class="si-num" dir="ltr">${r.bonus ? esc(fmtQty(r.bonus)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.amount))}</td>
-      <td class="si-num" dir="ltr">${esc(fmtAvg(avgOf(netQty, r.bonus, r.amount)))}</td>
+      <td class="si-num" dir="ltr">${esc(fmtAvg(avg))}</td>
     </tr>`;
         })
         .join('') || (run && !err ? ui.emptyRow(7, 'لا توجد بيانات') : '');
@@ -812,13 +825,19 @@ const handler = async (req, res) => {
           const mv = splitMovement(r);
           const dateLabel = String(r.sale_date || r.doc_date || '').slice(0, 10);
           const custName = String(r.customer_name || '').trim() || String(r.customer_acc || '').trim() || '—';
+          const code = String(r.item_code || '').trim();
+          const bc = barcodeOf(r);
           const netQty = (Number(mv.sales) || 0) - (Number(mv.returns) || 0);
           const avg = avgOf(netQty, mv.bonus, mv.amount);
-          return `<tr>
+          return `<tr data-sort-row data-sort-date="${esc(dateLabel)}" data-sort-customer="${esc(custName)}" data-sort-code="${esc(
+            code
+          )}" data-sort-barcode="${esc(bc)}" data-sort-name="${esc(String(r.item_name || ''))}" data-sort-bonus="${
+            Number(mv.bonus) || 0
+          }" data-sort-sales="${netQty}" data-sort-amount="${Number(mv.amount) || 0}" data-sort-avg="${avg}">
       <td class="si-num" dir="ltr">${esc(dateLabel)}</td>
       <td>${esc(custName)}</td>
-      <td class="si-num" dir="ltr">${esc(String(r.item_code || '').trim())}</td>
-      <td class="si-num" dir="ltr">${esc(barcodeOf(r))}</td>
+      <td class="si-num" dir="ltr">${esc(code)}</td>
+      <td class="si-num" dir="ltr">${esc(bc)}</td>
       <td>${esc(r.item_name || '')}</td>
       <td class="si-num" dir="ltr">${mv.bonus ? esc(fmtQty(mv.bonus)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
@@ -831,13 +850,13 @@ const handler = async (req, res) => {
     if (yearCompare && mode !== 'detail') {
       summaryColCount = 3 + compareYears.length * 4;
       summaryHead = `<tr>
-                <th>رقم المادة</th>
-                <th>الباركود</th>
-                <th>اسم المادة</th>
-                ${compareYears.map((y) => `<th>إضافي ${y}</th>`).join('')}
-                ${compareYears.map((y) => `<th>مبيعات ${y}</th>`).join('')}
-                ${compareYears.map((y) => `<th>مبلغ ${y}</th>`).join('')}
-                ${compareYears.map((y) => `<th>معدل سعر الكرتونة ${y}</th>`).join('')}
+                <th class="js-sort-th" data-sort="code" data-sort-type="text">رقم المادة</th>
+                <th class="js-sort-th" data-sort="barcode" data-sort-type="text">الباركود</th>
+                <th class="js-sort-th" data-sort="name" data-sort-type="text">اسم المادة</th>
+                ${compareYears.map((y) => `<th class="js-sort-th" data-sort="bonus_y${y}" data-sort-type="number">إضافي ${y}</th>`).join('')}
+                ${compareYears.map((y) => `<th class="js-sort-th" data-sort="sales_y${y}" data-sort-type="number">مبيعات ${y}</th>`).join('')}
+                ${compareYears.map((y) => `<th class="js-sort-th" data-sort="amount_y${y}" data-sort-type="number">مبلغ ${y}</th>`).join('')}
+                ${compareYears.map((y) => `<th class="js-sort-th" data-sort="avg_y${y}" data-sort-type="number">معدل سعر الكرتونة ${y}</th>`).join('')}
               </tr>`;
       const footBonus = compareYears.map((y) => {
         let s = 0;
@@ -869,13 +888,13 @@ const handler = async (req, res) => {
     } else {
       summaryColCount = 7;
       summaryHead = `<tr>
-                <th>رقم المادة</th>
-                <th>الباركود</th>
-                <th>اسم المادة</th>
-                <th>إضافي</th>
-                <th>المبيعات</th>
-                <th>صافي المبلغ</th>
-                <th>معدل سعر الكرتونة</th>
+                <th class="js-sort-th" data-sort="code" data-sort-type="text">رقم المادة</th>
+                <th class="js-sort-th" data-sort="barcode" data-sort-type="text">الباركود</th>
+                <th class="js-sort-th" data-sort="name" data-sort-type="text">اسم المادة</th>
+                <th class="js-sort-th" data-sort="bonus" data-sort-type="number">إضافي</th>
+                <th class="js-sort-th" data-sort="sales" data-sort-type="number">المبيعات</th>
+                <th class="js-sort-th" data-sort="amount" data-sort-type="number">صافي المبلغ</th>
+                <th class="js-sort-th" data-sort="avg" data-sort-type="number">معدل سعر الكرتونة</th>
               </tr>`;
       const netSalesQty = (Number(foot.sales) || 0) - (Number(foot.returns) || 0);
       const footAvg = avgOf(netSalesQty, foot.bonus, foot.amount);
@@ -926,21 +945,21 @@ const handler = async (req, res) => {
       mode === 'detail'
         ? `
         <div class="si-table-wrap">
-          <table class="si-table ora-imv-table" id="${tableId}">
+          <table class="si-table ora-imv-table js-sortable-report" id="${tableId}" data-no-default-sort="1">
             <thead>
               <tr class="ora-imv-cat-banner">
                 <th colspan="9">${esc(catHeadLabel)}${esc(compareNote)}</th>
               </tr>
               <tr>
-                <th>التاريخ</th>
-                <th>العميل</th>
-                <th>رقم المادة</th>
-                <th>الباركود</th>
-                <th>اسم المادة</th>
-                <th>إضافي</th>
-                <th>المبيعات</th>
-                <th>المبلغ</th>
-                <th>معدل سعر الكرتونة</th>
+                <th class="js-sort-th" data-sort="date" data-sort-type="date">التاريخ</th>
+                <th class="js-sort-th" data-sort="customer" data-sort-type="text">العميل</th>
+                <th class="js-sort-th" data-sort="code" data-sort-type="text">رقم المادة</th>
+                <th class="js-sort-th" data-sort="barcode" data-sort-type="text">الباركود</th>
+                <th class="js-sort-th" data-sort="name" data-sort-type="text">اسم المادة</th>
+                <th class="js-sort-th" data-sort="bonus" data-sort-type="number">إضافي</th>
+                <th class="js-sort-th" data-sort="sales" data-sort-type="number">المبيعات</th>
+                <th class="js-sort-th" data-sort="amount" data-sort-type="number">المبلغ</th>
+                <th class="js-sort-th" data-sort="avg" data-sort-type="number">معدل سعر الكرتونة</th>
               </tr>
             </thead>
             <tbody>${bodyHtml}</tbody>
@@ -957,7 +976,7 @@ const handler = async (req, res) => {
         </div>`
         : `
         <div class="si-table-wrap">
-          <table class="si-table ora-imv-table" id="${tableId}">
+          <table class="si-table ora-imv-table js-sortable-report" id="${tableId}" data-no-default-sort="1">
             <thead>
               <tr class="ora-imv-cat-banner">
                 <th colspan="${summaryColCount}">${esc(catHeadLabel)}${esc(compareNote)}</th>
@@ -1451,6 +1470,23 @@ const handler = async (req, res) => {
         font-weight: 800;
         text-align: center;
         white-space: nowrap;
+      }
+      .ora-imv-table thead th.js-sort-th {
+        cursor: pointer;
+        user-select: none;
+      }
+      .ora-imv-table thead th.js-sort-th:hover {
+        background: #d5deed !important;
+      }
+      .ora-imv-table thead th.js-sort-th.is-sort-asc::after {
+        content: ' ▲';
+        font-size: .7em;
+        opacity: .8;
+      }
+      .ora-imv-table thead th.js-sort-th.is-sort-desc::after {
+        content: ' ▼';
+        font-size: .7em;
+        opacity: .8;
       }
       .ora-imv-table tbody td {
         text-align: right;
@@ -2000,7 +2036,7 @@ const handler = async (req, res) => {
         title: 'كشف حركات مادة (Oracle)',
         activePath: BASE,
         css: ['/assets/css/report-sales.css'],
-        js: ['/assets/js/sales-print.js'],
+        js: ['/assets/js/sales-print.js', '/assets/js/report-sales-table-sort.js'],
         bodyHtml: pageHtml,
       })
     );
