@@ -2817,7 +2817,9 @@ const oracleRepItemsHandler = async (req, res) => {
         ? 'all_oracle'
         : 'hypex',
     ora_view: isCatTotalsStandalone
-      ? 'cat-totals'
+      ? (['cat-totals', 'cat-amt-qty'].includes(String(src.ora_view || '').trim())
+          ? String(src.ora_view).trim()
+          : 'cat-totals')
       : isAllRepsStandalone
         ? 'all-reps'
         : isInvoicesStandalone
@@ -2908,7 +2910,7 @@ const oracleRepItemsHandler = async (req, res) => {
     : isInvoicesStandalone
       ? 'invoice-sum'
       : 'summary';
-  if (isCatTotalsStandalone) oraView = 'cat-totals';
+  if (isCatTotalsStandalone && oraView !== 'cat-amt-qty') oraView = 'cat-totals';
   if (isAllRepsStandalone) oraView = 'all-reps';
   if (isInvoicesStandalone && oraView !== 'invoice' && oraView !== 'invoice-sum') {
     oraView = 'invoice-sum';
@@ -4691,7 +4693,7 @@ const oracleRepItemsHandler = async (req, res) => {
         : `<div class="ora-year-note muted no-print">الفئات تعرض المبالغ (إجمالي الفئة قبل خصم الفاتورة)، والإجمالي/الخصم/الصافي في الأعمدة الأخيرة. الخصم = نصيب الفئات الظاهرة من خصم الفاتورة (VOU_DISC) · الصافي = الإجمالي − الخصم. للمقارنة اختر سنتين فقط.</div>`;
       const yearNoteCatQtyAmt = yearCompare
         ? yearNoteSummary
-        : `<div class="ora-year-note muted no-print">الفئات: كمية · إضافي · المبلغ — والإجمالي/الخصم/الصافي في النهاية. الخصم = نصيب الفئات الظاهرة من خصم الفاتورة (VOU_DISC) · الصافي = الإجمالي − الخصم.</div>`;
+        : `<div class="ora-year-note muted no-print">تفصيلي حسب العميل: لكل فئة كراتين (كمية البيع) · إضافي (بونص) · المبلغ — ثم الإجمالي/الخصم/الصافي. الخصم = نصيب الفئات الظاهرة من خصم الفاتورة (VOU_DISC).</div>`;
       const catDiffToggle = yearCompare
         ? `<div class="ora-year-tools no-print">
             <div class="ora-year-zoom" title="تصغير الجدول لعرض كل الأعمدة">
@@ -5094,7 +5096,7 @@ const oracleRepItemsHandler = async (req, res) => {
     const lazyHint = (label) =>
       `<p class="muted no-print ora-view-lazy">العرض «${label}» يُحمَّل عند الطلب لتسريع التقرير — اضغط الزر مرة أخرى.</p>`;
     const defaultView = isCatTotalsStandalone
-      ? 'cat-totals'
+      ? (oraView === 'cat-amt-qty' ? 'cat-amt-qty' : 'cat-totals')
       : isAllRepsStandalone || oraMode === 'all_oracle'
         ? 'all-reps'
         : isInvoicesStandalone
@@ -5108,6 +5110,14 @@ const oracleRepItemsHandler = async (req, res) => {
       ? `<div class="ora-tools no-print">
         ${viewBtn('invoice-sum', 'إجمالي')}
         ${viewBtn('invoice', 'تفصيلي')}
+        <label class="ora-cust-quick no-print" title="فلتر إضافي على اسم العميل في العرض الحالي">
+          <input type="search" id="ora-cust-quick-q" class="si-field" placeholder="بحث عميل…" autocomplete="off">
+        </label>
+      </div>`
+      : isCatTotalsStandalone
+      ? `<div class="ora-tools no-print">
+        ${viewBtn('cat-totals', 'إجمالي')}
+        ${viewBtn('cat-amt-qty', 'تفصيلي')}
         <label class="ora-cust-quick no-print" title="فلتر إضافي على اسم العميل في العرض الحالي">
           <input type="search" id="ora-cust-quick-q" class="si-field" placeholder="بحث عميل…" autocomplete="off">
         </label>
@@ -5136,7 +5146,8 @@ const oracleRepItemsHandler = async (req, res) => {
     }</div>${defaultView === 'all-reps' || isAllRepsStandalone ? sumHtml : ''}`;
     rowsHtml = isCatTotalsStandalone
       ? `${toolsHtml}
-      ${panel('cat-totals', netV.catTotalsHtml)}`
+      ${panel('cat-totals', netV.catTotalsHtml)}
+      ${panel('cat-amt-qty', netV.catAmtQtyHtml || '')}`
       : isAllRepsStandalone
         ? `${toolsHtml}
       ${panel('all-reps', allRepsPanelHtml)}`
@@ -5155,7 +5166,7 @@ const oracleRepItemsHandler = async (req, res) => {
   }
 
   const defaultViewOpen = isCatTotalsStandalone
-    ? 'cat-totals'
+    ? (oraView === 'cat-amt-qty' ? 'cat-amt-qty' : 'cat-totals')
     : isAllRepsStandalone || oraMode === 'all_oracle'
       ? 'all-reps'
       : isInvoicesStandalone
@@ -5197,6 +5208,14 @@ const oracleRepItemsHandler = async (req, res) => {
     ? `<div class="ora-tools no-print">
         ${oraViewBtn('invoice-sum', 'إجمالي')}
         ${oraViewBtn('invoice', 'تفصيلي')}
+        <label class="ora-cust-quick no-print" title="فلتر إضافي على اسم العميل في العرض الحالي">
+          <input type="search" id="ora-cust-quick-q" class="si-field" placeholder="بحث عميل…" autocomplete="off">
+        </label>
+      </div>`
+    : isCatTotalsStandalone
+    ? `<div class="ora-tools no-print">
+        ${oraViewBtn('cat-totals', 'إجمالي')}
+        ${oraViewBtn('cat-amt-qty', 'تفصيلي')}
         <label class="ora-cust-quick no-print" title="فلتر إضافي على اسم العميل في العرض الحالي">
           <input type="search" id="ora-cust-quick-q" class="si-field" placeholder="بحث عميل…" autocomplete="off">
         </label>
@@ -5289,11 +5308,13 @@ const oracleRepItemsHandler = async (req, res) => {
         ],
       })}
       <p class="muted no-print ora-report-sticky-note">${
-        isAllRepsStandalone
-          ? 'قائمة المندوب كما في Forms (ACCINV.REP / JOB_TYPE) — الرقم = MAN_NUM. المبالغ من Oracle.'
-          : isInvoicesStandalone
-            ? 'إجمالي = صف لكل فاتورة · تفصيلي = بنود كل فاتورة (فئة/مادة/كمية/خصم/صافي).'
-            : 'قائمة المندوب كما في Forms (ACCINV.REP / JOB_TYPE) — الرقم = MAN_NUM. المبالغ من Oracle.'
+        isCatTotalsStandalone
+          ? 'إجمالي = مجاميع كراتين/إضافي/مبلغ لكل مندوب · تفصيلي = نفس الكميات لكل عميل (كراتين البيع والإضافي).'
+          : isAllRepsStandalone
+            ? 'قائمة المندوب كما في Forms (ACCINV.REP / JOB_TYPE) — الرقم = MAN_NUM. المبالغ من Oracle.'
+            : isInvoicesStandalone
+              ? 'إجمالي = صف لكل فاتورة · تفصيلي = بنود كل فاتورة (فئة/مادة/كمية/خصم/صافي).'
+              : 'قائمة المندوب كما في Forms (ACCINV.REP / JOB_TYPE) — الرقم = MAN_NUM. المبالغ من Oracle.'
       }</p>
       <div class="si-rail no-print ora-rep-filter-rail">
         <form id="ora-rep-filter" method="post" action="${esc(BASE)}" class="si-search report-sales-filters ora-filter-row" data-app-busy-msg="جاري تحميل التقرير…">
@@ -7851,9 +7872,11 @@ const oracleRepItemsHandler = async (req, res) => {
       var ORA_STANDALONE = !!ORA_STANDALONE_KIND;
       var ORA_STANDALONE_VIEWS = ORA_STANDALONE_KIND === 'invoices'
         ? ['invoice-sum', 'invoice']
-        : ORA_STANDALONE_KIND
-          ? [ORA_STANDALONE_KIND]
-          : null;
+        : ORA_STANDALONE_KIND === 'cat-totals'
+          ? ['cat-totals', 'cat-amt-qty']
+          : ORA_STANDALONE_KIND
+            ? [ORA_STANDALONE_KIND]
+            : null;
       var ORA_UI_STATE_KEY = ORA_STANDALONE_KIND === 'cat-totals'
         ? 'hypex:ora-cat-totals-ui'
         : ORA_STANDALONE_KIND === 'all-reps'
@@ -7863,6 +7886,7 @@ const oracleRepItemsHandler = async (req, res) => {
             : 'hypex:ora-rep-items-ui';
       function oraDefaultView() {
         if (ORA_STANDALONE_KIND === 'invoices') return 'invoice-sum';
+        if (ORA_STANDALONE_KIND === 'cat-totals') return 'cat-totals';
         return ORA_STANDALONE_KIND || 'summary';
       }
       function oraScrollEl() {
@@ -7874,7 +7898,7 @@ const oracleRepItemsHandler = async (req, res) => {
           var qEl = document.getElementById('ora-cust-quick-q');
           var sc = oraScrollEl();
           var payload = {
-            view: ORA_STANDALONE_KIND === 'invoices'
+            view: (ORA_STANDALONE_KIND === 'invoices' || ORA_STANDALONE_KIND === 'cat-totals')
               ? (btn && ORA_STANDALONE_VIEWS.indexOf(btn.getAttribute('data-ora-view') || '') >= 0
                   ? btn.getAttribute('data-ora-view')
                   : oraDefaultView())
@@ -7972,11 +7996,11 @@ const oracleRepItemsHandler = async (req, res) => {
         saveOraUiState();
       }
       function restoreOraUiState() {
-        if (ORA_STANDALONE && ORA_STANDALONE_KIND !== 'invoices') {
+        if (ORA_STANDALONE && ORA_STANDALONE_KIND !== 'invoices' && ORA_STANDALONE_KIND !== 'cat-totals') {
           switchOraView(oraDefaultView());
           return;
         }
-        if (ORA_STANDALONE_KIND === 'invoices') {
+        if (ORA_STANDALONE_KIND === 'invoices' || ORA_STANDALONE_KIND === 'cat-totals') {
           var stInv = readOraUiState();
           var wantInv = stInv && stInv.view ? String(stInv.view) : oraDefaultView();
           if (ORA_STANDALONE_VIEWS.indexOf(wantInv) < 0) wantInv = oraDefaultView();
