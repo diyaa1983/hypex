@@ -5708,12 +5708,7 @@ const oracleRepItemsHandler = async (req, res) => {
         .ora-portrait-table td.ora-name { min-width: 14rem; white-space: normal; }
         .ora-portrait-table th.ora-cat-col { white-space: normal; min-width: 6.5rem; text-align: center; }
         .ora-portrait-table td.ora-cust-name { font-weight: 700; min-width: 12rem; white-space: normal; }
-        /* عند مقارنة سنتين ألغِ الحد الأدنى لعرض الأعمدة حتى يتسع الجدول للشاشة */
-        .ora-portrait-table.ora-year-compare th.ora-cat-col,
-        .ora-portrait-table.ora-year-compare th.ora-year-col,
-        .ora-portrait-table.ora-year-compare td.ora-year-col {
-          min-width: 0 !important;
-        }
+        /* مقارنة سنتين: لا تُصفّر min-width — الأعمدة الفارغة (مثل 2026) كانت تنهار وتختل محاذاة الرؤوس */
         .ora-tools { display: flex; gap: .5rem; margin: 0 1rem .75rem; }
         .ora-multi-btn,
         .si-report-page .report-cust-pick-inp {
@@ -6288,7 +6283,7 @@ const oracleRepItemsHandler = async (req, res) => {
           box-shadow: -2px 0 0 #94a3b8;
         }
         table.ora-year-compare thead th[data-sort="customer"] {
-          z-index: 6;
+          z-index: 40 !important;
           background: #c5d6ea !important;
         }
         table.ora-year-compare tbody tr:nth-child(even) td.ora-cust-name {
@@ -6314,6 +6309,7 @@ const oracleRepItemsHandler = async (req, res) => {
           text-align: center;
           background: #b7c9df !important;
           border-bottom: 1px solid #94a3b8;
+          border-inline-start: 2px solid #64748b;
           white-space: nowrap;
         }
         table.ora-year-compare tr.ora-ygroup-row th.ora-year-group .ora-cat-title {
@@ -6324,17 +6320,41 @@ const oracleRepItemsHandler = async (req, res) => {
           background: #dbe7f5 !important;
           font-size: .68rem;
           font-weight: 800;
-          min-width: 3.6rem;
+          min-width: 4.4rem !important;
+          width: 4.6rem;
+          box-sizing: border-box;
+          border-inline-start: 1px solid #cbd5e1;
+        }
+        table.ora-year-compare tr.ora-ysub-row th.ora-year-col[data-ora-year="diff"],
+        table.ora-year-compare tr.ora-ysub-row th.ora-ydiff-head {
+          min-width: 3.8rem !important;
+          width: 4rem;
+          background: #cfe0f5 !important;
+        }
+        table.ora-year-compare td.ora-year-col {
+          min-width: 4.4rem !important;
+          width: 4.6rem;
+          box-sizing: border-box;
+          text-align: center;
+          border-inline-start: 1px solid #e2e8f0;
+        }
+        table.ora-year-compare td.ora-year-col[data-ora-year="diff"],
+        table.ora-year-compare td.ora-ydiff-col {
+          min-width: 3.8rem !important;
+          width: 4rem;
+          background: #eff6ff;
         }
         table.ora-year-compare td {
           padding: .18rem .14rem !important;
           line-height: 1.2;
         }
         table.ora-year-compare th.ora-cat-col {
-          min-width: 0;
           white-space: nowrap;
         }
+        /* td بـ display:flex يكسر محاذاة الأعمدة والـ sticky — أبقِها table-cell */
         table.ora-year-compare td.ora-cust-name {
+          display: table-cell !important;
+          vertical-align: middle;
           min-width: 11rem;
           max-width: 14rem;
           width: 12.5rem;
@@ -6344,16 +6364,22 @@ const oracleRepItemsHandler = async (req, res) => {
           overflow: visible;
           text-overflow: clip;
           white-space: normal !important;
-          align-items: flex-start;
           padding: .2rem .28rem !important;
         }
+        table.ora-year-compare td.ora-cust-name .ora-cust-pick-lab {
+          display: inline-flex;
+          vertical-align: middle;
+          margin-inline-end: .35rem;
+        }
         table.ora-year-compare td.ora-cust-name .ora-cust-label {
+          display: inline;
           font-size: .62rem;
           font-weight: 700;
           line-height: 1.25;
           white-space: normal;
           overflow: visible;
           word-break: break-word;
+          vertical-align: middle;
         }
         table.ora-year-compare thead th[data-sort="customer"] {
           min-width: 11rem;
