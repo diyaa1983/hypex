@@ -434,7 +434,8 @@
       '.ora-imv-table tfoot{display:table-row-group!important}' +
       '.ora-imv-table tr{page-break-inside:avoid;break-inside:avoid}' +
       '.ora-imv-table th,.ora-imv-table td{font-size:7.5pt!important;padding:2px 3px!important;white-space:nowrap!important;border:1px solid #64748b!important;vertical-align:middle!important}' +
-      '.ora-imv-table td:nth-child(3),.ora-imv-table th:nth-child(3){white-space:normal!important;max-width:42mm;overflow-wrap:anywhere}' +
+      '.ora-imv-table td.ora-imv-bc,.ora-imv-table th[data-sort="barcode"]{white-space:nowrap!important;word-break:keep-all!important}' +
+      '.ora-imv-table td.ora-imv-name,.ora-imv-table th[data-sort="name"]{white-space:normal!important;max-width:42mm;overflow-wrap:anywhere}' +
       '.ora-imv-table thead tr.ora-imv-cat-banner th{background:#1e3a5f!important;color:#fff!important;font-size:9pt!important;font-weight:800!important;text-align:center!important;white-space:normal!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.ora-imv-table thead tr:not(.ora-imv-cat-banner) th{background:#d8e0ea!important;color:#0f172a!important;font-weight:800!important;text-align:center!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.ora-imv-table tfoot tr.si-total th{background:#eef2f7!important;font-weight:800!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
