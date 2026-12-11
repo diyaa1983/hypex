@@ -2225,7 +2225,7 @@ const handler = async (req, res) => {
       }
       var excelBtn = document.getElementById('ora-imv-excel-btn');
       if (excelBtn) {
-        excelBtn.setAttribute('title', 'فتح في Excel — للحفظ: Shift+نقرة');
+        excelBtn.setAttribute('title', 'تنزيل Excel');
         excelBtn.setAttribute('data-excel', '1');
       }
       if (!window.__oraImvExcelBound) {

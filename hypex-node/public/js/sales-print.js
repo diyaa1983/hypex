@@ -879,7 +879,7 @@
       var txt = String(btn.textContent || '').replace(/\s+/g, ' ').trim();
       var isExcel = id === 'ora-excel-btn' || btn.getAttribute('data-excel') === '1' || /^Excel$/i.test(txt) || txt === 'تصدير إلى Excel';
       if (!isExcel) return;
-      hxUpgradeToExportIcon(btn, 'excel', HX_ICO_EXCEL, btn.getAttribute('title') || 'فتح في Excel — للحفظ: Shift+نقرة');
+      hxUpgradeToExportIcon(btn, 'excel', HX_ICO_EXCEL, btn.getAttribute('title') || 'تنزيل Excel');
       btn.setAttribute('data-excel', '1');
     });
 
@@ -1016,15 +1016,6 @@
       return b || '';
     }
 
-    function absUrl(path) {
-      var p = String(path || '');
-      if (/^https?:\/\//i.test(p)) return p;
-      if (p.charAt(0) !== '/') p = '/' + p;
-      var base = hxBase();
-      if (base && p.indexOf(base + '/') !== 0 && p !== base) p = base + p;
-      return window.location.origin + p;
-    }
-
     function doSaveDownload() {
       try {
         var url = URL.createObjectURL(blob);
@@ -1067,33 +1058,20 @@
         });
     }
 
-    function tryOpenWithExcelProtocol(fileUrl) {
-      if (!fileUrl) return false;
-      try {
-        // يفتح Excel على جهاز المستخدم ويسحب الملف من الرابط (localhost أو static IP)
-        var uri = 'ms-excel:ofe|u|' + fileUrl;
-        var a = document.createElement('a');
-        a.href = uri;
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        return true;
-      } catch (e) {
-        return false;
-      }
-    }
-
     if (forceSave) {
       doSavePicker();
       return;
     }
 
-    // تنزيل فوري دائماً
+    // دائماً: تنزيل الملف في المتصفح (يعمل على localhost و static IP)
+    // ملاحظة: ms-excel: عبر http/IP العام يفشل غالباً مع Office — لا نستخدمه
     doSaveDownload();
 
-    // ثم فتح عبر Excel (نفس الجهاز / شبكة static IP)
+    // إن كان المتصفح على نفس جهاز السيرفر: افتح Excel محلياً في الخلفية
     try {
+      var host = String(window.location.hostname || '');
+      var isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+      // static IP لنفس السيرفر أو localhost فقط — الطلب يحدد على السيرفر هل نفس الجهاز
       if (typeof FileReader === 'undefined' || typeof fetch !== 'function') return;
       var reader = new FileReader();
       reader.onload = function () {
@@ -1107,18 +1085,7 @@
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: name, contentBase64: b64 }),
-          })
-            .then(function (r) {
-              return r.json().catch(function () { return null; });
-            })
-            .then(function (data) {
-              if (!data || !data.ok) return;
-              // إن فُتح محلياً على السيرفر (نفس الجهاز) اكتفِ بذلك
-              if (data.openedLocally) return;
-              // أجهزة الشبكة عبر static IP: افتح Excel عند المستخدم
-              tryOpenWithExcelProtocol(absUrl(data.url || ''));
-            })
-            .catch(function () {});
+          }).catch(function () {});
         } catch (eBg) {}
       };
       reader.readAsDataURL(blob);
