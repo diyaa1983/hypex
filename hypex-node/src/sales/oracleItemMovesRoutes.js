@@ -1398,29 +1398,108 @@ const handler = async (req, res) => {
         </div>`;
     };
 
+    const buildRepCatsTotalHtml = (catFeet) => {
+      if (!catFeet || catFeet.length < 1) return '';
+      // يظهر عند أكثر من فئة (أو فئة×سنة) لنفس المندوب
+      if (catFeet.length < 2 && !splitByCategory) return '';
+      if (catFeet.length < 2) return '';
+      const grand = emptyFoot();
+      const bodyRows = catFeet
+        .map((item) => {
+          const f = item.foot || emptyFoot();
+          grand.sales += Number(f.sales) || 0;
+          grand.returns += Number(f.returns) || 0;
+          grand.bonus += Number(f.bonus) || 0;
+          grand.amount += Number(f.amount) || 0;
+          grand.disc += Number(f.disc) || 0;
+          grand.net += Number(f.net) || 0;
+          const netQty = (Number(f.sales) || 0) - (Number(f.returns) || 0);
+          const netAmt = Number(f.net != null ? f.net : Number(f.amount) - (Number(f.disc) || 0)) || 0;
+          const avg = avgOf(netQty, f.bonus, f.amount);
+          return `<tr>
+            <td class="ora-imv-name">${esc(item.label || 'فئة')}</td>
+            <td class="si-num" dir="ltr">${f.bonus ? esc(fmtQty(f.bonus)) : ''}</td>
+            <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
+            <td class="si-num" dir="ltr">${esc(fmtAmt(f.amount))}</td>
+            <td class="si-num" dir="ltr">${f.disc ? esc(fmtAmt(f.disc)) : ''}</td>
+            <td class="si-num" dir="ltr">${esc(fmtAmt(netAmt))}</td>
+            <td class="si-num" dir="ltr">${esc(fmtAvg(avg))}</td>
+          </tr>`;
+        })
+        .join('');
+      const gNetQty = (Number(grand.sales) || 0) - (Number(grand.returns) || 0);
+      const gNetAmt =
+        Number(grand.net != null ? grand.net : Number(grand.amount) - (Number(grand.disc) || 0)) || 0;
+      const gAvg = avgOf(gNetQty, grand.bonus, grand.amount);
+      const foot = `<tr class="si-total">
+            <th>الإجمالي النهائي لكل الفئات</th>
+            <th class="si-num" dir="ltr">${grand.bonus ? esc(fmtQty(grand.bonus)) : ''}</th>
+            <th class="si-num" dir="ltr">${esc(fmtQty(gNetQty))}</th>
+            <th class="si-num" dir="ltr">${esc(fmtAmt(grand.amount))}</th>
+            <th class="si-num" dir="ltr">${grand.disc ? esc(fmtAmt(grand.disc)) : ''}</th>
+            <th class="si-num" dir="ltr">${esc(fmtAmt(gNetAmt))}</th>
+            <th class="si-num" dir="ltr">${esc(fmtAvg(gAvg))}</th>
+          </tr>`;
+      return `
+        <div class="si-table-wrap ora-imv-cat-block ora-imv-rep-cats-total">
+          <table class="si-table ora-imv-table ora-imv-rep-cats-total-table">
+            <thead>
+              <tr class="ora-imv-cat-banner">
+                <th colspan="7">مجاميع كل الفئات المحددة</th>
+              </tr>
+              <tr>
+                <th>الفئة</th>
+                <th>إضافي (قطع)</th>
+                <th>المبيعات (كراتين)</th>
+                <th>المبلغ</th>
+                <th>الخصم (مبلغ)</th>
+                <th>الصافي (مبلغ)</th>
+                <th>معدل سعر الكرتونة</th>
+              </tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+            <tfoot>${foot}</tfoot>
+          </table>
+        </div>`;
+    };
+
     const buildGroupedHtml = (limitRows) => {
       const reportGroups = buildReportGroups();
       let remaining = limitRows != null ? limitRows : null;
       const parts = [];
       let gi = 0;
       let lastRepKey = null;
+      let repCatFeet = [];
+      const flushRepCatsTotal = () => {
+        if (!repCatFeet.length) return;
+        const html = buildRepCatsTotalHtml(repCatFeet);
+        if (html) parts.push(html);
+        repCatFeet = [];
+      };
       for (const g of reportGroups) {
         const lines = g.lines || [];
         if (!lines.length && reportGroups.length > 1) continue;
         const banner = g.banner || catHeadLabel;
         const tableNote = noteForGroup(g.year);
-        if (showRepHead) {
-          const headLabel = splitByRep
-            ? (g.rep || 'مندوب')
-            : singleSelectedRepLabel;
-          const repKey = splitByRep
+        const headLabel = splitByRep
+          ? (g.rep || 'مندوب')
+          : singleSelectedRepLabel;
+        const repKey = showRepHead
+          ? splitByRep
             ? `${g.repNo}|${g.rep || ''}`
-            : `single|${singleSelectedRepLabel}`;
+            : `single|${singleSelectedRepLabel}`
+          : 'all';
+        if (showRepHead) {
           if (repKey !== lastRepKey) {
+            flushRepCatsTotal();
             parts.push(`<div class="ora-imv-rep-head">${esc(headLabel || 'مندوب')}</div>`);
             lastRepKey = repKey;
           }
+        } else if (lastRepKey == null) {
+          lastRepKey = repKey;
         }
+        const catLabel =
+          String(g.banner || g.cat || catHeadLabel || 'فئة').trim() || 'فئة';
         if (mode === 'detail') {
           let useRows = lines;
           if (remaining != null) {
@@ -1433,6 +1512,7 @@ const handler = async (req, res) => {
           const body = renderDetailRows(useRows);
           const id = gi === 0 ? (limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table') : '';
           parts.push(wrapImvTable(body, id, banner, detailFootHtml(f), 11, tableNote));
+          repCatFeet.push({ label: catLabel, foot: { ...f } });
           gi += 1;
           continue;
         }
@@ -1443,12 +1523,15 @@ const handler = async (req, res) => {
           useRows = groupSummary.slice(0, remaining);
           remaining -= useRows.length;
         }
+        const f = groupSummary.reduce((acc, r) => addSummaryFoot(acc, r), emptyFoot());
         const body = renderSummaryPlainRows(useRows);
-        const footHtml = plainSummaryFootHtml(groupSummary.reduce((f, r) => addSummaryFoot(f, r), emptyFoot()));
+        const footHtml = plainSummaryFootHtml(f);
         const id = gi === 0 ? (limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table') : '';
         parts.push(wrapImvTable(body, id, banner, footHtml, summaryColCount, tableNote));
+        repCatFeet.push({ label: catLabel, foot: { ...f } });
         gi += 1;
       }
+      flushRepCatsTotal();
       if (!parts.length) {
         const emptyNote = noteForGroup(compareYears.length === 1 ? compareYears[0] : 0);
         if (mode === 'detail') {
@@ -1619,6 +1702,15 @@ const handler = async (req, res) => {
         align-items: start;
         width: 100%;
         padding: 0.35rem 0;
+      }
+      .ora-imv-rep-cats-total {
+        grid-column: 1 / -1;
+        margin-top: 0.35rem;
+        border: 2px solid #1e3a5f !important;
+      }
+      .ora-imv-rep-cats-total .ora-imv-cat-banner th {
+        background: #1e3a5f !important;
+        color: #fff !important;
       }
       .ora-imv-rep-head {
         grid-column: 1 / -1;
