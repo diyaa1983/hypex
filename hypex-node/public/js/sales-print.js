@@ -170,24 +170,36 @@
   function layoutOraImvTablesForPrint(root) {
     if (!root || !root.querySelectorAll) return;
     root.querySelectorAll('.ora-imv-tables').forEach(function (wrap) {
-      var blocks = Array.prototype.filter.call(wrap.children || [], function (el) {
-        return el && el.classList && el.classList.contains('ora-imv-cat-block');
+      var nodes = Array.prototype.filter.call(wrap.children || [], function (el) {
+        if (!el || !el.classList) return false;
+        return el.classList.contains('ora-imv-cat-block') || el.classList.contains('ora-imv-rep-head');
       });
-      if (!blocks.length) return;
+      if (!nodes.length) return;
       while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
-      blocks.forEach(function (block, idx) {
-        block.classList.add('ora-imv-print-stack');
-        block.style.width = '100%';
-        block.style.maxWidth = '100%';
-        block.style.margin = '0';
-        block.style.overflow = 'visible';
-        wrap.appendChild(block);
-        if (idx < blocks.length - 1) {
+      var prevWasTable = false;
+      nodes.forEach(function (node) {
+        var isHead = node.classList.contains('ora-imv-rep-head');
+        var isTable = node.classList.contains('ora-imv-cat-block');
+        if (prevWasTable && (isHead || isTable)) {
           var spacer = document.createElement('div');
           spacer.className = 'ora-imv-print-gap';
           spacer.setAttribute('aria-hidden', 'true');
           wrap.appendChild(spacer);
         }
+        if (isTable) {
+          node.classList.add('ora-imv-print-stack');
+          node.style.width = '100%';
+          node.style.maxWidth = '100%';
+          node.style.margin = '0';
+          node.style.overflow = 'visible';
+        }
+        if (isHead) {
+          node.style.display = 'block';
+          node.style.width = '100%';
+          node.style.margin = '8px 0 4px';
+        }
+        wrap.appendChild(node);
+        prevWasTable = isTable;
       });
     });
   }
@@ -427,7 +439,7 @@
       '.si-hero,.sidebar,.no-print,.si-rail,.ora-filters,.si-btn{display:none!important}' +
       /* كشف حركات مادة: كل فئة جدول كامل العرض في الطباعة/PDF لتجنّب فراغ الصفحات */ +
       '.ora-imv-tables{display:block!important;width:100%!important;margin:0!important;padding:0!important}' +
-      '.ora-imv-rep-head{display:block!important;width:100%!important;margin:8px 0 4px!important;padding:4px 6px!important;font:800 11pt Arial,Helvetica,sans-serif!important;color:#0f172a!important;background:#dbe7f5!important;border:1px solid #94a3b8!important;border-right:3px solid #1a4480!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-after:avoid}' +
+      '.ora-imv-rep-head{display:block!important;visibility:visible!important;width:100%!important;margin:10px 0 6px!important;padding:5px 8px!important;font:800 12pt Arial,Helvetica,sans-serif!important;color:#0f172a!important;background:#dbe7f5!important;border:1px solid #94a3b8!important;border-right:4px solid #1a4480!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-after:avoid;break-after:avoid}' +
       '.ora-imv-print-gap{height:10px!important;margin:0!important;padding:0!important;border:0!important;page-break-inside:avoid;break-inside:avoid}' +
       '.ora-imv-cat-block,.ora-imv-print-stack,.ora-imv-result .ora-imv-cat-block.si-table-wrap{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;overflow:visible!important;border:1px solid #334155!important;box-sizing:border-box!important;page-break-inside:auto!important;break-inside:auto!important}' +
       '.ora-imv-table{width:100%!important;max-width:100%!important;table-layout:auto!important;border-collapse:collapse!important;font-size:7.5pt!important;page-break-inside:auto!important}' +
