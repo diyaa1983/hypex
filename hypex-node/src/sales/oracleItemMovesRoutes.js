@@ -2498,26 +2498,52 @@ const handler = async (req, res) => {
         setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
       }
 
+
       function exportOraImvExcel(ev) {
         try {
-          var tables = [];
-          var fullRoot = document.getElementById('ora-imv-full-tables');
-          if (fullRoot) tables = Array.prototype.slice.call(fullRoot.querySelectorAll('.ora-imv-table'));
-          if (!tables.length) {
-            var screenRoot =
-              document.getElementById('ora-imv-screen-tables') ||
-              document.getElementById('ora-imv-result-tables') ||
-              document.querySelector('.ora-imv-result');
-            if (screenRoot) tables = Array.prototype.slice.call(screenRoot.querySelectorAll('.ora-imv-table'));
-          }
-          if (!tables.length) {
-            var one = document.getElementById('ora-imv-full-table') || document.getElementById('ora-imv-result-table');
-            if (one) tables = [one];
-          }
-          if (!tables.length) {
+          var wrapRoot =
+            document.getElementById('ora-imv-full-tables') ||
+            document.getElementById('ora-imv-screen-tables') ||
+            document.getElementById('ora-imv-result-tables') ||
+            document.querySelector('.ora-imv-result .ora-imv-tables') ||
+            document.querySelector('.ora-imv-result');
+          if (!wrapRoot) {
             window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
             return;
           }
+          var sections = [];
+          Array.prototype.forEach.call(wrapRoot.children || [], function (el) {
+            if (!el || !el.classList) return;
+            if (el.classList.contains('ora-imv-rep-head')) {
+              var rt = String(el.textContent || '').replace(/\\s+/g, ' ').trim();
+              if (rt) sections.push({ type: 'rep', text: rt });
+              return;
+            }
+            if (el.classList.contains('ora-imv-cat-block') || el.classList.contains('si-table-wrap')) {
+              var tb = el.querySelector ? el.querySelector('.ora-imv-table') : null;
+              if (tb) sections.push({ type: 'table', el: tb, rep: '' });
+              return;
+            }
+            if (el.classList.contains('ora-imv-table')) {
+              sections.push({ type: 'table', el: el, rep: '' });
+            }
+          });
+          if (!sections.length) {
+            var fallback = wrapRoot.querySelectorAll('.ora-imv-table');
+            Array.prototype.forEach.call(fallback, function (tb) {
+              sections.push({ type: 'table', el: tb, rep: '' });
+            });
+          }
+          if (!sections.length) {
+            window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
+            return;
+          }
+          // اربط كل جدول بآخر اسم مندوب ظهر قبله
+          var curRep = '';
+          sections.forEach(function (s) {
+            if (s.type === 'rep') curRep = s.text;
+            else if (s.type === 'table') s.rep = curRep;
+          });
           function xmlEsc(s) {
             return String(s == null ? '' : s)
               .replace(/&/g, '&amp;')
@@ -2545,7 +2571,7 @@ const handler = async (req, res) => {
             if (!text) {
               return { xml: '<Cell ss:StyleID="' + style + '"' + merge + '/>', span: span };
             }
-            if (style !== 'sHead' && style !== 'sBanner' && isNumCell(cell, text)) {
+            if (style !== 'sHead' && style !== 'sBanner' && style !== 'sRep' && isNumCell(cell, text)) {
               var cleaned = String(text).replace(/,/g, '');
               if (cleaned.charAt(0) === '+') cleaned = cleaned.slice(1);
               var n = Number(cleaned);
@@ -2561,9 +2587,7 @@ const handler = async (req, res) => {
               span: span
             };
           }
-          var SIDE_BY_SIDE = 2;
-          var GAP_COLS = 3;
-          var matrices = tables.map(function (table) {
+          function tableMatrix(table) {
             var rows = [];
             table.querySelectorAll('tr').forEach(function (tr) {
               if (tr.hidden) return;
@@ -2580,42 +2604,20 @@ const handler = async (req, res) => {
               });
             });
             return rows;
-          });
-          var tableWidths = matrices.map(function (m) {
-            var w = 1;
-            m.forEach(function (r) { if (r.colCount > w) w = r.colCount; });
-            return w;
-          });
-          var rowsXml = [];
-          var maxCols = 1;
-          for (var startIdx = 0; startIdx < matrices.length; startIdx += SIDE_BY_SIDE) {
-            if (startIdx > 0) {
-              rowsXml.push('<Row/>');
-              rowsXml.push('<Row/>');
-            }
-            var group = [];
-            var g;
-            for (g = 0; g < SIDE_BY_SIDE && startIdx + g < matrices.length; g += 1) {
-              group.push({ matrix: matrices[startIdx + g], width: tableWidths[startIdx + g] });
-            }
-            var colStarts = [];
-            var cursor = 1;
-            for (g = 0; g < group.length; g += 1) {
-              colStarts.push(cursor);
-              cursor += group[g].width + (g < group.length - 1 ? GAP_COLS : 0);
-            }
-            if (cursor - 1 > maxCols) maxCols = cursor - 1;
-            var maxRows = 0;
-            group.forEach(function (item) {
-              if (item.matrix.length > maxRows) maxRows = item.matrix.length;
-            });
+          }
+          function emitRepRow(text, spanCols) {
+            var merge = spanCols > 1 ? ' ss:MergeAcross="' + (spanCols - 1) + '"' : '';
+            return '<Row><Cell ss:StyleID="sRep" ss:Index="1"' + merge + '><Data ss:Type="String">' + xmlEsc(text) + '</Data></Cell></Row>';
+          }
+          function emitMatrixPair(leftMat, leftW, rightMat, rightW, gapCols) {
+            var out = [];
+            var maxRows = Math.max(leftMat ? leftMat.length : 0, rightMat ? rightMat.length : 0);
             var ri;
             for (ri = 0; ri < maxRows; ri += 1) {
               var parts = ['<Row>'];
-              for (g = 0; g < group.length; g += 1) {
-                var row = group[g].matrix[ri];
-                if (!row) continue;
-                var colPos = colStarts[g];
+              var colPos = 1;
+              function pushRow(row) {
+                if (!row) return;
                 row.cells.forEach(function (cell) {
                   var style = row.isBanner
                     ? 'sBanner'
@@ -2625,10 +2627,78 @@ const handler = async (req, res) => {
                   colPos += emitted.span;
                 });
               }
+              pushRow(leftMat && leftMat[ri]);
+              if (rightMat) {
+                colPos = 1 + leftW + gapCols;
+                pushRow(rightMat[ri]);
+              }
               parts.push('</Row>');
-              rowsXml.push(parts.join(''));
+              out.push(parts.join(''));
             }
+            return out;
           }
+
+          var SIDE_BY_SIDE = 2;
+          var GAP_COLS = 3;
+          var rowsXml = [];
+          var maxCols = 1;
+          var i = 0;
+          var lastRepEmitted = '';
+          while (i < sections.length) {
+            if (sections[i].type === 'rep') {
+              i += 1;
+              continue;
+            }
+            // اجمع جداول متتالية حتى مندوب تالي
+            var batch = [];
+            var batchRep = sections[i].rep || '';
+            while (i < sections.length) {
+              if (sections[i].type === 'rep') break;
+              if (sections[i].type === 'table') {
+                if (batch.length && sections[i].rep && sections[i].rep !== batchRep) break;
+                batch.push(sections[i]);
+                if (!batchRep && sections[i].rep) batchRep = sections[i].rep;
+              }
+              i += 1;
+            }
+            if (!batch.length) continue;
+            var mats = batch.map(function (s) { return tableMatrix(s.el); });
+            var widths = mats.map(function (m) {
+              var w = 1;
+              m.forEach(function (r) { if (r.colCount > w) w = r.colCount; });
+              return w;
+            });
+            var pairW = 0;
+            var pi;
+            for (pi = 0; pi < mats.length; pi += SIDE_BY_SIDE) {
+              var lw = widths[pi] || 1;
+              var rw = mats[pi + 1] ? (widths[pi + 1] || 1) : 0;
+              var total = rw ? lw + GAP_COLS + rw : lw;
+              if (total > pairW) pairW = total;
+            }
+            if (pairW > maxCols) maxCols = pairW;
+
+            if (batchRep && batchRep !== lastRepEmitted) {
+              rowsXml.push(emitRepRow(batchRep, Math.max(pairW, 9)));
+              lastRepEmitted = batchRep;
+            } else if (rowsXml.length) {
+              rowsXml.push('<Row/>');
+            }
+
+            for (pi = 0; pi < mats.length; pi += SIDE_BY_SIDE) {
+              if (pi > 0) rowsXml.push('<Row/>');
+              var left = mats[pi];
+              var right = mats[pi + 1] || null;
+              var leftW = widths[pi] || 1;
+              var rightW = right ? (widths[pi + 1] || 1) : 0;
+              var pairCols = right ? leftW + GAP_COLS + rightW : leftW;
+              if (pairCols > maxCols) maxCols = pairCols;
+              // إن وُجد مندوب مختلف لنفس الزوج (نادر) — تجاهل
+              Array.prototype.push.apply(rowsXml, emitMatrixPair(left, leftW, right, rightW, GAP_COLS));
+            }
+            rowsXml.push('<Row/>');
+          }
+
           var colXml = [];
           for (var ci = 0; ci < maxCols; ci += 1) {
             colXml.push('<Column ss:AutoFitWidth="1" ss:Width="72"/>');
@@ -2656,6 +2726,7 @@ const handler = async (req, res) => {
             '<Style ss:ID="sNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
             '<Style ss:ID="sFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#EEF2F7" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
             '<Style ss:ID="sBanner"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1A4480" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
+            '<Style ss:ID="sRep"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="12" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#DBE7F5" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
             '</Styles>' + nl +
             '<Worksheet ss:Name="item-moves">' +
             '<Table ss:ExpandedColumnCount="' + maxCols + '" ss:FullColumns="1">' + colXml.join('') + rowsXml.join('') + '</Table>' +
