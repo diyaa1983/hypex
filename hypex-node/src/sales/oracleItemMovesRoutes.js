@@ -1508,25 +1508,23 @@ const handler = async (req, res) => {
       }
       @media print {
         .ora-imv-tables {
-          display: grid !important;
-          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          column-gap: 12px !important;
-          row-gap: 12px !important;
+          display: block !important;
         }
         .ora-imv-cat-block {
-          break-inside: avoid;
-          page-break-inside: avoid;
-          margin: 0 !important;
+          break-inside: auto;
+          page-break-inside: auto;
+          margin: 0 0 10px !important;
           overflow: visible !important;
           max-width: 100% !important;
+          width: 100% !important;
         }
         .ora-imv-tables > .ora-imv-cat-block:last-child:nth-child(odd) {
-          grid-column: 1 / -1;
+          grid-column: auto;
         }
         .ora-imv-result .ora-imv-cat-block .ora-imv-table {
           width: 100% !important;
           max-width: 100% !important;
-          table-layout: fixed !important;
+          table-layout: auto !important;
         }
       }
       .ora-imv-preview-banner {
