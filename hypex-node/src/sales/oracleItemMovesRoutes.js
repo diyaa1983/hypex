@@ -1473,19 +1473,36 @@ const handler = async (req, res) => {
       <div class="si-print-area report-sales-result ora-imv-result">${run ? tableHtml : ''}</div>
     </div>
     <style>
-      .ora-imv-cat-block {
-        margin: 0 0 1.1rem;
+      .ora-imv-tables {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 36rem), 1fr));
+        gap: 0.85rem 1rem;
+        align-items: start;
+        width: 100%;
       }
-      .ora-imv-cat-block:last-child {
-        margin-bottom: 0;
+      .ora-imv-cat-block {
+        margin: 0;
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: auto;
+      }
+      @media (max-width: 900px) {
+        .ora-imv-tables {
+          grid-template-columns: 1fr;
+        }
       }
       @media print {
+        .ora-imv-tables {
+          display: block;
+        }
         .ora-imv-cat-block {
           break-inside: avoid;
           page-break-inside: avoid;
+          margin: 0 0 1.1rem;
+          overflow: visible;
         }
-        .ora-imv-cat-block + .ora-imv-cat-block {
-          margin-top: 1.25rem;
+        .ora-imv-cat-block:last-child {
+          margin-bottom: 0;
         }
       }
       .ora-imv-preview-banner {
@@ -1788,9 +1805,13 @@ const handler = async (req, res) => {
         #ora-imv-filter .ora-filter-actions .si-btn { width: 100%; }
       }
       .ora-imv-result .si-table-wrap {
-        overflow: visible;
+        overflow-x: auto;
+        overflow-y: visible;
         border: 1px solid #94a3b8;
         background: #fff;
+      }
+      .ora-imv-result .ora-imv-cat-block .ora-imv-table {
+        width: max(100%, 32rem);
       }
       .ora-imv-table {
         width: 100%;
