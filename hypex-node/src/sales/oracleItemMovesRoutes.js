@@ -1220,6 +1220,13 @@ const handler = async (req, res) => {
       const fromList = no > 0 ? stripRepPhone(reps.find((x) => Number(x.id) === no)?.name_ar || '') : '';
       return fromList || (no > 0 ? `مندوب ${no}` : 'بدون مندوب');
     };
+    // اسم المندوب المختار يظهر فوق الجداول وفي Excel حتى لو مندوب واحد
+    const singleSelectedRepLabel =
+      oracleRepNos.length === 1
+        ? stripRepPhone(reps.find((r) => Number(r.id) === oracleRepNos[0])?.name_ar || '') ||
+          `مندوب ${oracleRepNos[0]}`
+        : '';
+    const showRepHead = splitByRep || Boolean(singleSelectedRepLabel);
     const catLabelOf = (r) => String(r.cat_name || '').trim() || 'بدون فئة';
     const noteForGroup = (year) => {
       const y =
@@ -1362,10 +1369,15 @@ const handler = async (req, res) => {
         if (!lines.length && reportGroups.length > 1) continue;
         const banner = g.banner || catHeadLabel;
         const tableNote = noteForGroup(g.year);
-        if (splitByRep) {
-          const repKey = `${g.repNo}|${g.rep || ''}`;
+        if (showRepHead) {
+          const headLabel = splitByRep
+            ? (g.rep || 'مندوب')
+            : singleSelectedRepLabel;
+          const repKey = splitByRep
+            ? `${g.repNo}|${g.rep || ''}`
+            : `single|${singleSelectedRepLabel}`;
           if (repKey !== lastRepKey) {
-            parts.push(`<div class="ora-imv-rep-head">${esc(g.rep || 'مندوب')}</div>`);
+            parts.push(`<div class="ora-imv-rep-head">${esc(headLabel || 'مندوب')}</div>`);
             lastRepKey = repKey;
           }
         }
@@ -2532,8 +2544,14 @@ const handler = async (req, res) => {
           }
         });
         if (!sections.length) {
-          Array.prototype.forEach.call(wrapRoot.querySelectorAll('table.ora-imv-table'), function (tb) {
-            sections.push({ type: 'table', el: tb, rep: '' });
+          Array.prototype.forEach.call(wrapRoot.querySelectorAll('.ora-imv-rep-head, table.ora-imv-table'), function (el) {
+            if (!el) return;
+            if (el.classList && el.classList.contains('ora-imv-rep-head')) {
+              var r2 = String(el.textContent || '').replace(/\\s+/g, ' ').trim();
+              if (r2) sections.push({ type: 'rep', text: r2 });
+              return;
+            }
+            if (el.tagName === 'TABLE') sections.push({ type: 'table', el: el, rep: '' });
           });
         }
         if (!sections.length) {
@@ -2545,6 +2563,27 @@ const handler = async (req, res) => {
           if (s.type === 'rep') curRep = s.text;
           else if (s.type === 'table') s.rep = curRep;
         });
+        var anyRep = sections.some(function (s) { return s.type === 'table' && s.rep; });
+        if (!anyRep) {
+          var fallbackRep = '';
+          var headEl = document.querySelector('.ora-imv-rep-head');
+          if (headEl) fallbackRep = String(headEl.textContent || '').replace(/\\s+/g, ' ').trim();
+          if (!fallbackRep) {
+            var lead = document.querySelector('.ora-imv-lead');
+            var lm = lead ? String(lead.textContent || '').match(/مندوب:\\s*([^·]+)/) : null;
+            if (lm && lm[1]) fallbackRep = String(lm[1]).replace(/\\s+/g, ' ').trim();
+          }
+          if (!fallbackRep) {
+            var btn = document.querySelector('#ora-imv-rep-multi [data-ora-multi-btn]');
+            var bt = btn ? String(btn.textContent || '').replace(/\\s+/g, ' ').trim() : '';
+            if (bt && bt !== 'كل المناديب') fallbackRep = bt;
+          }
+          if (fallbackRep) {
+            sections.forEach(function (s) {
+              if (s.type === 'table') s.rep = fallbackRep;
+            });
+          }
+        }
         var tableCount = 0;
         sections.forEach(function (s) { if (s.type === 'table') tableCount += 1; });
         var estSec = Math.max(3, Math.min(90, Math.ceil(tableCount * 0.35) + 2));
