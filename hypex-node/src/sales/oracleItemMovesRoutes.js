@@ -375,9 +375,28 @@ function buildSummaryRows(netRows) {
 }
 
 function yearOfRow(row) {
-  const d = String(row.sale_date || row.doc_date || '').slice(0, 10);
-  const y = Number(d.slice(0, 4));
-  return y >= 2000 && y <= 2100 ? y : 0;
+  const raw = row.sale_date || row.doc_date || '';
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    const y = raw.getFullYear();
+    return y >= 2000 && y <= 2100 ? y : 0;
+  }
+  const s = String(raw || '').trim();
+  let m = s.match(/^(\d{4})-\d{2}-\d{2}/);
+  if (m) {
+    const y = Number(m[1]);
+    return y >= 2000 && y <= 2100 ? y : 0;
+  }
+  m = s.match(/^(\d{4})\/\d{1,2}\/\d{1,2}/);
+  if (m) {
+    const y = Number(m[1]);
+    return y >= 2000 && y <= 2100 ? y : 0;
+  }
+  m = s.match(/(\d{4})/);
+  if (m) {
+    const y = Number(m[1]);
+    return y >= 2000 && y <= 2100 ? y : 0;
+  }
+  return 0;
 }
 
 function mdPart(iso) {
@@ -593,10 +612,10 @@ const handler = async (req, res) => {
       reportDaysIn
     );
     const range = { from: period.from, to: period.to };
-    const compareYears = [...period.years];
-    // سنتان فأكثر → جدول مستقل لكل سنة (بدل أعمدة المقارنة)
+    const compareYears = [...new Set([...(reportYearsIn || []), ...period.years].map(Number).filter((y) => y >= 2000 && y <= 2100))].sort((a, b) => a - b);
+    // سنتان فأكثر → جدول مستقل لكل سنة (بدل أعمدة المقارنة جنبًا إلى جنب)
     const splitByYear = compareYears.length > 1;
-    const yearCompare = false;
+    const yearCompare = false; // لا تستخدم أعمدة المقارنة إطلاقًا
     const reportMonths = [...period.months];
     const reportDays = [...period.days];
     const mdFrom = reportMonths.length
@@ -1206,6 +1225,7 @@ const handler = async (req, res) => {
       if (splitByCategory) parts.push(g.cat || 'بدون فئة');
       else if (!splitByRep && !splitByYear) parts.push(catHeadLabel);
       else if (!splitByCategory && catHeadLabel && catHeadLabel !== 'كل الفئات') parts.push(catHeadLabel);
+      if (splitByYear && g.year) parts.push(String(g.year));
       if (!parts.length) parts.push(splitByCategory ? 'بدون فئة' : 'المواد');
       return parts.join(' — ');
     };
@@ -1228,8 +1248,15 @@ const handler = async (req, res) => {
         const repNo = Number(r.rep_no) || 0;
         const rep = splitByRep ? repLabelOf(r) : '';
         const cat = splitByCategory ? catLabelOf(r) : '';
-        const year = splitByYear ? yearOfRow(r) : 0;
-        if (splitByYear && (!year || !yearOrderIndex.has(year))) continue;
+        let year = splitByYear ? yearOfRow(r) : 0;
+        if (splitByYear && year && !yearOrderIndex.has(year)) {
+          // خارج السنوات المختارة — تجاهل
+          continue;
+        }
+        if (splitByYear && !year) {
+          // تاريخ غير معروف: ضع في أول سنة مختارة حتى لا تُفقد الصفوف
+          year = compareYears[0] || 0;
+        }
         const key = [splitByRep ? `${repNo}|${rep}` : '', splitByCategory ? cat : '', splitByYear ? String(year) : '']
           .join('\t');
         if (!map.has(key)) {
