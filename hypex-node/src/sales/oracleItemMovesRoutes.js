@@ -1476,19 +1476,22 @@ const handler = async (req, res) => {
       .ora-imv-tables {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 1.75rem;
-        row-gap: 1.5rem;
+        column-gap: 2rem;
+        row-gap: 1.75rem;
         align-items: start;
         width: 100%;
-        padding: 0.25rem 0;
+        padding: 0.35rem 0;
       }
       .ora-imv-cat-block {
         margin: 0;
-        min-width: 0;
-        max-width: 100%;
-        overflow-x: auto;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        width: 100%;
         box-sizing: border-box;
         border-radius: 4px;
+        position: relative;
+        z-index: 1;
+        isolation: isolate;
       }
       /* فئة أخيرة وحدها: عرض كامل */
       .ora-imv-tables > .ora-imv-cat-block:last-child:nth-child(odd) {
@@ -1817,19 +1820,36 @@ const handler = async (req, res) => {
         #ora-imv-filter .ora-filter-actions .si-btn { width: 100%; }
       }
       .ora-imv-result .si-table-wrap {
-        overflow-x: auto;
-        overflow-y: visible;
+        overflow: auto !important;
         border: 1px solid #94a3b8;
         background: #fff;
       }
       .ora-imv-result .ora-imv-cat-block.si-table-wrap {
         border: 1px solid #64748b;
         background: #fff;
+        overflow: auto !important;
+        max-width: 100% !important;
       }
       .ora-imv-result .ora-imv-cat-block .ora-imv-table {
-        width: max-content;
-        min-width: 100%;
-        table-layout: auto;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed !important;
+      }
+      .ora-imv-result .ora-imv-cat-block .ora-imv-table th,
+      .ora-imv-result .ora-imv-cat-block .ora-imv-table td {
+        font-size: 0.72rem;
+        padding: 0.28rem 0.3rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      /* منع التصاق/تراكب العناوين اللاصقة بين جدولين متجاورين */
+      .ora-imv-page .ora-imv-tables .ora-imv-table thead th {
+        position: static !important;
+        top: auto !important;
+        transform: none !important;
+        box-shadow: none !important;
       }
       .ora-imv-table {
         width: 100%;
