@@ -403,11 +403,13 @@ function buildYearCompareRows(netRows, years) {
     const code = String(row.item_code || '').trim();
     const bc = barcodeOf(row);
     const name = String(row.item_name || '').trim();
-    const key = `${code}|${bc}|${name}`;
+    const cat = String(row.cat_name || '').trim() || 'بدون فئة';
+    const key = `${cat}|${code}|${bc}|${name}`;
     const mv = splitMovement(row);
     let g = map.get(key);
     if (!g) {
       g = {
+        cat_name: cat,
         item_code: code,
         barcode: bc,
         item_name: name,
@@ -963,7 +965,6 @@ const handler = async (req, res) => {
     let summaryHtml = '';
     let summaryColCount = 7;
     let summaryHead = '';
-    let summaryFoot = '';
     const renderSummaryCompareRows = (rows) =>
       rows
         .map((r) => {
@@ -1060,34 +1061,7 @@ const handler = async (req, res) => {
                 ${compareYears.map((y) => `<th class="js-sort-th" data-sort="amount_y${y}" data-sort-type="number">مبلغ ${y}</th>`).join('')}
                 ${compareYears.map((y) => `<th class="js-sort-th" data-sort="avg_y${y}" data-sort-type="number">معدل سعر الكرتونة ${y}</th>`).join('')}
               </tr>`;
-      const footBonus = compareYears.map((y) => {
-        let s = 0;
-        for (const r of summaryRows) s += Number(r.byYear?.get?.(y)?.bonus) || 0;
-        return s;
-      });
-      const footSales = compareYears.map((y) => {
-        let s = 0;
-        for (const r of summaryRows) {
-          const slot = r.byYear?.get?.(y) || {};
-          s += (Number(slot.sales) || 0) - (Number(slot.returns) || 0);
-        }
-        return s;
-      });
-      const footAmt = compareYears.map((y) => {
-        let s = 0;
-        for (const r of summaryRows) s += Number(r.byYear?.get?.(y)?.amount) || 0;
-        return s;
-      });
-      const footAvg = compareYears.map((_, idx) => avgOf(footSales[idx], footBonus[idx], footAmt[idx]));
-      summaryFoot = `<tr class="si-total">
-                <th colspan="3">الإجمالي</th>
-                ${footBonus.map((v) => `<th class="si-num" dir="ltr">${v ? esc(fmtQty(v)) : ''}</th>`).join('')}
-                ${footSales.map((v) => `<th class="si-num" dir="ltr">${esc(fmtQty(v))}</th>`).join('')}
-                ${footAmt.map((v) => `<th class="si-num" dir="ltr">${esc(fmtAmt(v))}</th>`).join('')}
-                ${footAvg.map((v) => `<th class="si-num" dir="ltr">${esc(fmtAvg(v))}</th>`).join('')}
-              </tr>`;
-      summaryHtml = renderSummaryCompareRows(summaryRows);
-    } else {
+    } else if (mode !== 'detail') {
       summaryColCount = 9;
       summaryHead = `<tr>
                 <th class="js-sort-th" data-sort="code" data-sort-type="text">رقم المادة</th>
@@ -1100,34 +1074,6 @@ const handler = async (req, res) => {
                 <th class="js-sort-th" data-sort="net" data-sort-type="number">الصافي (مبلغ)</th>
                 <th class="js-sort-th" data-sort="avg" data-sort-type="number">معدل سعر الكرتونة</th>
               </tr>`;
-      const netSalesQty = (Number(foot.sales) || 0) - (Number(foot.returns) || 0);
-      const footAvg = avgOf(netSalesQty, foot.bonus, foot.amount);
-      summaryFoot = `<tr class="si-total">
-                <th colspan="3">الإجمالي</th>
-                <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
-                <th class="si-num" dir="ltr">${esc(fmtQty(netSalesQty))}</th>
-                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
-                <th class="si-num" dir="ltr">${foot.disc ? esc(fmtAmt(foot.disc)) : ''}</th>
-                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.net || foot.amount - (foot.disc || 0)))}</th>
-                <th class="si-num" dir="ltr">${esc(fmtAvg(footAvg))}</th>
-              </tr>`;
-      summaryHtml = renderSummaryPlainRows(summaryRows);
-    }
-
-    const detailHtml = renderDetailRows(detailRows);
-
-    const totalDataRows = mode === 'detail' ? detailRows.length : summaryRows.length;
-    const previewActive = Boolean(run && !err && totalDataRows > SCREEN_PREVIEW_LIMIT);
-    let screenSummaryHtml = summaryHtml;
-    let screenDetailHtml = detailHtml;
-    if (previewActive) {
-      if (mode === 'detail') {
-        screenDetailHtml = renderDetailRows(detailRows.slice(0, SCREEN_PREVIEW_LIMIT));
-      } else if (yearCompare) {
-        screenSummaryHtml = renderSummaryCompareRows(summaryRows.slice(0, SCREEN_PREVIEW_LIMIT));
-      } else {
-        screenSummaryHtml = renderSummaryPlainRows(summaryRows.slice(0, SCREEN_PREVIEW_LIMIT));
-      }
     }
 
     const monthNote = reportMonthsIn.length
@@ -1147,16 +1093,112 @@ const handler = async (req, res) => {
         ? ` · سنة ${compareYears[0]}${monthNote}${dayNote}`
         : `${monthNote}${dayNote}`;
 
-    const netSalesAll = (Number(foot.sales) || 0) - (Number(foot.returns) || 0);
-    const footAvgAll = avgOf(netSalesAll, foot.bonus, foot.amount);
-    const wrapImvTable = (bodyHtml, tableId) =>
+    const emptyFoot = () => ({
+      sales: 0,
+      returns: 0,
+      bonus: 0,
+      amount: 0,
+      disc: 0,
+      net: 0,
+    });
+    const addSummaryFoot = (f, r) => {
+      f.sales += Number(r.sales) || 0;
+      f.returns += Number(r.returns) || 0;
+      f.bonus += Number(r.bonus) || 0;
+      f.amount += Number(r.amount) || 0;
+      f.disc += Number(r.disc) || 0;
+      f.net += Number(r.net) || 0;
+      return f;
+    };
+    const addDetailFoot = (f, r) => {
+      const mv = splitMovement(r);
+      f.sales += mv.sales;
+      f.returns += mv.returns;
+      f.bonus += mv.bonus;
+      f.amount += mv.amount;
+      f.disc += Number(r.line_disc) || 0;
+      f.net += Number(r.net_after_disc != null ? r.net_after_disc : mv.amount) || 0;
+      return f;
+    };
+    const plainSummaryFootHtml = (f) => {
+      const netSalesQty = (Number(f.sales) || 0) - (Number(f.returns) || 0);
+      const footAvg = avgOf(netSalesQty, f.bonus, f.amount);
+      return `<tr class="si-total">
+                <th colspan="3">الإجمالي</th>
+                <th class="si-num" dir="ltr">${f.bonus ? esc(fmtQty(f.bonus)) : ''}</th>
+                <th class="si-num" dir="ltr">${esc(fmtQty(netSalesQty))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(f.amount))}</th>
+                <th class="si-num" dir="ltr">${f.disc ? esc(fmtAmt(f.disc)) : ''}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(f.net || f.amount - (f.disc || 0)))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAvg(footAvg))}</th>
+              </tr>`;
+    };
+    const compareSummaryFootHtml = (rows) => {
+      const footBonus = compareYears.map((y) => {
+        let s = 0;
+        for (const r of rows) s += Number(r.byYear?.get?.(y)?.bonus) || 0;
+        return s;
+      });
+      const footSales = compareYears.map((y) => {
+        let s = 0;
+        for (const r of rows) {
+          const slot = r.byYear?.get?.(y) || {};
+          s += (Number(slot.sales) || 0) - (Number(slot.returns) || 0);
+        }
+        return s;
+      });
+      const footAmt = compareYears.map((y) => {
+        let s = 0;
+        for (const r of rows) s += Number(r.byYear?.get?.(y)?.amount) || 0;
+        return s;
+      });
+      const footAvg = compareYears.map((_, idx) => avgOf(footSales[idx], footBonus[idx], footAmt[idx]));
+      return `<tr class="si-total">
+                <th colspan="3">الإجمالي</th>
+                ${footBonus.map((v) => `<th class="si-num" dir="ltr">${v ? esc(fmtQty(v)) : ''}</th>`).join('')}
+                ${footSales.map((v) => `<th class="si-num" dir="ltr">${esc(fmtQty(v))}</th>`).join('')}
+                ${footAmt.map((v) => `<th class="si-num" dir="ltr">${esc(fmtAmt(v))}</th>`).join('')}
+                ${footAvg.map((v) => `<th class="si-num" dir="ltr">${esc(fmtAvg(v))}</th>`).join('')}
+              </tr>`;
+    };
+    const detailFootHtml = (f) => {
+      const netSalesAll = (Number(f.sales) || 0) - (Number(f.returns) || 0);
+      const footAvgAll = avgOf(netSalesAll, f.bonus, f.amount);
+      return `<tr class="si-total">
+                <th colspan="5">الإجمالي</th>
+                <th class="si-num" dir="ltr">${f.bonus ? esc(fmtQty(f.bonus)) : ''}</th>
+                <th class="si-num" dir="ltr">${esc(fmtQty(netSalesAll))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(f.amount))}</th>
+                <th class="si-num" dir="ltr">${f.disc ? esc(fmtAmt(f.disc)) : ''}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(f.net || f.amount - (f.disc || 0)))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAvg(footAvgAll))}</th>
+              </tr>`;
+    };
+
+    const groupRowsByCat = (rows, getCat) => {
+      const map = new Map();
+      for (const r of rows || []) {
+        const cat = String(getCat(r) || 'بدون فئة').trim() || 'بدون فئة';
+        if (!map.has(cat)) map.set(cat, []);
+        map.get(cat).push(r);
+      }
+      return [...map.entries()].sort((a, b) => {
+        if (a[0] === 'بدون فئة') return 1;
+        if (b[0] === 'بدون فئة') return -1;
+        return a[0].localeCompare(b[0], 'ar');
+      });
+    };
+
+    // كل الفئات: جدول مستقل لكل فئة وموادها
+    const splitByCategory = !allowCatNames.size;
+    const wrapImvTable = (bodyHtml, tableId, bannerLabel, footHtml, colCount) =>
       mode === 'detail'
         ? `
-        <div class="si-table-wrap">
-          <table class="si-table ora-imv-table js-sortable-report" id="${tableId}" data-no-default-sort="1">
+        <div class="si-table-wrap ora-imv-cat-block">
+          <table class="si-table ora-imv-table js-sortable-report" ${tableId ? `id="${tableId}"` : ''} data-no-default-sort="1">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="11">${esc(catHeadLabel)}${esc(compareNote)}</th>
+                <th colspan="11">${esc(bannerLabel)}${esc(compareNote)}</th>
               </tr>
               <tr>
                 <th class="js-sort-th" data-sort="date" data-sort-type="date">التاريخ</th>
@@ -1173,45 +1215,121 @@ const handler = async (req, res) => {
               </tr>
             </thead>
             <tbody>${bodyHtml}</tbody>
-            <tfoot>
-              <tr class="si-total">
-                <th colspan="5">الإجمالي</th>
-                <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
-                <th class="si-num" dir="ltr">${esc(fmtQty(netSalesAll))}</th>
-                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
-                <th class="si-num" dir="ltr">${foot.disc ? esc(fmtAmt(foot.disc)) : ''}</th>
-                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.net || foot.amount - (foot.disc || 0)))}</th>
-                <th class="si-num" dir="ltr">${esc(fmtAvg(footAvgAll))}</th>
-              </tr>
-            </tfoot>
+            <tfoot>${footHtml}</tfoot>
           </table>
         </div>`
         : `
-        <div class="si-table-wrap">
-          <table class="si-table ora-imv-table js-sortable-report" id="${tableId}" data-no-default-sort="1">
+        <div class="si-table-wrap ora-imv-cat-block">
+          <table class="si-table ora-imv-table js-sortable-report" ${tableId ? `id="${tableId}"` : ''} data-no-default-sort="1">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="${summaryColCount}">${esc(catHeadLabel)}${esc(compareNote)}</th>
+                <th colspan="${colCount || summaryColCount}">${esc(bannerLabel)}${esc(compareNote)}</th>
               </tr>
               ${summaryHead}
             </thead>
             <tbody>${bodyHtml}</tbody>
-            <tfoot>
-              ${summaryFoot}
-            </tfoot>
+            <tfoot>${footHtml}</tfoot>
           </table>
         </div>`;
 
+    const buildGroupedHtml = (limitRows) => {
+      if (mode === 'detail') {
+        const groups = splitByCategory
+          ? groupRowsByCat(detailRows, (r) => r.cat_name)
+          : [[catHeadLabel, detailRows]];
+        let remaining = limitRows != null ? limitRows : null;
+        const parts = [];
+        let gi = 0;
+        for (const [cat, rows] of groups) {
+          if (!rows.length) continue;
+          let useRows = rows;
+          if (remaining != null) {
+            if (remaining <= 0) break;
+            useRows = rows.slice(0, remaining);
+            remaining -= useRows.length;
+          }
+          const f = emptyFoot();
+          // الإجمالي دائماً من كل صفوف الفئة (وليس معاينة الشاشة فقط)
+          for (const r of rows) addDetailFoot(f, r);
+          const body = renderDetailRows(useRows);
+          const id = gi === 0 ? (limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table') : '';
+          parts.push(wrapImvTable(body, id, cat, detailFootHtml(f), 11));
+          gi += 1;
+        }
+        if (!parts.length) {
+          parts.push(
+            wrapImvTable(
+              renderDetailRows([]),
+              limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table',
+              catHeadLabel,
+              detailFootHtml(emptyFoot()),
+              11
+            )
+          );
+        }
+        return parts.join('');
+      }
+
+      const groups = splitByCategory
+        ? groupRowsByCat(summaryRows, (r) => r.cat_name)
+        : [[catHeadLabel, summaryRows]];
+      let remaining = limitRows != null ? limitRows : null;
+      const parts = [];
+      let gi = 0;
+      for (const [cat, rows] of groups) {
+        if (!rows.length) continue;
+        let useRows = rows;
+        if (remaining != null) {
+          if (remaining <= 0) break;
+          useRows = rows.slice(0, remaining);
+          remaining -= useRows.length;
+        }
+        const body =
+          yearCompare && mode !== 'detail'
+            ? renderSummaryCompareRows(useRows)
+            : renderSummaryPlainRows(useRows);
+        const footHtml =
+          yearCompare && mode !== 'detail'
+            ? compareSummaryFootHtml(rows)
+            : plainSummaryFootHtml(rows.reduce((f, r) => addSummaryFoot(f, r), emptyFoot()));
+        const id = gi === 0 ? (limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table') : '';
+        parts.push(wrapImvTable(body, id, cat, footHtml, summaryColCount));
+        gi += 1;
+      }
+      if (!parts.length) {
+        const body =
+          yearCompare && mode !== 'detail'
+            ? renderSummaryCompareRows([])
+            : renderSummaryPlainRows([]);
+        const footHtml =
+          yearCompare && mode !== 'detail'
+            ? compareSummaryFootHtml([])
+            : plainSummaryFootHtml(emptyFoot());
+        parts.push(
+          wrapImvTable(
+            body,
+            limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table',
+            catHeadLabel,
+            footHtml,
+            summaryColCount
+          )
+        );
+      }
+      return parts.join('');
+    };
+
+    const totalDataRows = mode === 'detail' ? detailRows.length : summaryRows.length;
+    const previewActive = Boolean(run && !err && totalDataRows > SCREEN_PREVIEW_LIMIT);
+    const fullTable = `<div class="ora-imv-tables" id="ora-imv-full-tables">${buildGroupedHtml(null)}</div>`;
+    const screenTable = previewActive
+      ? `<div class="ora-imv-tables" id="ora-imv-screen-tables">${buildGroupedHtml(SCREEN_PREVIEW_LIMIT)}</div>`
+      : fullTable.replace('ora-imv-full-tables', 'ora-imv-result-tables').replace(/id="ora-imv-full-table"/g, 'id="ora-imv-result-table"');
+
     const previewBanner = previewActive
       ? `<div class="ora-imv-preview-banner no-print" role="status">
-          يُعرض <strong>${SCREEN_PREVIEW_LIMIT}</strong> من أصل <strong>${totalDataRows}</strong> صف على الشاشة — الإجمالي أدناه كامل. للتقرير الكامل استخدم Excel أو PDF.
+          يُعرض <strong>${SCREEN_PREVIEW_LIMIT}</strong> من أصل <strong>${totalDataRows}</strong> صف على الشاشة — إجمالي كل فئة كامل. للتقرير الكامل استخدم Excel أو PDF.
         </div>`
       : '';
-    const screenTable = wrapImvTable(
-      mode === 'detail' ? screenDetailHtml : screenSummaryHtml,
-      'ora-imv-result-table'
-    );
-    const fullTable = wrapImvTable(mode === 'detail' ? detailHtml : summaryHtml, 'ora-imv-full-table');
     const tableHtml = previewActive
       ? `${previewBanner}<div class="no-print">${screenTable}</div><div class="print-only">${fullTable}</div>`
       : screenTable;
@@ -1355,6 +1473,21 @@ const handler = async (req, res) => {
       <div class="si-print-area report-sales-result ora-imv-result">${run ? tableHtml : ''}</div>
     </div>
     <style>
+      .ora-imv-cat-block {
+        margin: 0 0 1.1rem;
+      }
+      .ora-imv-cat-block:last-child {
+        margin-bottom: 0;
+      }
+      @media print {
+        .ora-imv-cat-block {
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+        .ora-imv-cat-block + .ora-imv-cat-block {
+          margin-top: 1.25rem;
+        }
+      }
       .ora-imv-preview-banner {
         margin: 0.65rem 0 0.85rem;
         padding: 0.65rem 0.9rem;
@@ -2131,8 +2264,21 @@ const handler = async (req, res) => {
         setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
       }
       function exportOraImvExcel(ev) {
-        var table = document.getElementById('ora-imv-full-table') || document.getElementById('ora-imv-result-table');
-        if (!table) {
+        var tables = [];
+        var fullRoot = document.getElementById('ora-imv-full-tables');
+        if (fullRoot) tables = Array.prototype.slice.call(fullRoot.querySelectorAll('.ora-imv-table'));
+        if (!tables.length) {
+          var screenRoot =
+            document.getElementById('ora-imv-screen-tables') ||
+            document.getElementById('ora-imv-result-tables') ||
+            document.querySelector('.ora-imv-result');
+          if (screenRoot) tables = Array.prototype.slice.call(screenRoot.querySelectorAll('.ora-imv-table'));
+        }
+        if (!tables.length) {
+          var one = document.getElementById('ora-imv-full-table') || document.getElementById('ora-imv-result-table');
+          if (one) tables = [one];
+        }
+        if (!tables.length) {
           window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
           return;
         }
@@ -2178,16 +2324,19 @@ const handler = async (req, res) => {
         }
         var rowsXml = [];
         var maxCols = 1;
-        table.querySelectorAll('tr').forEach(function (tr) {
-          if (tr.hidden) return;
-          var cells = Array.prototype.slice.call(tr.children);
-          if (!cells.length) return;
-          var colCount = 0;
-          cells.forEach(function (c) { colCount += Number(c.getAttribute('colspan') || 1) || 1; });
-          if (colCount > maxCols) maxCols = colCount;
-          var isHead = !!(tr.closest('thead') || (cells[0] && cells[0].tagName === 'TH'));
-          var isFoot = !!(tr.closest('tfoot') || (tr.classList && tr.classList.contains('si-total')));
-          rowsXml.push(rowXml(cells, isHead, isFoot));
+        tables.forEach(function (table, ti) {
+          if (ti > 0) rowsXml.push('<Row><Cell ss:StyleID="sText"/></Row>');
+          table.querySelectorAll('tr').forEach(function (tr) {
+            if (tr.hidden) return;
+            var cells = Array.prototype.slice.call(tr.children);
+            if (!cells.length) return;
+            var colCount = 0;
+            cells.forEach(function (c) { colCount += Number(c.getAttribute('colspan') || 1) || 1; });
+            if (colCount > maxCols) maxCols = colCount;
+            var isHead = !!(tr.closest('thead') || (cells[0] && cells[0].tagName === 'TH'));
+            var isFoot = !!(tr.closest('tfoot') || (tr.classList && tr.classList.contains('si-total')));
+            rowsXml.push(rowXml(cells, isHead, isFoot));
+          });
         });
         var colXml = [];
         for (var ci = 0; ci < maxCols; ci += 1) {
