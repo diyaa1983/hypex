@@ -47,7 +47,13 @@ function safeName(raw) {
 
 function isLocalReq(req) {
   const ip = String(req.ip || (req.socket && req.socket.remoteAddress) || '');
+  const host = String((req.headers && (req.headers['x-forwarded-host'] || req.headers.host)) || '');
+  const localHost =
+    /^localhost\b/i.test(host) ||
+    /^127\.0\.0\.1\b/.test(host) ||
+    /^\[::1\]/.test(host);
   return (
+    localHost ||
     ip === '127.0.0.1' ||
     ip === '::1' ||
     ip === '::ffff:127.0.0.1' ||
@@ -55,15 +61,59 @@ function isLocalReq(req) {
   );
 }
 
+function findExcelExe() {
+  const roots = [
+    process.env['ProgramFiles'],
+    process.env['ProgramFiles(x86)'],
+    process.env.LOCALAPPDATA,
+  ].filter(Boolean);
+  const rels = [
+    ['Microsoft Office', 'root', 'Office16', 'EXCEL.EXE'],
+    ['Microsoft Office', 'root', 'Office15', 'EXCEL.EXE'],
+    ['Microsoft Office', 'Office16', 'EXCEL.EXE'],
+    ['Microsoft Office', 'Office15', 'EXCEL.EXE'],
+    ['Microsoft Office', 'Office14', 'EXCEL.EXE'],
+  ];
+  for (const root of roots) {
+    for (const rel of rels) {
+      const p = path.join(root, ...rel);
+      try {
+        if (fs.existsSync(p)) return p;
+      } catch (e) {
+        /* ignore */
+      }
+    }
+  }
+  return '';
+}
+
+/** يفتح الملف في Excel على جهاز السيرفر (XAMPP محلي). */
 function openLocalExcel(filePath) {
   if (process.platform !== 'win32') return false;
+  const excel = findExcelExe();
   try {
-    const child = spawn('cmd.exe', ['/c', 'start', '', filePath], {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: true,
-    });
-    child.unref();
+    if (excel) {
+      const child = spawn(excel, [filePath], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      child.unref();
+      return true;
+    }
+    // بدون Excel في المسار الشائع: اترك ويندوز يفتح بالبرنامج المرتبط
+    const ps = spawn(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-WindowStyle',
+        'Hidden',
+        '-Command',
+        "Start-Process -LiteralPath '" + String(filePath).replace(/'/g, "''") + "'",
+      ],
+      { detached: true, stdio: 'ignore', windowsHide: true }
+    );
+    ps.unref();
     return true;
   } catch (e) {
     console.error('excel local open', e.message || e);
@@ -96,7 +146,7 @@ router.post('/api/excel/open', auth.requireAuth, (req, res) => {
     const filePath = path.join(os.tmpdir(), 'hypex-excel-' + token + '.xls');
     fs.writeFileSync(filePath, buf);
 
-    const openedLocally = openLocalExcel(filePath);
+    const openedLocally = isLocalReq(req) && openLocalExcel(filePath);
     STORE.set(token, {
       name,
       filePath,
@@ -110,6 +160,7 @@ router.post('/api/excel/open', auth.requireAuth, (req, res) => {
       token,
       name,
       openedLocally,
+      usedExcelExe: !!findExcelExe(),
       url: '/api/excel/file/' + token,
     });
   } catch (e) {

@@ -1009,22 +1009,6 @@
     var forceSave = !!opts.forceSave;
     var name = suggestedName || 'report.xls';
 
-    function hxBase() {
-      var b = typeof window.__HYPEX_BASE__ === 'string' ? window.__HYPEX_BASE__ : '';
-      if (b === '/') b = '';
-      if (b && b.charAt(b.length - 1) === '/') b = b.slice(0, -1);
-      return b || '';
-    }
-
-    function absUrl(path) {
-      var p = String(path || '');
-      if (/^https?:\/\//i.test(p)) return p;
-      if (p.charAt(0) !== '/') p = '/' + p;
-      var base = hxBase();
-      if (base && p.indexOf(base + '/') !== 0 && p !== base) p = base + p;
-      return window.location.origin + p;
-    }
-
     function doSaveDownload() {
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
@@ -1082,22 +1066,8 @@
       });
     }
 
-    function tryMsExcel(fileUrl) {
-      try {
-        // لا تُشفّر | و : — بروتوكول Office
-        var uri = 'ms-excel:ofe|u|' + fileUrl;
-        var a = document.createElement('a');
-        a.href = uri;
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        return true;
-      } catch (e) {
-        return false;
-      }
-    }
-
+    // 1) حاول فتح Excel مباشرة عبر السيرفر المحلي
+    // 2) إن فشل: رجوع للتنزيل الكلاسيكي (كان يعمل سابقاً)
     blobToBase64(blob)
       .then(function (b64) {
         return fetch('/api/excel/open', {
@@ -1106,36 +1076,25 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name: name, contentBase64: b64 }),
         }).then(function (r) {
-          return r.json().then(function (data) {
-            if (!r.ok || !data || !data.ok) {
-              throw new Error((data && data.error) || 'تعذر فتح Excel');
-            }
-            return data;
-          });
+          return r
+            .json()
+            .catch(function () {
+              return null;
+            })
+            .then(function (data) {
+              return { r: r, data: data };
+            });
         });
       })
-      .then(function (data) {
-        if (data.openedLocally) return;
-        var fileUrl = absUrl(data.url || '');
-        if (fileUrl && tryMsExcel(fileUrl)) return;
-        if (fileUrl) {
-          var w = null;
-          try {
-            w = window.open(fileUrl, '_blank');
-          } catch (eOpen) {
-            w = null;
-          }
-          if (!w) doSaveDownload();
+      .then(function (pack) {
+        var data = pack && pack.data;
+        if (data && data.ok && data.openedLocally) {
+          return; // فُتح في Excel على الجهاز
         }
+        // احتياطي موثوق: تنزيل الملف
+        doSaveDownload();
       })
       .catch(function () {
-        // احتياطي: فتح blob / تنزيل
-        if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
-          try {
-            window.navigator.msSaveOrOpenBlob(blob, name);
-            return;
-          } catch (eMs) {}
-        }
         doSaveDownload();
       });
   }
