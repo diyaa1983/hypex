@@ -1117,14 +1117,11 @@
     }
 
     // دائماً: تنزيل الملف في المتصفح (يعمل على localhost و static IP)
-    // ملاحظة: ms-excel: عبر http/IP العام يفشل غالباً مع Office — لا نستخدمه
     doSaveDownload();
 
-    // إن كان المتصفح على نفس جهاز السيرفر: افتح Excel محلياً في الخلفية
+    // فتح Excel محلياً فقط للملفات الصغيرة — الملفات الكبيرة تبطئ/تعلّق التحويل
+    if (opts.skipServerOpen || (blob && blob.size > 350000)) return;
     try {
-      var host = String(window.location.hostname || '');
-      var isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
-      // static IP لنفس السيرفر أو localhost فقط — الطلب يحدد على السيرفر هل نفس الجهاز
       if (typeof FileReader === 'undefined' || typeof fetch !== 'function') return;
       var reader = new FileReader();
       reader.onload = function () {
@@ -1132,8 +1129,8 @@
           var s = String(reader.result || '');
           var i = s.indexOf(',');
           var b64 = i >= 0 ? s.slice(i + 1) : s;
-          if (!b64 || b64.length > 8 * 1024 * 1024) return;
-          fetch('/api/excel/open', {
+          if (!b64 || b64.length > 2 * 1024 * 1024) return;
+          fetch((hxBase() || '') + '/api/excel/open', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },

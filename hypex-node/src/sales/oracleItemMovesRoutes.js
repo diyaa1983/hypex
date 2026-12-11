@@ -2483,9 +2483,14 @@ const handler = async (req, res) => {
       if (catMulti && itemMulti) {
         /* catMulti kept for future hooks */
       }
-      function openOraImvExcelBlob(blob, suggestedName, forceSave) {
+      function openOraImvExcelBlob(blob, suggestedName, opts) {
+        opts = opts || {};
+        if (typeof opts === 'boolean') opts = { forceSave: opts };
         if (typeof window.hypexOpenExcelBlob === 'function') {
-          window.hypexOpenExcelBlob(blob, suggestedName, { forceSave: !!forceSave });
+          window.hypexOpenExcelBlob(blob, suggestedName, {
+            forceSave: !!opts.forceSave,
+            skipServerOpen: opts.skipServerOpen !== false
+          });
           return;
         }
         var url = URL.createObjectURL(blob);
@@ -2499,245 +2504,347 @@ const handler = async (req, res) => {
       }
 
 
+
       function exportOraImvExcel(ev) {
-        try {
-          var wrapRoot =
-            document.getElementById('ora-imv-full-tables') ||
-            document.getElementById('ora-imv-screen-tables') ||
-            document.getElementById('ora-imv-result-tables') ||
-            document.querySelector('.ora-imv-result .ora-imv-tables') ||
-            document.querySelector('.ora-imv-result');
-          if (!wrapRoot) {
-            window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
+        if (window.__oraImvExcelBusy) return;
+        var wrapRoot =
+          document.getElementById('ora-imv-full-tables') ||
+          document.getElementById('ora-imv-result-tables') ||
+          document.getElementById('ora-imv-screen-tables') ||
+          document.querySelector('.ora-imv-result .ora-imv-tables') ||
+          document.querySelector('.ora-imv-result');
+        if (!wrapRoot) {
+          window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
+          return;
+        }
+        var sections = [];
+        Array.prototype.forEach.call(wrapRoot.children || [], function (el) {
+          if (!el || !el.classList) return;
+          if (el.classList.contains('ora-imv-rep-head')) {
+            var rt = String(el.textContent || '').replace(/\\s+/g, ' ').trim();
+            if (rt) sections.push({ type: 'rep', text: rt });
             return;
           }
-          var sections = [];
-          Array.prototype.forEach.call(wrapRoot.children || [], function (el) {
-            if (!el || !el.classList) return;
-            if (el.classList.contains('ora-imv-rep-head')) {
-              var rt = String(el.textContent || '').replace(/\\s+/g, ' ').trim();
-              if (rt) sections.push({ type: 'rep', text: rt });
-              return;
-            }
-            if (el.classList.contains('ora-imv-cat-block') || el.classList.contains('si-table-wrap')) {
-              var tb = el.querySelector ? el.querySelector('.ora-imv-table') : null;
-              if (tb) sections.push({ type: 'table', el: tb, rep: '' });
-              return;
-            }
-            if (el.classList.contains('ora-imv-table')) {
-              sections.push({ type: 'table', el: el, rep: '' });
-            }
-          });
-          if (!sections.length) {
-            var fallback = wrapRoot.querySelectorAll('.ora-imv-table');
-            Array.prototype.forEach.call(fallback, function (tb) {
-              sections.push({ type: 'table', el: tb, rep: '' });
-            });
-          }
-          if (!sections.length) {
-            window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
+          if (el.classList.contains('ora-imv-cat-block') || el.classList.contains('si-table-wrap')) {
+            var tb = el.querySelector ? el.querySelector('table.ora-imv-table, table') : null;
+            if (tb) sections.push({ type: 'table', el: tb, rep: '' });
             return;
           }
-          // اربط كل جدول بآخر اسم مندوب ظهر قبله
-          var curRep = '';
-          sections.forEach(function (s) {
-            if (s.type === 'rep') curRep = s.text;
-            else if (s.type === 'table') s.rep = curRep;
+        });
+        if (!sections.length) {
+          Array.prototype.forEach.call(wrapRoot.querySelectorAll('table.ora-imv-table'), function (tb) {
+            sections.push({ type: 'table', el: tb, rep: '' });
           });
-          function xmlEsc(s) {
-            return String(s == null ? '' : s)
-              .replace(/&/g, '&amp;')
-              .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;')
-              .replace(/"/g, '&quot;');
+        }
+        if (!sections.length) {
+          window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
+          return;
+        }
+        var curRep = '';
+        sections.forEach(function (s) {
+          if (s.type === 'rep') curRep = s.text;
+          else if (s.type === 'table') s.rep = curRep;
+        });
+        var tableCount = 0;
+        sections.forEach(function (s) { if (s.type === 'table') tableCount += 1; });
+        var estSec = Math.max(3, Math.min(90, Math.ceil(tableCount * 0.35) + 2));
+
+        function ensureBusyUi() {
+          var ov = document.getElementById('ora-imv-excel-busy');
+          if (ov) return ov;
+          ov = document.createElement('div');
+          ov.id = 'ora-imv-excel-busy';
+          ov.setAttribute('role', 'status');
+          ov.innerHTML =
+            '<div class="ora-imv-excel-busy-card">' +
+            '<div class="ora-imv-excel-busy-title">جاري التحويل إلى Excel</div>' +
+            '<div class="ora-imv-excel-busy-count" id="ora-imv-excel-count">—</div>' +
+            '<div class="ora-imv-excel-busy-bar"><span id="ora-imv-excel-bar"></span></div>' +
+            '<div class="ora-imv-excel-busy-sub" id="ora-imv-excel-sub">تحضير…</div>' +
+            '</div>';
+          document.body.appendChild(ov);
+          if (!document.getElementById('ora-imv-excel-busy-css')) {
+            var st = document.createElement('style');
+            st.id = 'ora-imv-excel-busy-css';
+            st.textContent =
+              '#ora-imv-excel-busy{position:fixed;inset:0;z-index:200000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;}' +
+              '.ora-imv-excel-busy-card{background:#fff;border:1px solid #94a3b8;border-radius:10px;padding:1.1rem 1.35rem;min-width:16rem;max-width:22rem;box-shadow:0 12px 40px rgba(15,23,42,.25);text-align:center;font-family:Arial,Helvetica,sans-serif;}' +
+              '.ora-imv-excel-busy-title{font-weight:800;color:#0f172a;font-size:1rem;margin-bottom:.35rem;}' +
+              '.ora-imv-excel-busy-count{font-size:2rem;font-weight:800;color:#1a4480;font-variant-numeric:tabular-nums;line-height:1.2;margin:.2rem 0 .55rem;}' +
+              '.ora-imv-excel-busy-bar{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;}' +
+              '.ora-imv-excel-busy-bar>span{display:block;height:100%;width:0%;background:#1a4480;transition:width .2s linear;}' +
+              '.ora-imv-excel-busy-sub{margin-top:.55rem;font-size:.82rem;color:#475569;}';
+            document.head.appendChild(st);
           }
-          function cellText(el) {
-            var raw = String(el.textContent || '').replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ').trim();
-            if (raw === '—' || raw === '-' || raw === '–' || raw === '−') return '';
-            return raw;
+          return ov;
+        }
+        function setBusy(progress01, leftSec, sub) {
+          var ov = ensureBusyUi();
+          ov.style.display = 'flex';
+          var c = document.getElementById('ora-imv-excel-count');
+          var b = document.getElementById('ora-imv-excel-bar');
+          var s = document.getElementById('ora-imv-excel-sub');
+          if (c) c.textContent = String(Math.max(0, leftSec));
+          if (b) b.style.width = Math.max(0, Math.min(100, Math.round(progress01 * 100))) + '%';
+          if (s) s.textContent = sub || '';
+        }
+        function hideBusy() {
+          window.__oraImvExcelBusy = 0;
+          var ov = document.getElementById('ora-imv-excel-busy');
+          if (ov) ov.style.display = 'none';
+          if (window.__oraImvExcelTick) {
+            clearInterval(window.__oraImvExcelTick);
+            window.__oraImvExcelTick = 0;
           }
-          function isNumCell(td, text) {
-            if (!text) return false;
-            if (td.classList && (td.classList.contains('si-num') || td.getAttribute('dir') === 'ltr')) return true;
-            return /^[+\\-]?[\\d,.]+$/.test(text);
-          }
-          function isBannerRow(tr) {
-            return !!(tr && tr.classList && tr.classList.contains('ora-imv-cat-banner'));
-          }
-          function emitCellXml(cell, style) {
-            var text = cellText(cell);
-            var span = Number(cell.getAttribute('colspan') || 1) || 1;
-            var merge = span > 1 ? ' ss:MergeAcross="' + (span - 1) + '"' : '';
-            if (!text) {
-              return { xml: '<Cell ss:StyleID="' + style + '"' + merge + '/>', span: span };
+        }
+
+        window.__oraImvExcelBusy = 1;
+        var left = estSec;
+        setBusy(0.02, left, 'جداول: 0 / ' + tableCount);
+        window.__oraImvExcelTick = setInterval(function () {
+          if (left > 0) left -= 1;
+          var c = document.getElementById('ora-imv-excel-count');
+          if (c) c.textContent = String(left);
+        }, 1000);
+
+        var forceSave = !!(ev && ev.shiftKey);
+        setTimeout(function () {
+          try {
+            function xmlEsc(s) {
+              return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
             }
-            if (style !== 'sHead' && style !== 'sBanner' && style !== 'sRep' && isNumCell(cell, text)) {
-              var cleaned = String(text).replace(/,/g, '');
-              if (cleaned.charAt(0) === '+') cleaned = cleaned.slice(1);
-              var n = Number(cleaned);
-              if (isFinite(n)) {
-                return {
-                  xml: '<Cell ss:StyleID="' + style + '"' + merge + '><Data ss:Type="Number">' + n + '</Data></Cell>',
-                  span: span
-                };
-              }
+            function normText(raw) {
+              var t = String(raw == null ? '' : raw).replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ').trim();
+              if (t === '—' || t === '-' || t === '–' || t === '−') return '';
+              return t;
             }
-            return {
-              xml: '<Cell ss:StyleID="' + style + '"' + merge + '><Data ss:Type="String">' + xmlEsc(text) + '</Data></Cell>',
-              span: span
-            };
-          }
-          function tableMatrix(table) {
-            var rows = [];
-            table.querySelectorAll('tr').forEach(function (tr) {
-              if (tr.hidden) return;
-              var cells = Array.prototype.slice.call(tr.children);
-              if (!cells.length) return;
-              var colCount = 0;
-              cells.forEach(function (c) { colCount += Number(c.getAttribute('colspan') || 1) || 1; });
-              rows.push({
-                cells: cells,
-                colCount: colCount,
-                isBanner: isBannerRow(tr),
-                isHead: !!(tr.closest('thead') || (cells[0] && cells[0].tagName === 'TH')),
-                isFoot: !!(tr.closest('tfoot') || (tr.classList && tr.classList.contains('si-total')))
-              });
-            });
-            return rows;
-          }
-          function emitRepRow(text, spanCols) {
-            var merge = spanCols > 1 ? ' ss:MergeAcross="' + (spanCols - 1) + '"' : '';
-            return '<Row><Cell ss:StyleID="sRep" ss:Index="1"' + merge + '><Data ss:Type="String">' + xmlEsc(text) + '</Data></Cell></Row>';
-          }
-          function emitMatrixPair(leftMat, leftW, rightMat, rightW, gapCols) {
-            var out = [];
-            var maxRows = Math.max(leftMat ? leftMat.length : 0, rightMat ? rightMat.length : 0);
-            var ri;
-            for (ri = 0; ri < maxRows; ri += 1) {
-              var parts = ['<Row>'];
-              var colPos = 1;
-              function pushRow(row) {
-                if (!row) return;
-                row.cells.forEach(function (cell) {
-                  var style = row.isBanner
-                    ? 'sBanner'
-                    : (row.isHead ? 'sHead' : (row.isFoot ? 'sFoot' : (isNumCell(cell, cellText(cell)) ? 'sNum' : 'sText')));
-                  var emitted = emitCellXml(cell, style);
-                  parts.push(emitted.xml.replace('<Cell ', '<Cell ss:Index="' + colPos + '" '));
-                  colPos += emitted.span;
+            function isNumText(text, preferNum) {
+              if (!text) return false;
+              if (preferNum) return /^[+\\-]?[\\d,.]+$/.test(text);
+              return /^[+\\-]?[\\d,.]+$/.test(text);
+            }
+            function tableMatrixLite(table) {
+              var rows = [];
+              var trs = table.rows || [];
+              var ti;
+              for (ti = 0; ti < trs.length; ti += 1) {
+                var tr = trs[ti];
+                if (tr.hidden) continue;
+                var cells = tr.cells || [];
+                if (!cells.length) continue;
+                var outCells = [];
+                var colCount = 0;
+                var cj;
+                for (cj = 0; cj < cells.length; cj += 1) {
+                  var c = cells[cj];
+                  var span = Number(c.colSpan || 1) || 1;
+                  colCount += span;
+                  var text = normText(c.textContent);
+                  var preferNum = !!(c.classList && (c.classList.contains('si-num') || c.getAttribute('dir') === 'ltr'));
+                  outCells.push({
+                    text: text,
+                    span: span,
+                    isNum: isNumText(text, preferNum),
+                    isTh: c.tagName === 'TH'
+                  });
+                }
+                var inThead = !!(tr.parentElement && tr.parentElement.tagName === 'THEAD');
+                var inTfoot = !!(tr.parentElement && tr.parentElement.tagName === 'TFOOT');
+                rows.push({
+                  cells: outCells,
+                  colCount: colCount,
+                  isBanner: !!(tr.classList && tr.classList.contains('ora-imv-cat-banner')),
+                  isHead: inThead || (outCells[0] && outCells[0].isTh),
+                  isFoot: inTfoot || !!(tr.classList && tr.classList.contains('si-total'))
                 });
               }
-              pushRow(leftMat && leftMat[ri]);
-              if (rightMat) {
-                colPos = 1 + leftW + gapCols;
-                pushRow(rightMat[ri]);
+              return rows;
+            }
+            function emitCell(cell, style, colPos) {
+              var merge = cell.span > 1 ? ' ss:MergeAcross="' + (cell.span - 1) + '"' : '';
+              var idx = ' ss:Index="' + colPos + '"';
+              if (!cell.text) return '<Cell ss:StyleID="' + style + '"' + idx + merge + '/>';
+              if (style !== 'sHead' && style !== 'sBanner' && style !== 'sRep' && cell.isNum) {
+                var cleaned = String(cell.text).replace(/,/g, '');
+                if (cleaned.charAt(0) === '+') cleaned = cleaned.slice(1);
+                var n = Number(cleaned);
+                if (isFinite(n)) {
+                  return '<Cell ss:StyleID="' + style + '"' + idx + merge + '><Data ss:Type="Number">' + n + '</Data></Cell>';
+                }
               }
-              parts.push('</Row>');
-              out.push(parts.join(''));
+              return '<Cell ss:StyleID="' + style + '"' + idx + merge + '><Data ss:Type="String">' + xmlEsc(cell.text) + '</Data></Cell>';
             }
-            return out;
-          }
-
-          var SIDE_BY_SIDE = 2;
-          var GAP_COLS = 3;
-          var rowsXml = [];
-          var maxCols = 1;
-          var i = 0;
-          var lastRepEmitted = '';
-          while (i < sections.length) {
-            if (sections[i].type === 'rep') {
-              i += 1;
-              continue;
+            function emitRepRow(text, spanCols) {
+              var merge = spanCols > 1 ? ' ss:MergeAcross="' + (spanCols - 1) + '"' : '';
+              return '<Row><Cell ss:StyleID="sRep" ss:Index="1"' + merge + '><Data ss:Type="String">' + xmlEsc(text) + '</Data></Cell></Row>';
             }
-            // اجمع جداول متتالية حتى مندوب تالي
-            var batch = [];
-            var batchRep = sections[i].rep || '';
-            while (i < sections.length) {
-              if (sections[i].type === 'rep') break;
-              if (sections[i].type === 'table') {
-                if (batch.length && sections[i].rep && sections[i].rep !== batchRep) break;
-                batch.push(sections[i]);
-                if (!batchRep && sections[i].rep) batchRep = sections[i].rep;
+            function emitMatrixPair(leftMat, leftW, rightMat, gapCols) {
+              var out = [];
+              var maxRows = Math.max(leftMat ? leftMat.length : 0, rightMat ? rightMat.length : 0);
+              var ri;
+              for (ri = 0; ri < maxRows; ri += 1) {
+                var parts = ['<Row>'];
+                var colPos = 1;
+                function pushRow(row) {
+                  if (!row) return;
+                  var k;
+                  for (k = 0; k < row.cells.length; k += 1) {
+                    var cell = row.cells[k];
+                    var style = row.isBanner
+                      ? 'sBanner'
+                      : (row.isHead ? 'sHead' : (row.isFoot ? 'sFoot' : (cell.isNum ? 'sNum' : 'sText')));
+                    parts.push(emitCell(cell, style, colPos));
+                    colPos += cell.span;
+                  }
+                }
+                pushRow(leftMat && leftMat[ri]);
+                if (rightMat) {
+                  colPos = 1 + leftW + gapCols;
+                  pushRow(rightMat[ri]);
+                }
+                parts.push('</Row>');
+                out.push(parts.join(''));
               }
-              i += 1;
-            }
-            if (!batch.length) continue;
-            var mats = batch.map(function (s) { return tableMatrix(s.el); });
-            var widths = mats.map(function (m) {
-              var w = 1;
-              m.forEach(function (r) { if (r.colCount > w) w = r.colCount; });
-              return w;
-            });
-            var pairW = 0;
-            var pi;
-            for (pi = 0; pi < mats.length; pi += SIDE_BY_SIDE) {
-              var lw = widths[pi] || 1;
-              var rw = mats[pi + 1] ? (widths[pi + 1] || 1) : 0;
-              var total = rw ? lw + GAP_COLS + rw : lw;
-              if (total > pairW) pairW = total;
-            }
-            if (pairW > maxCols) maxCols = pairW;
-
-            if (batchRep && batchRep !== lastRepEmitted) {
-              rowsXml.push(emitRepRow(batchRep, Math.max(pairW, 9)));
-              lastRepEmitted = batchRep;
-            } else if (rowsXml.length) {
-              rowsXml.push('<Row/>');
+              return out;
             }
 
-            for (pi = 0; pi < mats.length; pi += SIDE_BY_SIDE) {
-              if (pi > 0) rowsXml.push('<Row/>');
-              var left = mats[pi];
-              var right = mats[pi + 1] || null;
-              var leftW = widths[pi] || 1;
-              var rightW = right ? (widths[pi + 1] || 1) : 0;
-              var pairCols = right ? leftW + GAP_COLS + rightW : leftW;
+            var SIDE_BY_SIDE = 2;
+            var GAP_COLS = 3;
+            var rowsXml = [];
+            var maxCols = 9;
+            var i = 0;
+            var lastRepEmitted = '';
+            var doneTables = 0;
+            var pairInRep = 0;
+
+            function nextTables(n) {
+              var out = [];
+              while (i < sections.length && out.length < n) {
+                if (sections[i].type === 'rep') {
+                  if (out.length) break;
+                  i += 1;
+                  continue;
+                }
+                if (sections[i].type === 'table') {
+                  if (out.length && sections[i].rep && out[0].rep && sections[i].rep !== out[0].rep) break;
+                  out.push(sections[i]);
+                }
+                i += 1;
+              }
+              return out;
+            }
+
+            function processMore() {
+              var pair = nextTables(SIDE_BY_SIDE);
+              if (!pair.length) {
+                finish();
+                return;
+              }
+              var batchRep = pair[0].rep || '';
+              var mats = pair.map(function (s) { return tableMatrixLite(s.el); });
+              var widths = mats.map(function (m) {
+                var w = 1;
+                var r;
+                for (r = 0; r < m.length; r += 1) if (m[r].colCount > w) w = m[r].colCount;
+                return w;
+              });
+              var leftW = widths[0] || 1;
+              var rightW = mats[1] ? (widths[1] || 1) : 0;
+              var pairCols = rightW ? leftW + GAP_COLS + rightW : leftW;
               if (pairCols > maxCols) maxCols = pairCols;
-              // إن وُجد مندوب مختلف لنفس الزوج (نادر) — تجاهل
-              Array.prototype.push.apply(rowsXml, emitMatrixPair(left, leftW, right, rightW, GAP_COLS));
+              if (batchRep && batchRep !== lastRepEmitted) {
+                rowsXml.push(emitRepRow(batchRep, Math.max(pairCols, 9)));
+                lastRepEmitted = batchRep;
+                pairInRep = 0;
+              } else if (rowsXml.length && pairInRep > 0) {
+                rowsXml.push('<Row/>');
+              } else if (rowsXml.length && !batchRep) {
+                rowsXml.push('<Row/>');
+              }
+              Array.prototype.push.apply(
+                rowsXml,
+                emitMatrixPair(mats[0], leftW, mats[1] || null, GAP_COLS)
+              );
+              pairInRep += 1;
+              doneTables += pair.length;
+              setBusy(
+                Math.min(0.95, doneTables / Math.max(1, tableCount)),
+                left,
+                'جداول: ' + doneTables + ' / ' + tableCount
+              );
+              if (i < sections.length) {
+                setTimeout(processMore, 0);
+                return;
+              }
+              finish();
             }
-            rowsXml.push('<Row/>');
-          }
 
-          var colXml = [];
-          for (var ci = 0; ci < maxCols; ci += 1) {
-            colXml.push('<Column ss:AutoFitWidth="1" ss:Width="72"/>');
+            function finish() {
+              try {
+                var colXml = [];
+                var ci;
+                for (ci = 0; ci < maxCols; ci += 1) {
+                  colXml.push('<Column ss:AutoFitWidth="1" ss:Width="70"/>');
+                }
+                var nl = '\\n';
+                var border =
+                  '<Borders>' +
+                  '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+                  '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+                  '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+                  '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+                  '</Borders>';
+                var xml =
+                  '<?xml version="1.0"?>' + nl +
+                  '<?mso-application progid="Excel.Sheet"?>' + nl +
+                  '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
+                  ' xmlns:o="urn:schemas-microsoft-com:office:office"' + nl +
+                  ' xmlns:x="urn:schemas-microsoft-com:office:excel"' + nl +
+                  ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
+                  ' xmlns:html="http://www.w3.org/TR/REC-html40">' + nl +
+                  '<Styles>' + nl +
+                  '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/></Style>' + nl +
+                  '<Style ss:ID="sHead"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#C5D6EA" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
+                  '<Style ss:ID="sText"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="9"/>' + border + '</Style>' + nl +
+                  '<Style ss:ID="sNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="9"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
+                  '<Style ss:ID="sFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="9" ss:Bold="1"/><Interior ss:Color="#EEF2F7" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
+                  '<Style ss:ID="sBanner"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1A4480" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
+                  '<Style ss:ID="sRep"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="12" ss:Bold="1"/><Interior ss:Color="#DBE7F5" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
+                  '</Styles>' + nl +
+                  '<Worksheet ss:Name="item-moves">' +
+                  '<Table ss:ExpandedColumnCount="' + maxCols + '" ss:FullColumns="1">' +
+                  colXml.join('') +
+                  rowsXml.join('') +
+                  '</Table>' +
+                  '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><DisplayRightToLeft/></WorksheetOptions>' +
+                  '</Worksheet></Workbook>';
+                setBusy(1, 0, 'تنزيل الملف…');
+                var blob = new Blob([String.fromCharCode(0xFEFF) + xml], {
+                  type: 'application/vnd.ms-excel;charset=utf-8'
+                });
+                openOraImvExcelBlob(blob, 'كشف-حركات-مادة.xls', {
+                  forceSave: forceSave,
+                  skipServerOpen: true
+                });
+                setTimeout(hideBusy, 400);
+              } catch (e2) {
+                hideBusy();
+                console.error('ora-imv excel finish', e2);
+                window.alert('تعذر إنشاء ملف Excel. أعد عرض التقرير ثم حاول مرة أخرى.');
+              }
+            }
+
+            processMore();
+          } catch (err) {
+            hideBusy();
+            console.error('ora-imv excel', err);
+            window.alert('تعذر إنشاء ملف Excel. أعد عرض التقرير ثم حاول مرة أخرى.');
           }
-          var nl = '\\n';
-          var border = '<Borders>' +
-            '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
-            '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
-            '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
-            '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
-            '</Borders>';
-          var xml =
-            '<?xml version="1.0"?>' + nl +
-            '<?mso-application progid="Excel.Sheet"?>' + nl +
-            '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
-            ' xmlns:o="urn:schemas-microsoft-com:office:office"' + nl +
-            ' xmlns:x="urn:schemas-microsoft-com:office:excel"' + nl +
-            ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
-            ' xmlns:html="http://www.w3.org/TR/REC-html40">' + nl +
-            '<DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Language>ar-SA</Language></DocumentProperties>' + nl +
-            '<Styles>' + nl +
-            '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="11"/></Style>' + nl +
-            '<Style ss:ID="sHead"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1"/><Interior ss:Color="#C5D6EA" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
-            '<Style ss:ID="sText"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10"/>' + border + '</Style>' + nl +
-            '<Style ss:ID="sNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
-            '<Style ss:ID="sFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#EEF2F7" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
-            '<Style ss:ID="sBanner"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1A4480" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
-            '<Style ss:ID="sRep"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="12" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#DBE7F5" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
-            '</Styles>' + nl +
-            '<Worksheet ss:Name="item-moves">' +
-            '<Table ss:ExpandedColumnCount="' + maxCols + '" ss:FullColumns="1">' + colXml.join('') + rowsXml.join('') + '</Table>' +
-            '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><DisplayRightToLeft/></WorksheetOptions>' +
-            '</Worksheet></Workbook>';
-          var blob = new Blob([String.fromCharCode(0xFEFF) + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
-          openOraImvExcelBlob(blob, 'كشف-حركات-مادة.xls', !!(ev && ev.shiftKey));
-        } catch (err) {
-          console.error('ora-imv excel', err);
-          window.alert('تعذر إنشاء ملف Excel. أعد عرض التقرير ثم حاول مرة أخرى.');
-        }
+        }, 30);
       }
 
       var excelBtn = document.getElementById('ora-imv-excel-btn');
