@@ -1618,7 +1618,7 @@ const handler = async (req, res) => {
       ${leadHtml}
       </div>
       ${errHtml}
-      <div class="si-print-area report-sales-result ora-imv-result">${run ? tableHtml : ''}</div>
+      <div class="si-print-area report-sales-result ora-imv-result ora-imv-mode-${mode}">${run ? tableHtml : ''}</div>
     </div>
     <style>
       .ora-imv-tables {
@@ -1653,19 +1653,30 @@ const handler = async (req, res) => {
         box-sizing: border-box;
         border-radius: 4px;
         position: relative;
-        z-index: 1;
-        isolation: isolate;
+        z-index: 0;
+        overflow-x: auto !important;
+        overflow-y: visible !important;
       }
-      /* فئة أخيرة وحدها: عرض كامل */
-      .ora-imv-tables > .ora-imv-cat-block:last-child:nth-child(odd) {
+      /* فئة أخيرة وحدها بين جداول الفئات فقط (يتجاهل عنوان المندوب) */
+      .ora-imv-tables > .ora-imv-cat-block:nth-last-child(1 of .ora-imv-cat-block):nth-child(odd of .ora-imv-cat-block) {
         grid-column: 1 / -1;
+      }
+      /* التفصيلي: جدول بعرض كامل لتفادي التراكب (أعمدة كثيرة) */
+      .ora-imv-mode-detail .ora-imv-tables {
+        grid-template-columns: 1fr;
+        column-gap: 0;
+        row-gap: 1.25rem;
+      }
+      .ora-imv-mode-detail .ora-imv-tables > .ora-imv-cat-block {
+        grid-column: 1 / -1 !important;
+        max-width: 100% !important;
       }
       @media (max-width: 900px) {
         .ora-imv-tables {
           grid-template-columns: 1fr;
           column-gap: 0;
         }
-        .ora-imv-tables > .ora-imv-cat-block:last-child:nth-child(odd) {
+        .ora-imv-tables > .ora-imv-cat-block:nth-last-child(1 of .ora-imv-cat-block):nth-child(odd of .ora-imv-cat-block) {
           grid-column: auto;
         }
       }
@@ -1681,8 +1692,8 @@ const handler = async (req, res) => {
           max-width: 100% !important;
           width: 100% !important;
         }
-        .ora-imv-tables > .ora-imv-cat-block:last-child:nth-child(odd) {
-          grid-column: auto;
+        .ora-imv-tables > .ora-imv-cat-block {
+          grid-column: auto !important;
         }
         .ora-imv-result .ora-imv-cat-block .ora-imv-table {
           width: 100% !important;
@@ -1997,15 +2008,22 @@ const handler = async (req, res) => {
       .ora-imv-result .ora-imv-cat-block.si-table-wrap {
         border: 1px solid #64748b;
         background: #fff;
-        overflow: auto !important;
-        max-width: 100% !important;
-      }
-      .ora-imv-result .ora-imv-cat-block .ora-imv-table {
-        width: 100% !important;
+        overflow-x: auto !important;
+        overflow-y: visible !important;
         max-width: 100% !important;
         min-width: 0 !important;
+      }
+      .ora-imv-result .ora-imv-cat-block .ora-imv-table {
+        width: max-content !important;
+        max-width: none !important;
+        min-width: 100% !important;
         table-layout: auto !important;
         font-size: 0.62rem !important;
+      }
+      .ora-imv-mode-detail .ora-imv-result .ora-imv-cat-block .ora-imv-table,
+      .ora-imv-mode-detail .ora-imv-cat-block .ora-imv-table {
+        width: max-content !important;
+        min-width: 100% !important;
       }
       .ora-imv-result .ora-imv-cat-block .ora-imv-table th,
       .ora-imv-result .ora-imv-cat-block .ora-imv-table td {
