@@ -643,8 +643,8 @@ const handler = async (req, res) => {
     }
     reps.sort((a, b) => String(a.name_ar).localeCompare(String(b.name_ar), 'ar'));
 
-    // نفس منطق مجاميع الفئات: عند اختيار مندوب = عملاء المندوب في هايبكس (CUST_ACC)
-    // بدون مندوب = حسب MAN_NUM في فاتورة Oracle
+    // مندوب محدد أو كل المناديب: مبيعات عملاء المندوب في هايبكس (CUST_ACC)
+    // حتى لا تختفي مبيعات عملاء مربوطين عندما يكون MAN_NUM في Oracle فارغاً/مختلفاً
     const addRepCodeKeys = (set, code) => {
       const raw = String(code || '').trim();
       if (!raw) return;
@@ -707,9 +707,14 @@ const handler = async (req, res) => {
       seenAcc.add(acc);
       custAccs.push(acc);
     };
-    if (oracleRepNos.length > 0) {
+    // قائمة المندوبين المستهدفين: المحددون، أو كل مناديب القائمة عند «كل المناديب»
+    const targetRepNos =
+      oracleRepNos.length > 0
+        ? oracleRepNos.slice()
+        : reps.map((r) => Number(r.id) || 0).filter((n) => n > 0);
+    if (targetRepNos.length > 0) {
       filterOracleRep = false;
-      const wantReps = new Set(oracleRepNos.map((n) => String(n)));
+      const wantReps = new Set(targetRepNos.map((n) => String(n)));
       for (const c of customers || []) {
         const cid = Number(c.id) || 0;
         if (!cid) continue;
@@ -725,6 +730,10 @@ const handler = async (req, res) => {
         if (!linkedMan) continue;
         pushAcc(c, linkedMan);
       }
+    }
+    // إن لم يوجد ربط هايبكس إطلاقاً — ارجع لـ MAN_NUM في Oracle
+    if (!custAccs.length) {
+      filterOracleRep = true;
     }
 
     const mapOraRow = (r) => {
@@ -828,21 +837,51 @@ const handler = async (req, res) => {
     if (run) {
       if (oracleRepNos.length && !custAccs.length) {
         err = 'لا يوجد عملاء مربوطون بالمندوب المحدد في هايبكس، أو حساباتهم غير مربوطة بـ Oracle.';
-      } else if (custAccs.length > 1500) {
-        err = 'عدد العملاء المحددين كبير جداً. اختر مندوباً واحداً أو قلّل النطاق.';
       }
-      const data = err
-        ? null
-        : await accNative.run('oracle_rep_item_sales', uid, {
-            from: range.from,
-            to: range.to,
-            store,
+      const ACC_CHUNK = 800;
+      const fetchItemSalesChunks = async () => {
+        const base = {
+          from: range.from,
+          to: range.to,
+          store,
+          cat_names: [],
+          year_months: period.yearMonths,
+        };
+        if (filterOracleRep || !custAccs.length) {
+          return accNative.run('oracle_rep_item_sales', uid, {
+            ...base,
             rep_no: filterOracleRep && oracleRepNos.length === 1 ? oracleRepNos[0] : null,
-            cust_accs: custAccs,
-            cat_names: [],
-            year_months: period.yearMonths,
-            filter_oracle_rep: filterOracleRep,
+            cust_accs: [],
+            filter_oracle_rep: true,
           });
+        }
+        const chunks = [];
+        for (let i = 0; i < custAccs.length; i += ACC_CHUNK) {
+          chunks.push(custAccs.slice(i, i + ACC_CHUNK));
+        }
+        const merged = {
+          ok: true,
+          rows: [],
+          return_rows: [],
+          invoice_discounts: [],
+        };
+        for (const chunk of chunks) {
+          const part = await accNative.run('oracle_rep_item_sales', uid, {
+            ...base,
+            rep_no: null,
+            cust_accs: chunk,
+            filter_oracle_rep: false,
+          });
+          if (!part || part.ok === false) return part;
+          merged.rows.push(...(Array.isArray(part.rows) ? part.rows : []));
+          merged.return_rows.push(...(Array.isArray(part.return_rows) ? part.return_rows : []));
+          merged.invoice_discounts.push(
+            ...(Array.isArray(part.invoice_discounts) ? part.invoice_discounts : [])
+          );
+        }
+        return merged;
+      };
+      const data = err ? null : await fetchItemSalesChunks();
       if (!err && (!data || data.ok === false)) {
         let rawErr = String(data?.error || data?.message || 'تعذر الاتصال بـ Oracle.');
         if (rawErr.length > 320) rawErr = `${rawErr.slice(0, 320)}…`;
@@ -863,7 +902,7 @@ const handler = async (req, res) => {
         net = await enrichCatFromLocal(net);
         // خصم الفاتورة على كل بنود الفاتورة قبل تصفية الفئة (مثل مجاميع الفئات)
         allocateLineDiscounts(net, data.invoice_discounts);
-        // نفس مجاميع الفئات: صفوف المندوب بعد mapOraRow (ربط CUST_ACC)
+        // صفوف المندوب بعد mapOraRow (ربط CUST_ACC) — المحددون فقط
         if (oracleRepNos.length > 0 && filterOracleRep === false) {
           const allowReps = new Set(oracleRepNos.map(Number));
           net = net.filter((r) => allowReps.has(Number(r.rep_no) || 0));
@@ -1107,7 +1146,9 @@ const handler = async (req, res) => {
       ? ` · مندوب: ${oracleRepNos
           .map((n) => reps.find((r) => Number(r.id) === n)?.name_ar || n)
           .join('، ')} · ربط هايبكس (${custAccs.length} عميل)`
-      : '';
+      : custAccs.length
+        ? ` · كل المناديب · ربط هايبكس (${custAccs.length} عميل)`
+        : '';
     const compareNote = yearCompare
       ? ` · مقارنة سنوات: ${compareYears.join(' و ')}${monthNote}${dayNote}`
       : compareYears.length === 1
@@ -1459,8 +1500,8 @@ const handler = async (req, res) => {
       : '';
 
     const periodLabel = `${isoToDmy(range.from)} → ${isoToDmy(range.to)}`;
-    const scopeHint = oracleRepNos.length
-      ? `<p class="muted no-print ora-imv-scope-hint" style="margin:.25rem 0 .55rem;font-size:.82rem">نطاق المندوب = كل مبيعات عملاء المندوب المربوطين في هايبكس (مثل مجاميع الفئات). المبلغ = قبل خصم الفاتورة · الخصم = نصيب السطر من VOU_DISC · الصافي = المبلغ − الخصم (يقارن مع «الصافي» في مجاميع الفئات).</p>`
+    const scopeHint = custAccs.length
+      ? `<p class="muted no-print ora-imv-scope-hint" style="margin:.25rem 0 .55rem;font-size:.82rem">نطاق المندوب = كل مبيعات عملاء المندوب المربوطين في هايبكس (مثل مجاميع الفئات) — بما في ذلك «كل المناديب». المبلغ = قبل خصم الفاتورة · الخصم = نصيب السطر من VOU_DISC · الصافي = المبلغ − الخصم (يقارن مع «الصافي» في مجاميع الفئات).</p>`
       : '';
     const leadHtml = `<p class="si-lead ora-imv-lead">فترة ${esc(
       periodLabel
