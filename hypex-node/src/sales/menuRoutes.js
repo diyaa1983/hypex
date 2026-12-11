@@ -5362,6 +5362,10 @@ const oracleRepItemsHandler = async (req, res) => {
                 <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>كل الفئات</button>
                 ${oraHiddenInputs('category_id', categoryIds)}
                 <div class="ora-multi-panel" data-ora-multi-panel hidden>
+                  <div class="ora-multi-actions">
+                    <button type="button" data-ora-all>تحديد الكل</button>
+                    <button type="button" data-ora-none>كل الفئات</button>
+                  </div>
                   <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن فئة…" autocomplete="off">
                   <div class="ora-multi-list" data-ora-multi-list></div>
                 </div>
