@@ -1838,30 +1838,43 @@ const handler = async (req, res) => {
         max-width: 100% !important;
       }
       .ora-imv-result .ora-imv-cat-block .ora-imv-table {
-        width: max-content !important;
-        min-width: 100% !important;
-        max-width: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
         table-layout: auto !important;
+        font-size: 0.62rem !important;
       }
       .ora-imv-result .ora-imv-cat-block .ora-imv-table th,
       .ora-imv-result .ora-imv-cat-block .ora-imv-table td {
-        font-size: 0.78rem;
-        padding: 0.32rem 0.4rem;
+        font-size: 0.62rem !important;
+        padding: 0.18rem 0.22rem !important;
         white-space: nowrap !important;
         overflow-wrap: normal !important;
         word-break: keep-all !important;
+        line-height: 1.25 !important;
       }
       .ora-imv-result .ora-imv-cat-block .ora-imv-table td.ora-imv-name,
       .ora-imv-result .ora-imv-cat-block .ora-imv-table th[data-sort="name"] {
         white-space: normal !important;
-        min-width: 8rem;
-        max-width: 14rem;
+        min-width: 5.5rem;
+        max-width: 9rem;
+        font-size: 0.62rem !important;
       }
       .ora-imv-result .ora-imv-cat-block .ora-imv-table td.ora-imv-bc,
       .ora-imv-result .ora-imv-cat-block .ora-imv-table th[data-sort="barcode"] {
         white-space: nowrap !important;
         font-variant-numeric: tabular-nums;
-        min-width: 8.5rem;
+        font-size: 0.58rem !important;
+        letter-spacing: -0.02em;
+      }
+      .ora-imv-result .ora-imv-cat-block .ora-imv-table thead tr.ora-imv-cat-banner th {
+        font-size: 0.72rem !important;
+        padding: 0.28rem 0.35rem !important;
+      }
+      .ora-imv-result .ora-imv-cat-block .ora-imv-table thead tr:not(.ora-imv-cat-banner) th {
+        font-size: 0.58rem !important;
+        padding: 0.16rem 0.18rem !important;
+        line-height: 1.2 !important;
       }
       /* منع التصاق/تراكب العناوين اللاصقة بين جدولين متجاورين */
       .ora-imv-page .ora-imv-tables .ora-imv-table thead th {
@@ -1880,11 +1893,11 @@ const handler = async (req, res) => {
       }
       .ora-imv-table th,
       .ora-imv-table td {
-        font-size: 0.82rem;
+        font-size: 0.68rem;
         border: 1px solid #94a3b8;
         border-top-width: 0;
         border-inline-start-width: 0;
-        padding: 0.38rem 0.5rem;
+        padding: 0.22rem 0.28rem;
         vertical-align: middle;
         background: #fff;
       }
@@ -1945,10 +1958,10 @@ const handler = async (req, res) => {
         background: #1e3a5f;
         color: #fff;
         text-align: center;
-        font-size: 0.95rem;
+        font-size: 0.78rem;
         font-weight: 800;
-        letter-spacing: 0.02em;
-        padding: 0.55rem 0.75rem;
+        letter-spacing: 0.01em;
+        padding: 0.35rem 0.45rem;
         border: 1px solid #1e3a5f;
       }
       /* يغطي قواعد sales-2027 (rgba + backdrop-filter) وora-global (gradient + top موحّد) */
