@@ -427,6 +427,7 @@
       '.si-hero,.sidebar,.no-print,.si-rail,.ora-filters,.si-btn{display:none!important}' +
       /* كشف حركات مادة: كل فئة جدول كامل العرض في الطباعة/PDF لتجنّب فراغ الصفحات */ +
       '.ora-imv-tables{display:block!important;width:100%!important;margin:0!important;padding:0!important}' +
+      '.ora-imv-rep-head{display:block!important;width:100%!important;margin:8px 0 4px!important;padding:4px 6px!important;font:800 11pt Arial,Helvetica,sans-serif!important;color:#0f172a!important;background:#dbe7f5!important;border:1px solid #94a3b8!important;border-right:3px solid #1a4480!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-after:avoid}' +
       '.ora-imv-print-gap{height:10px!important;margin:0!important;padding:0!important;border:0!important;page-break-inside:avoid;break-inside:avoid}' +
       '.ora-imv-cat-block,.ora-imv-print-stack,.ora-imv-result .ora-imv-cat-block.si-table-wrap{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;overflow:visible!important;border:1px solid #334155!important;box-sizing:border-box!important;page-break-inside:auto!important;break-inside:auto!important}' +
       '.ora-imv-table{width:100%!important;max-width:100%!important;table-layout:auto!important;border-collapse:collapse!important;font-size:7.5pt!important;page-break-inside:auto!important}' +

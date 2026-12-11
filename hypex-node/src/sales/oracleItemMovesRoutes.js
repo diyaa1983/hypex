@@ -594,7 +594,9 @@ const handler = async (req, res) => {
     );
     const range = { from: period.from, to: period.to };
     const compareYears = [...period.years];
-    const yearCompare = compareYears.length > 1;
+    // سنتان فأكثر → جدول مستقل لكل سنة (بدل أعمدة المقارنة)
+    const splitByYear = compareYears.length > 1;
+    const yearCompare = false;
     const reportMonths = [...period.months];
     const reportDays = [...period.days];
     const mdFrom = reportMonths.length
@@ -1177,9 +1179,10 @@ const handler = async (req, res) => {
 
     // فئة واحدة محددة → جدول واحد؛ كل الفئات أو فئتان+ → جدول لكل فئة
     const splitByCategory = allowCatNames.size !== 1;
-    // مندوبان فأكثر → جدول لكل مندوب (مع اسمه في الترويسة)
+    // مندوبان فأكثر → اسم المندوب فوق الجداول ثم جداول الفئات/السنوات
     const splitByRep = oracleRepNos.length >= 2;
     const repOrderIndex = new Map(oracleRepNos.map((n, i) => [Number(n), i]));
+    const yearOrderIndex = new Map(compareYears.map((y, i) => [Number(y), i]));
     const repLabelOf = (r) => {
       const no = Number(r.rep_no) || 0;
       const nm = String(r.rep_name || '').trim();
@@ -1188,32 +1191,61 @@ const handler = async (req, res) => {
       return fromList || (no > 0 ? `مندوب ${no}` : 'بدون مندوب');
     };
     const catLabelOf = (r) => String(r.cat_name || '').trim() || 'بدون فئة';
+    const noteForGroup = (year) => {
+      const y =
+        year && Number(year) >= 2000
+          ? Number(year)
+          : compareYears.length === 1
+            ? compareYears[0]
+            : 0;
+      const yNote = y ? ` · سنة ${y}` : '';
+      return `${yNote}${monthNote}${dayNote}`;
+    };
+    const bannerForGroup = (g) => {
+      const parts = [];
+      if (splitByCategory) parts.push(g.cat || 'بدون فئة');
+      else if (!splitByRep && !splitByYear) parts.push(catHeadLabel);
+      else if (!splitByCategory && catHeadLabel && catHeadLabel !== 'كل الفئات') parts.push(catHeadLabel);
+      if (!parts.length) parts.push(splitByCategory ? 'بدون فئة' : 'المواد');
+      return parts.join(' — ');
+    };
     const buildReportGroups = () => {
       const lines = detailRows || [];
-      if (!splitByCategory && !splitByRep) {
-        const banner = splitByRep
-          ? repLabelOf(lines[0] || {})
-          : catHeadLabel;
-        return [{ banner, lines, repNo: Number(lines[0]?.rep_no) || 0, cat: catLabelOf(lines[0] || {}) }];
+      if (!splitByCategory && !splitByRep && !splitByYear) {
+        return [
+          {
+            banner: catHeadLabel,
+            lines,
+            repNo: Number(lines[0]?.rep_no) || 0,
+            rep: splitByRep ? repLabelOf(lines[0] || {}) : '',
+            cat: catLabelOf(lines[0] || {}),
+            year: compareYears.length === 1 ? compareYears[0] : 0,
+          },
+        ];
       }
       const map = new Map();
       for (const r of lines) {
         const repNo = Number(r.rep_no) || 0;
         const rep = splitByRep ? repLabelOf(r) : '';
         const cat = splitByCategory ? catLabelOf(r) : '';
-        const key = splitByRep && splitByCategory ? `${repNo}\t${rep}\t${cat}` : splitByRep ? `${repNo}\t${rep}` : cat;
+        const year = splitByYear ? yearOfRow(r) : 0;
+        if (splitByYear && (!year || !yearOrderIndex.has(year))) continue;
+        const key = [splitByRep ? `${repNo}|${rep}` : '', splitByCategory ? cat : '', splitByYear ? String(year) : '']
+          .join('\t');
         if (!map.has(key)) {
-          const banner =
-            splitByRep && splitByCategory
-              ? `${rep} — ${cat}`
-              : splitByRep
-                ? rep
-                : cat;
-          map.set(key, { banner, lines: [], repNo, rep, cat });
+          map.set(key, {
+            banner: '',
+            lines: [],
+            repNo,
+            rep,
+            cat: cat || (splitByCategory ? 'بدون فئة' : ''),
+            year: year || 0,
+          });
         }
         map.get(key).lines.push(r);
       }
       const list = [...map.values()];
+      for (const g of list) g.banner = bannerForGroup(g);
       list.sort((a, b) => {
         if (splitByRep) {
           const ia = repOrderIndex.has(a.repNo) ? repOrderIndex.get(a.repNo) : 9999;
@@ -1221,6 +1253,11 @@ const handler = async (req, res) => {
           if (ia !== ib) return ia - ib;
           const rn = String(a.rep || '').localeCompare(String(b.rep || ''), 'ar');
           if (rn) return rn;
+        }
+        if (splitByYear) {
+          const ia = yearOrderIndex.has(a.year) ? yearOrderIndex.get(a.year) : 9999;
+          const ib = yearOrderIndex.has(b.year) ? yearOrderIndex.get(b.year) : 9999;
+          if (ia !== ib) return ia - ib;
         }
         if (splitByCategory) {
           if (a.cat === 'بدون فئة') return 1;
@@ -1231,14 +1268,15 @@ const handler = async (req, res) => {
       });
       return list;
     };
-    const wrapImvTable = (bodyHtml, tableId, bannerLabel, footHtml, colCount) =>
-      mode === 'detail'
+    const wrapImvTable = (bodyHtml, tableId, bannerLabel, footHtml, colCount, tableNote) => {
+      const note = tableNote != null ? tableNote : compareNote;
+      return mode === 'detail'
         ? `
         <div class="si-table-wrap ora-imv-cat-block">
           <table class="si-table ora-imv-table js-sortable-report" ${tableId ? `id="${tableId}"` : ''} data-no-default-sort="1">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="11">${esc(bannerLabel)}${esc(compareNote)}</th>
+                <th colspan="11">${esc(bannerLabel)}${esc(note)}</th>
               </tr>
               <tr>
                 <th class="js-sort-th" data-sort="date" data-sort-type="date">التاريخ</th>
@@ -1263,7 +1301,7 @@ const handler = async (req, res) => {
           <table class="si-table ora-imv-table js-sortable-report" ${tableId ? `id="${tableId}"` : ''} data-no-default-sort="1">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="${colCount || summaryColCount}">${esc(bannerLabel)}${esc(compareNote)}</th>
+                <th colspan="${colCount || summaryColCount}">${esc(bannerLabel)}${esc(note)}</th>
               </tr>
               ${summaryHead}
             </thead>
@@ -1271,16 +1309,26 @@ const handler = async (req, res) => {
             <tfoot>${footHtml}</tfoot>
           </table>
         </div>`;
+    };
 
     const buildGroupedHtml = (limitRows) => {
       const reportGroups = buildReportGroups();
       let remaining = limitRows != null ? limitRows : null;
       const parts = [];
       let gi = 0;
+      let lastRepKey = null;
       for (const g of reportGroups) {
         const lines = g.lines || [];
         if (!lines.length && reportGroups.length > 1) continue;
         const banner = g.banner || catHeadLabel;
+        const tableNote = noteForGroup(g.year);
+        if (splitByRep) {
+          const repKey = `${g.repNo}|${g.rep || ''}`;
+          if (repKey !== lastRepKey) {
+            parts.push(`<div class="ora-imv-rep-head">${esc(g.rep || 'مندوب')}</div>`);
+            lastRepKey = repKey;
+          }
+        }
         if (mode === 'detail') {
           let useRows = lines;
           if (remaining != null) {
@@ -1292,30 +1340,25 @@ const handler = async (req, res) => {
           for (const r of lines) addDetailFoot(f, r);
           const body = renderDetailRows(useRows);
           const id = gi === 0 ? (limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table') : '';
-          parts.push(wrapImvTable(body, id, banner, detailFootHtml(f), 11));
+          parts.push(wrapImvTable(body, id, banner, detailFootHtml(f), 11, tableNote));
           gi += 1;
           continue;
         }
-        const groupSummary = yearCompare
-          ? buildYearCompareRows(lines, compareYears)
-          : buildSummaryRows(lines);
+        const groupSummary = buildSummaryRows(lines);
         let useRows = groupSummary;
         if (remaining != null) {
           if (remaining <= 0) break;
           useRows = groupSummary.slice(0, remaining);
           remaining -= useRows.length;
         }
-        const body = yearCompare
-          ? renderSummaryCompareRows(useRows)
-          : renderSummaryPlainRows(useRows);
-        const footHtml = yearCompare
-          ? compareSummaryFootHtml(groupSummary)
-          : plainSummaryFootHtml(groupSummary.reduce((f, r) => addSummaryFoot(f, r), emptyFoot()));
+        const body = renderSummaryPlainRows(useRows);
+        const footHtml = plainSummaryFootHtml(groupSummary.reduce((f, r) => addSummaryFoot(f, r), emptyFoot()));
         const id = gi === 0 ? (limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table') : '';
-        parts.push(wrapImvTable(body, id, banner, footHtml, summaryColCount));
+        parts.push(wrapImvTable(body, id, banner, footHtml, summaryColCount, tableNote));
         gi += 1;
       }
       if (!parts.length) {
+        const emptyNote = noteForGroup(compareYears.length === 1 ? compareYears[0] : 0);
         if (mode === 'detail') {
           parts.push(
             wrapImvTable(
@@ -1323,21 +1366,19 @@ const handler = async (req, res) => {
               limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table',
               catHeadLabel,
               detailFootHtml(emptyFoot()),
-              11
+              11,
+              emptyNote
             )
           );
         } else {
-          const body = yearCompare ? renderSummaryCompareRows([]) : renderSummaryPlainRows([]);
-          const footHtml = yearCompare
-            ? compareSummaryFootHtml([])
-            : plainSummaryFootHtml(emptyFoot());
           parts.push(
             wrapImvTable(
-              body,
+              renderSummaryPlainRows([]),
               limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table',
               catHeadLabel,
-              footHtml,
-              summaryColCount
+              plainSummaryFootHtml(emptyFoot()),
+              summaryColCount,
+              emptyNote
             )
           );
         }
@@ -1372,8 +1413,8 @@ const handler = async (req, res) => {
     const leadHtml = `<p class="si-lead ora-imv-lead">فترة ${esc(
       periodLabel
     )} · مستودع ${esc(store)}${
-      yearCompare
-        ? ` · مقارنة: ${esc(compareYears.join(' و '))}`
+      splitByYear
+        ? ` · سنوات: ${esc(compareYears.join('، '))} (جدول لكل سنة)`
         : compareYears.length === 1
           ? ` · سنة ${esc(String(compareYears[0]))}`
           : ''
@@ -1508,6 +1549,21 @@ const handler = async (req, res) => {
         align-items: start;
         width: 100%;
         padding: 0.35rem 0;
+      }
+      .ora-imv-rep-head {
+        grid-column: 1 / -1;
+        margin: 0.55rem 0 0.15rem;
+        padding: 0.35rem 0.55rem;
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #0f172a;
+        background: linear-gradient(90deg, #dbe7f5 0%, #f8fafc 70%);
+        border: 1px solid #94a3b8;
+        border-right: 4px solid #1a4480;
+        border-radius: 4px;
+      }
+      .ora-imv-rep-head:first-child {
+        margin-top: 0;
       }
       .ora-imv-cat-block {
         margin: 0;
