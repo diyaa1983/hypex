@@ -2116,38 +2116,24 @@ const handler = async (req, res) => {
       if (catMulti && itemMulti) {
         /* catMulti kept for future hooks */
       }
-      function saveOraImvExcelBlob(blob, suggestedName) {
-        function fallbackDownload() {
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = suggestedName;
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 200);
-        }
-        if (typeof window.showSaveFilePicker !== 'function') {
-          fallbackDownload();
+      function openOraImvExcelBlob(blob, suggestedName, forceSave) {
+        if (typeof window.hypexOpenExcelBlob === 'function') {
+          window.hypexOpenExcelBlob(blob, suggestedName, { forceSave: !!forceSave });
           return;
         }
-        window.showSaveFilePicker({
-          suggestedName: suggestedName,
-          types: [{
-            description: 'Excel',
-            accept: { 'application/vnd.ms-excel': ['.xls'] }
-          }]
-        }).then(function (handle) {
-          return handle.createWritable().then(function (writable) {
-            return writable.write(blob).then(function () { return writable.close(); });
-          });
-        }).catch(function (err) {
-          if (err && err.name === 'AbortError') return;
-          fallbackDownload();
-        });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 120000);
       }
       var excelBtn = document.getElementById('ora-imv-excel-btn');
       if (excelBtn) {
-        excelBtn.addEventListener('click', function () {
+        excelBtn.setAttribute('title', 'فتح في Excel — للحفظ: Shift+نقرة أو حفظ باسم من Excel');
+        excelBtn.addEventListener('click', function (ev) {
           var table = document.getElementById('ora-imv-full-table') || document.getElementById('ora-imv-result-table');
           if (!table) {
             window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
@@ -2238,7 +2224,7 @@ const handler = async (req, res) => {
             '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><DisplayRightToLeft/></WorksheetOptions>' +
             '</Worksheet></Workbook>';
           var blob = new Blob(['\\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
-          saveOraImvExcelBlob(blob, 'كشف-حركات-مادة.xls');
+          openOraImvExcelBlob(blob, 'كشف-حركات-مادة.xls', !!(ev && ev.shiftKey));
         });
       }
     });

@@ -2611,7 +2611,7 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
           syncHidden();
           return { syncHidden: syncHidden };
         }
-        function exportNetSalesExcel() {
+        function exportNetSalesExcel(forceSave) {
           var area = document.querySelector('.si-report-page.ora-net-sales-chrome .report-sales-result');
           if (!area) area = document.querySelector('.report-sales-result');
           var table = area ? area.querySelector('table.ora-net-sales-table, table.si-table, table') : null;
@@ -2710,13 +2710,18 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
             '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><DisplayRightToLeft/></WorksheetOptions>' +
             '</Worksheet></Workbook>';
           var blob = new Blob(['\\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = 'صافي-مبيعات-المندوب.xls';
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 200);
+          if (typeof window.hypexOpenExcelBlob === 'function') {
+            window.hypexOpenExcelBlob(blob, 'صافي-مبيعات-المندوب.xls', { forceSave: !!forceSave });
+          } else {
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 120000);
+          }
         }
         document.addEventListener('DOMContentLoaded', function () {
           var reps = [];
@@ -2739,7 +2744,7 @@ router.get('/sales/reports/oracle-rep-net-sales', guard('report_oracle_rep_net_s
             if (!document.querySelector('.si-report-page.ora-net-sales-chrome')) return;
             ev.preventDefault();
             ev.stopPropagation();
-            exportNetSalesExcel();
+            exportNetSalesExcel(!!ev.shiftKey);
           });
         });
       })();
@@ -8524,13 +8529,18 @@ const oracleRepItemsHandler = async (req, res) => {
             '</WorksheetOptions>' +
             '</Worksheet></Workbook>';
           var blob = new Blob(['\\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = 'تقرير-مبيعات.xls';
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 200);
+          if (typeof window.hypexOpenExcelBlob === 'function') {
+            window.hypexOpenExcelBlob(blob, 'تقرير-مبيعات.xls', { forceSave: !!(ev && ev.shiftKey) });
+          } else {
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 120000);
+          }
           return;
         }
         var viewBtn = ev.target.closest && ev.target.closest('[data-ora-view]');

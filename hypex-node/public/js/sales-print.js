@@ -879,7 +879,7 @@
       var txt = String(btn.textContent || '').replace(/\s+/g, ' ').trim();
       var isExcel = id === 'ora-excel-btn' || btn.getAttribute('data-excel') === '1' || /^Excel$/i.test(txt) || txt === 'تصدير إلى Excel';
       if (!isExcel) return;
-      hxUpgradeToExportIcon(btn, 'excel', HX_ICO_EXCEL, btn.getAttribute('title') || 'Excel');
+      hxUpgradeToExportIcon(btn, 'excel', HX_ICO_EXCEL, btn.getAttribute('title') || 'فتح في Excel — للحفظ: Shift+نقرة');
       btn.setAttribute('data-excel', '1');
     });
 
@@ -999,6 +999,102 @@
       });
   }
 
+  /**
+   * فتح ملف Excel دون فرض الحفظ.
+   * - افتراضي: فتح/عرض الملف (المتصفح أو Excel)
+   * - Shift+Click أو forceSave: حفظ باسم
+   */
+  function hypexOpenExcelBlob(blob, suggestedName, opts) {
+    opts = opts || {};
+    var forceSave = !!opts.forceSave;
+    var name = suggestedName || 'report.xls';
+
+    function doSaveDownload() {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+        a.remove();
+      }, 1500);
+    }
+
+    function doSavePicker() {
+      if (typeof window.showSaveFilePicker !== 'function') {
+        doSaveDownload();
+        return;
+      }
+      window
+        .showSaveFilePicker({
+          suggestedName: name,
+          types: [
+            {
+              description: 'Excel',
+              accept: { 'application/vnd.ms-excel': ['.xls'] },
+            },
+          ],
+        })
+        .then(function (handle) {
+          return handle.createWritable().then(function (writable) {
+            return writable.write(blob).then(function () {
+              return writable.close();
+            });
+          });
+        })
+        .catch(function (err) {
+          if (err && err.name === 'AbortError') return;
+          doSaveDownload();
+        });
+    }
+
+    if (forceSave) {
+      doSavePicker();
+      return;
+    }
+
+    // Edge/IE القديم: حوار فتح أو حفظ
+    if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
+      try {
+        window.navigator.msSaveOrOpenBlob(blob, name);
+        return;
+      } catch (eMs) {
+        /* fall through */
+      }
+    }
+
+    // فتح دون خاصية download — يحاول النظام فتح Excel أو يعرض خيارات فتح/حفظ
+    var url = URL.createObjectURL(blob);
+    var opened = null;
+    try {
+      opened = window.open(url, '_blank');
+    } catch (eOpen) {
+      opened = null;
+    }
+    if (!opened) {
+      var a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      // بدون a.download
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    // أبقِ الرابط حياً حتى يقرأه Excel/المتصفح
+    setTimeout(function () {
+      try {
+        URL.revokeObjectURL(url);
+      } catch (eRev) {}
+    }, 120000);
+  }
+
+  window.hypexOpenExcelBlob = hypexOpenExcelBlob;
+
   window.HypexPrint = {
     run: runPrint,
     sheet: printCurrentSheet,
@@ -1006,5 +1102,6 @@
     pdf: runPdfExport,
     openUrl: openUrlPdf,
     show: showPdfInPage,
+    openExcel: hypexOpenExcelBlob,
   };
 })();

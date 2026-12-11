@@ -2802,21 +2802,27 @@
         }
         return;
       }
-      var html = buildStandaloneHtml();
+            var html = buildStandaloneHtml();
       var blob = new Blob(['\uFEFF' + html], {
         type: 'application/vnd.ms-excel;charset=utf-8',
       });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = getFileBase() + '.xls';
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () {
-        URL.revokeObjectURL(url);
-        a.remove();
-      }, 200);
+      var forceSave = !!(window.event && window.event.shiftKey);
+      if (typeof window.hypexOpenExcelBlob === 'function') {
+        window.hypexOpenExcelBlob(blob, getFileBase() + '.xls', { forceSave: forceSave });
+      } else {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+          a.remove();
+        }, 120000);
+      }
     }
 
     document.addEventListener(
