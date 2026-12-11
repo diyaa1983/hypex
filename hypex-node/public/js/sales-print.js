@@ -1009,6 +1009,22 @@
     var forceSave = !!opts.forceSave;
     var name = suggestedName || 'report.xls';
 
+    function hxBase() {
+      var b = typeof window.__HYPEX_BASE__ === 'string' ? window.__HYPEX_BASE__ : '';
+      if (b === '/') b = '';
+      if (b && b.charAt(b.length - 1) === '/') b = b.slice(0, -1);
+      return b || '';
+    }
+
+    function absUrl(path) {
+      var p = String(path || '');
+      if (/^https?:\/\//i.test(p)) return p;
+      if (p.charAt(0) !== '/') p = '/' + p;
+      var base = hxBase();
+      if (base && p.indexOf(base + '/') !== 0 && p !== base) p = base + p;
+      return window.location.origin + p;
+    }
+
     function doSaveDownload() {
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
@@ -1031,12 +1047,7 @@
       window
         .showSaveFilePicker({
           suggestedName: name,
-          types: [
-            {
-              description: 'Excel',
-              accept: { 'application/vnd.ms-excel': ['.xls'] },
-            },
-          ],
+          types: [{ description: 'Excel', accept: { 'application/vnd.ms-excel': ['.xls'] } }],
         })
         .then(function (handle) {
           return handle.createWritable().then(function (writable) {
@@ -1056,41 +1067,77 @@
       return;
     }
 
-    // Edge/IE القديم: حوار فتح أو حفظ
-    if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
+    function blobToBase64(b) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var s = String(reader.result || '');
+          var i = s.indexOf(',');
+          resolve(i >= 0 ? s.slice(i + 1) : s);
+        };
+        reader.onerror = function () {
+          reject(reader.error || new Error('read failed'));
+        };
+        reader.readAsDataURL(b);
+      });
+    }
+
+    function tryMsExcel(fileUrl) {
       try {
-        window.navigator.msSaveOrOpenBlob(blob, name);
-        return;
-      } catch (eMs) {
-        /* fall through */
+        // لا تُشفّر | و : — بروتوكول Office
+        var uri = 'ms-excel:ofe|u|' + fileUrl;
+        var a = document.createElement('a');
+        a.href = uri;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return true;
+      } catch (e) {
+        return false;
       }
     }
 
-    // فتح دون خاصية download — يحاول النظام فتح Excel أو يعرض خيارات فتح/حفظ
-    var url = URL.createObjectURL(blob);
-    var opened = null;
-    try {
-      opened = window.open(url, '_blank');
-    } catch (eOpen) {
-      opened = null;
-    }
-    if (!opened) {
-      var a = document.createElement('a');
-      a.href = url;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      // بدون a.download
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }
-    // أبقِ الرابط حياً حتى يقرأه Excel/المتصفح
-    setTimeout(function () {
-      try {
-        URL.revokeObjectURL(url);
-      } catch (eRev) {}
-    }, 120000);
+    blobToBase64(blob)
+      .then(function (b64) {
+        return fetch('/api/excel/open', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name, contentBase64: b64 }),
+        }).then(function (r) {
+          return r.json().then(function (data) {
+            if (!r.ok || !data || !data.ok) {
+              throw new Error((data && data.error) || 'تعذر فتح Excel');
+            }
+            return data;
+          });
+        });
+      })
+      .then(function (data) {
+        if (data.openedLocally) return;
+        var fileUrl = absUrl(data.url || '');
+        if (fileUrl && tryMsExcel(fileUrl)) return;
+        if (fileUrl) {
+          var w = null;
+          try {
+            w = window.open(fileUrl, '_blank');
+          } catch (eOpen) {
+            w = null;
+          }
+          if (!w) doSaveDownload();
+        }
+      })
+      .catch(function () {
+        // احتياطي: فتح blob / تنزيل
+        if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
+          try {
+            window.navigator.msSaveOrOpenBlob(blob, name);
+            return;
+          } catch (eMs) {}
+        }
+        doSaveDownload();
+      });
   }
 
   window.hypexOpenExcelBlob = hypexOpenExcelBlob;

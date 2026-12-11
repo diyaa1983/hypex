@@ -62,6 +62,7 @@ const fs = require('fs');
 const { createSessionMiddleware } = require('./sessionStore');
 const windowsSession = require('./system/windowsSession');
 const { warmPrintBrand, ensurePrintBrand, getPrintBrand } = require('./lib/printBrand');
+const excelOpenRoutes = require('./lib/excelOpenRoutes');
 
 const app = express();
 const phpRoot = path.join(__dirname, '..', '..');
@@ -464,6 +465,8 @@ app.post('/api/print/pdf', auth.requireAuth, async (req, res) => {
 app.get('/api/me', auth.requireAuth, (req, res) => {
   res.json({ ok: true, user: req.session.user });
 });
+
+app.use(excelOpenRoutes);
 
 app.use(notifications.router);
 app.use(favoritesRoutes);
