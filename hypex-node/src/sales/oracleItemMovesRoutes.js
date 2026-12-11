@@ -2328,48 +2328,105 @@ const handler = async (req, res) => {
           if (td.classList && (td.classList.contains('si-num') || td.getAttribute('dir') === 'ltr')) return true;
           return /^[+\\-]?[\\d,.]+$/.test(text);
         }
-        function rowXml(cells, isHead, isFoot) {
-          var parts = ['<Row>'];
-          cells.forEach(function (cell) {
-            var text = cellText(cell);
-            var style = isHead ? 'sHead' : (isFoot ? 'sFoot' : (isNumCell(cell, text) ? 'sNum' : 'sText'));
-            var span = Number(cell.getAttribute('colspan') || 1) || 1;
-            var merge = span > 1 ? ' ss:MergeAcross="' + (span - 1) + '"' : '';
-            if (!text) {
-              parts.push('<Cell ss:StyleID="' + style + '"' + merge + '/>');
-              return;
-            }
-            if (!isHead && isNumCell(cell, text)) {
-              var n = Number(String(text).replace(/,/g, '').replace(/^\\+/, ''));
-              if (isFinite(n)) {
-                parts.push('<Cell ss:StyleID="' + style + '"' + merge + '><Data ss:Type="Number">' + n + '</Data></Cell>');
-                return;
-              }
-            }
-            parts.push('<Cell ss:StyleID="' + style + '"' + merge + '><Data ss:Type="String">' + xmlEsc(text) + '</Data></Cell>');
-          });
-          parts.push('</Row>');
-          return parts.join('');
+        function isBannerRow(tr) {
+          return !!(tr && tr.classList && tr.classList.contains('ora-imv-cat-banner'));
         }
-        var rowsXml = [];
-        var maxCols = 1;
-        tables.forEach(function (table, ti) {
-          if (ti > 0) rowsXml.push('<Row><Cell ss:StyleID="sText"/></Row>');
+        function tableMatrix(table) {
+          var rows = [];
           table.querySelectorAll('tr').forEach(function (tr) {
             if (tr.hidden) return;
             var cells = Array.prototype.slice.call(tr.children);
             if (!cells.length) return;
             var colCount = 0;
             cells.forEach(function (c) { colCount += Number(c.getAttribute('colspan') || 1) || 1; });
-            if (colCount > maxCols) maxCols = colCount;
-            var isHead = !!(tr.closest('thead') || (cells[0] && cells[0].tagName === 'TH'));
-            var isFoot = !!(tr.closest('tfoot') || (tr.classList && tr.classList.contains('si-total')));
-            rowsXml.push(rowXml(cells, isHead, isFoot));
+            rows.push({
+              cells: cells,
+              colCount: colCount,
+              isBanner: isBannerRow(tr),
+              isHead: !!(tr.closest('thead') || (cells[0] && cells[0].tagName === 'TH')),
+              isFoot: !!(tr.closest('tfoot') || (tr.classList && tr.classList.contains('si-total')))
+            });
           });
+          return rows;
+        }
+        function emitCellXml(cell, style, colIndex) {
+          var text = cellText(cell);
+          var span = Number(cell.getAttribute('colspan') || 1) || 1;
+          var merge = span > 1 ? ' ss:MergeAcross="' + (span - 1) + '"' : '';
+          var idx = ' ss:Index="' + colIndex + '"';
+          if (!text) {
+            return { xml: '<Cell ss:StyleID="' + style + '"' + idx + merge + '/>', span: span };
+          }
+          if (style !== 'sHead' && style !== 'sBanner' && isNumCell(cell, text)) {
+            var n = Number(String(text).replace(/,/g, '').replace(/^\+/, ''));
+            if (isFinite(n)) {
+              return {
+                xml: '<Cell ss:StyleID="' + style + '"' + idx + merge + '><Data ss:Type="Number">' + n + '</Data></Cell>',
+                span: span
+              };
+            }
+          }
+          return {
+            xml: '<Cell ss:StyleID="' + style + '"' + idx + merge + '><Data ss:Type="String">' + xmlEsc(text) + '</Data></Cell>',
+            span: span
+          };
+        }
+        var SIDE_BY_SIDE = 2;
+        var GAP_COLS = 2;
+        var matrices = tables.map(tableMatrix);
+        var tableWidths = matrices.map(function (m) {
+          var w = 1;
+          m.forEach(function (r) { if (r.colCount > w) w = r.colCount; });
+          return w;
         });
+        var rowsXml = [];
+        var maxCols = 1;
+        for (var start = 0; start < matrices.length; start += SIDE_BY_SIDE) {
+          if (start > 0) {
+            rowsXml.push('<Row/>');
+            rowsXml.push('<Row/>');
+          }
+          var group = [];
+          var g;
+          for (g = 0; g < SIDE_BY_SIDE && start + g < matrices.length; g += 1) {
+            group.push({ matrix: matrices[start + g], width: tableWidths[start + g] });
+          }
+          var colStarts = [];
+          var cursor = 1;
+          for (g = 0; g < group.length; g += 1) {
+            colStarts.push(cursor);
+            cursor += group[g].width + (g < group.length - 1 ? GAP_COLS : 0);
+          }
+          if (cursor - 1 > maxCols) maxCols = cursor - 1;
+          var maxRows = 0;
+          group.forEach(function (item) {
+            if (item.matrix.length > maxRows) maxRows = item.matrix.length;
+          });
+          var ri;
+          for (ri = 0; ri < maxRows; ri += 1) {
+            var parts = ['<Row>'];
+            for (g = 0; g < group.length; g += 1) {
+              var row = group[g].matrix[ri];
+              if (!row) continue;
+              var colPos = colStarts[g];
+              row.cells.forEach(function (cell) {
+                var style = row.isBanner
+                  ? 'sBanner'
+                  : (row.isHead ? 'sHead' : (row.isFoot ? 'sFoot' : (isNumCell(cell, cellText(cell)) ? 'sNum' : 'sText')));
+                var emitted = emitCellXml(cell, style, colPos);
+                parts.push(emitted.xml);
+                colPos += emitted.span;
+              });
+            }
+            parts.push('</Row>');
+            rowsXml.push(parts.join(''));
+          }
+        }
         var colXml = [];
         for (var ci = 0; ci < maxCols; ci += 1) {
-          colXml.push('<Column ss:AutoFitWidth="1" ss:Width="' + (ci === 0 ? '140' : '90') + '"/>');
+          var w = 72;
+          if (ci === 0 || ci === Math.floor(maxCols / 2) + 1) w = 88;
+          colXml.push('<Column ss:AutoFitWidth="1" ss:Width="' + w + '"/>');
         }
         var nl = '\\n';
         var border = '<Borders>' +
@@ -2393,6 +2450,7 @@ const handler = async (req, res) => {
           '<Style ss:ID="sText"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10"/>' + border + '</Style>' + nl +
           '<Style ss:ID="sNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
           '<Style ss:ID="sFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#EEF2F7" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
+          '<Style ss:ID="sBanner"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1A4480" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
           '</Styles>' + nl +
           '<Worksheet ss:Name="حركات مادة">' +
           '<Table ss:ExpandedColumnCount="' + maxCols + '" ss:FullColumns="1">' + colXml.join('') + rowsXml.join('') + '</Table>' +
