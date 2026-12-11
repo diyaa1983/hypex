@@ -221,10 +221,17 @@
       .forEach(function (el) {
         el.remove();
       });
-    /* أنماط position:fixed/height من تثبيت الترويسة على الشاشة لا تصلح للطباعة */
+    /* أنماط الشاشة (fixed/zoom/height) لا تصلح للطباعة/PDF */
+    clone.querySelectorAll('.ora-summary-block.is-collapsed').forEach(function (el) {
+      el.classList.remove('is-collapsed');
+    });
     clone.querySelectorAll('[style]').forEach(function (el) {
       var s = el.getAttribute('style') || '';
-      if (!/position\s*:\s*fixed|height\s*:\s*\d|overflow\s*:\s*auto/i.test(s)) return;
+      if (
+        !/position\s*:\s*fixed|height\s*:\s*\d|overflow\s*:\s*auto|zoom\s*:|transform\s*:/i.test(s)
+      ) {
+        return;
+      }
       el.style.position = 'static';
       el.style.top = '';
       el.style.left = '';
@@ -232,6 +239,17 @@
       el.style.bottom = '';
       el.style.height = 'auto';
       el.style.maxHeight = 'none';
+      el.style.overflow = 'visible';
+      el.style.zoom = '';
+      el.style.transform = '';
+      el.style.transformOrigin = '';
+      el.style.width = '';
+      el.style.minWidth = '';
+    });
+    clone.querySelectorAll('.ora-year-zoom-wrap, .ora-portrait-wrap').forEach(function (el) {
+      el.style.zoom = '';
+      el.style.transform = '';
+      el.style.width = '100%';
       el.style.overflow = 'visible';
     });
     ensureInvoiceTotalsAfterTable(clone);
@@ -303,8 +321,9 @@
       /* كتل المندوب أطول من صفحة — avoid يسبب صفحة أولى فارغة في Chrome */
       '.ora-cust-block,.ora-summary-block,.ora-cat-totals-only,.ora-grand-final-block{margin:0 0 7px;page-break-inside:auto;break-inside:auto}' +
       '.si-table-wrap,.ora-portrait-wrap,.ora-rep-body{page-break-inside:auto;break-inside:auto}' +
-      '.ora-cust-head{margin:0 0 3px;padding:0;border:0;background:transparent;page-break-after:avoid;break-after:avoid}' +
-      '.ora-rep{font:800 10pt Arial,Helvetica,sans-serif;margin:0 0 2px;color:#000}' +
+      '.ora-cust-head{margin:0 0 3px;padding:2px 0;border:0;background:transparent!important;background-image:none!important;page-break-after:avoid;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.ora-rep{font:800 10pt Arial,Helvetica,sans-serif;margin:0 0 2px;color:#000!important}' +
+      '.ora-who{display:none!important}' +
       '.ora-year-note,.ora-legend-note,.ora-cat-qty-head .muted,.ora-cat-diff-toggle,.ora-pick-bar,.ora-pick-foot,.ora-tools,' +
       '.ora-cust-pick-lab,.ora-rep-pick-lab,.ora-rep-toggle,.ora-rep-cust-hint,' +
       'tr.ora-pick-sum,.ora-report-sticky-note,.ora-report-chrome-spacer{display:none!important}' +
@@ -328,9 +347,11 @@
       '.ora-ydiff{background:#eff6ff;border-color:#93c5fd}' +
       'table.ora-year-compare:not(.is-show-cat-diff) .ora-cat-diff,' +
       'table.ora-year-compare:not(.is-show-cat-diff) .ora-cat-diff-head{display:none!important}' +
-      'tr.ora-sum-row:nth-child(odd) td{background:#d9e4f2!important;color:#000!important}' +
-      'tr.ora-sum-row:nth-child(even) td{background:#f8fafc!important;color:#000!important}' +
-      'tr.ora-cust-final td{background:#e7f4ea!important;font-weight:800;color:#000!important}' +
+      'tr.ora-sum-row:nth-child(odd) td{background:#fff!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'tr.ora-sum-row:nth-child(even) td{background:#f3f6fa!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'tr.ora-cust-final td{background:#e8eef5!important;font-weight:800;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'table.ora-summary-pick thead th,table.ora-year-compare thead th,table.ora-portrait-table thead th{' +
+      'background:#c5d6ea!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       'td.ora-cust-name,.ora-cust-name{white-space:normal!important;max-width:34mm;font-size:7pt!important;color:#000!important;font-weight:700}' +
       'td.ora-cat-years,td.ora-total-years{white-space:nowrap!important}' +
       '.ora-grand,.ora-rep-total{margin:3px 0 6px;padding:3px 5px;border:1px solid #cbd5e1;font:800 8pt Arial,Helvetica,sans-serif;color:#000;background:#eef2f7}' +
@@ -584,8 +605,19 @@
   }
 
   function runPrint() {
-    if (isSheetMode()) printCurrentSheet();
-    else runStandalonePrint();
+    if (isSheetMode()) {
+      printCurrentSheet();
+      return;
+    }
+    // تقارير Oracle الأفقية: نفس محرك PDF ثم فتح حوار الطباعة — يطابق تصميم التحويل إلى PDF
+    var usePdfPrint = !!document.querySelector(
+      '[data-hx-print-landscape="1"], [data-report-route^="report_oracle"], .ora-rep-items-chrome, .ora-imv-page, .ora-summary-pick, .ora-year-compare'
+    );
+    if (usePdfPrint) {
+      runPdfExport({ autoPrint: true });
+      return;
+    }
+    runStandalonePrint();
   }
 
 

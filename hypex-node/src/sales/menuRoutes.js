@@ -8910,6 +8910,7 @@ const oracleRepItemsHandler = async (req, res) => {
     ui.salesPage({
       user: req.session.user,
       title: PAGE_TITLE,
+      printTitle: PAGE_TITLE,
       bodyHtml: body,
       css: ['/assets/css/report-sales.css'],
       js: ['/assets/js/sales-print.js', '/assets/js/report-sales-table-sort.js'],
