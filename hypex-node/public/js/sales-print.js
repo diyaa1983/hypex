@@ -1010,17 +1010,27 @@
     var name = suggestedName || 'report.xls';
 
     function doSaveDownload() {
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () {
-        URL.revokeObjectURL(url);
-        a.remove();
-      }, 1500);
+      try {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        // لا نُلغي الرابط فوراً حتى يكتمل التنزيل
+        setTimeout(function () {
+          try {
+            URL.revokeObjectURL(url);
+          } catch (e1) {}
+          try {
+            a.remove();
+          } catch (e2) {}
+        }, 60000);
+      } catch (e) {
+        console.error('excel download', e);
+      }
     }
 
     function doSavePicker() {
@@ -1051,52 +1061,29 @@
       return;
     }
 
-    function blobToBase64(b) {
-      return new Promise(function (resolve, reject) {
-        var reader = new FileReader();
-        reader.onload = function () {
+    // تنزيل فوري موثوق — لا ننتظر السيرفر (كان يعلق التحميل)
+    doSaveDownload();
+
+    // محاولة فتح Excel في الخلفية دون تعطيل التنزيل
+    try {
+      if (typeof FileReader === 'undefined' || typeof fetch !== 'function') return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
           var s = String(reader.result || '');
           var i = s.indexOf(',');
-          resolve(i >= 0 ? s.slice(i + 1) : s);
-        };
-        reader.onerror = function () {
-          reject(reader.error || new Error('read failed'));
-        };
-        reader.readAsDataURL(b);
-      });
-    }
-
-    // 1) حاول فتح Excel مباشرة عبر السيرفر المحلي
-    // 2) إن فشل: رجوع للتنزيل الكلاسيكي (كان يعمل سابقاً)
-    blobToBase64(blob)
-      .then(function (b64) {
-        return fetch('/api/excel/open', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: name, contentBase64: b64 }),
-        }).then(function (r) {
-          return r
-            .json()
-            .catch(function () {
-              return null;
-            })
-            .then(function (data) {
-              return { r: r, data: data };
-            });
-        });
-      })
-      .then(function (pack) {
-        var data = pack && pack.data;
-        if (data && data.ok && data.openedLocally) {
-          return; // فُتح في Excel على الجهاز
-        }
-        // احتياطي موثوق: تنزيل الملف
-        doSaveDownload();
-      })
-      .catch(function () {
-        doSaveDownload();
-      });
+          var b64 = i >= 0 ? s.slice(i + 1) : s;
+          if (!b64 || b64.length > 8 * 1024 * 1024) return; // تجاهل الملفات الضخمة جداً للفتح المحلي
+          fetch('/api/excel/open', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name, contentBase64: b64 }),
+          }).catch(function () {});
+        } catch (eBg) {}
+      };
+      reader.readAsDataURL(blob);
+    } catch (eOpen) {}
   }
 
   window.hypexOpenExcelBlob = hypexOpenExcelBlob;
