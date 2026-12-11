@@ -17,7 +17,6 @@ const router = express.Router();
 const BASE = '/sales/reports/oracle-item-moves';
 const PERM = 'report_oracle_item_moves';
 /** معاينة الشاشة فقط — التقرير الكامل عبر Excel/PDF */
-const SCREEN_PREVIEW_LIMIT = 100;
 
 function can(user, code) {
   return user?.is_admin || auth.userCan(user, code);
@@ -1479,21 +1478,9 @@ const handler = async (req, res) => {
       return parts.join('');
     };
 
-    const totalDataRows = mode === 'detail' ? detailRows.length : summaryRows.length;
-    const previewActive = Boolean(run && !err && totalDataRows > SCREEN_PREVIEW_LIMIT);
-    const fullTable = `<div class="ora-imv-tables" id="ora-imv-full-tables">${buildGroupedHtml(null)}</div>`;
-    const screenTable = previewActive
-      ? `<div class="ora-imv-tables" id="ora-imv-screen-tables">${buildGroupedHtml(SCREEN_PREVIEW_LIMIT)}</div>`
-      : fullTable.replace('ora-imv-full-tables', 'ora-imv-result-tables').replace(/id="ora-imv-full-table"/g, 'id="ora-imv-result-table"');
-
-    const previewBanner = previewActive
-      ? `<div class="ora-imv-preview-banner no-print" role="status">
-          يُعرض <strong>${SCREEN_PREVIEW_LIMIT}</strong> من أصل <strong>${totalDataRows}</strong> صف على الشاشة — إجمالي كل جدول كامل. للتقرير الكامل استخدم Excel أو PDF.
-        </div>`
-      : '';
-    const tableHtml = previewActive
-      ? `${previewBanner}<div class="no-print">${screenTable}</div><div class="print-only">${fullTable}</div>`
-      : screenTable;
+    // عرض كل الصفوف على الشاشة (بدون حد معاينة)
+    const fullTable = `<div class="ora-imv-tables" id="ora-imv-result-tables">${buildGroupedHtml(null)}</div>`;
+    const tableHtml = fullTable;
 
     const errHtml = err
       ? `<p class="si-alert si-alert--warn no-print" role="alert">${esc(err)}</p>`
