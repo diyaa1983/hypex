@@ -4621,7 +4621,7 @@ const oracleRepItemsHandler = async (req, res) => {
         .map((idx) => {
           const b = Number(colBonusTotals[idx] || 0) || 0;
           return `<td class="si-num ora-qty-bonus" data-ora-qty-cat="${esc(catOrder[idx])}" dir="ltr">${
-            b ? esc(fmtQty(b)) : '—'
+            b ? esc(fmtQty(b)) : ''
           }</td>`;
         })
         .join('');
@@ -4668,17 +4668,17 @@ const oracleRepItemsHandler = async (req, res) => {
                 <th scope="row">كراتين</th>
                 ${catQtyCartonCells}
                 <td class="si-num ora-qty-cartons ora-cat-qty-total-c ora-gross-cell" dir="ltr">${esc(fmtQty(repQtyAll))}</td>
-                <td class="si-num ora-cat-qty-total-c" dir="ltr">—</td>
-                <td class="si-num ora-cat-qty-total-c" dir="ltr">—</td>
+                <td class="si-num ora-cat-qty-total-c" dir="ltr"></td>
+                <td class="si-num ora-cat-qty-total-c" dir="ltr"></td>
               </tr>
               <tr class="ora-cat-qty-row" data-ora-qty-metric="bonus">
                 <th scope="row">إضافي (قطع)</th>
                 ${catQtyBonusCells}
                 <td class="si-num ora-qty-bonus ora-cat-qty-total-c ora-gross-cell" dir="ltr">${
-                  repBonusAll ? esc(fmtQty(repBonusAll)) : '—'
+                  repBonusAll ? esc(fmtQty(repBonusAll)) : ''
                 }</td>
-                <td class="si-num ora-cat-qty-total-c" dir="ltr">—</td>
-                <td class="si-num ora-cat-qty-total-c" dir="ltr">—</td>
+                <td class="si-num ora-cat-qty-total-c" dir="ltr"></td>
+                <td class="si-num ora-cat-qty-total-c" dir="ltr"></td>
               </tr>
               <tr class="ora-cat-qty-row ora-cust-final" data-ora-qty-metric="amt">
                 <th scope="row">المبلغ</th>
@@ -7432,13 +7432,13 @@ const oracleRepItemsHandler = async (req, res) => {
         var qtyTail =
           '<td class="si-num ora-qty-cartons ora-cat-qty-total-c ora-gross-cell" dir="ltr">' +
           fmtOraPickQty(totQ) +
-          '</td><td class="si-num ora-cat-qty-total-c" dir="ltr">—</td>' +
-          '<td class="si-num ora-cat-qty-total-c" dir="ltr">—</td>';
+          '</td><td class="si-num ora-cat-qty-total-c" dir="ltr"></td>' +
+          '<td class="si-num ora-cat-qty-total-c" dir="ltr"></td>';
         var bonusTail =
           '<td class="si-num ora-qty-bonus ora-cat-qty-total-c ora-gross-cell" dir="ltr">' +
-          (totB ? fmtOraPickQty(totB) : '—') +
-          '</td><td class="si-num ora-cat-qty-total-c" dir="ltr">—</td>' +
-          '<td class="si-num ora-cat-qty-total-c" dir="ltr">—</td>';
+          (totB ? fmtOraPickQty(totB) : '') +
+          '</td><td class="si-num ora-cat-qty-total-c" dir="ltr"></td>' +
+          '<td class="si-num ora-cat-qty-total-c" dir="ltr"></td>';
         var amtTail =
           '<td class="si-num ora-qty-amt ora-cat-qty-total-c ora-gross-cell" dir="ltr">' +
           fmtOraPickAmt(showGross) +
@@ -7483,7 +7483,7 @@ const oracleRepItemsHandler = async (req, res) => {
                   '<td class="si-num ora-qty-bonus" data-ora-qty-cat="' +
                   escTxt(it.cat) +
                   '" dir="ltr">' +
-                  (it.b ? fmtOraPickQty(it.b) : '—') +
+                  (it.b ? fmtOraPickQty(it.b) : '') +
                   '</td>'
                 );
               })
