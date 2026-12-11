@@ -1055,8 +1055,8 @@ const handler = async (req, res) => {
                 <th class="js-sort-th" data-sort="code" data-sort-type="text">رقم المادة</th>
                 <th class="js-sort-th" data-sort="barcode" data-sort-type="text">الباركود</th>
                 <th class="js-sort-th" data-sort="name" data-sort-type="text">اسم المادة</th>
-                ${compareYears.map((y) => `<th class="js-sort-th" data-sort="bonus_y${y}" data-sort-type="number">إضافي ${y}</th>`).join('')}
-                ${compareYears.map((y) => `<th class="js-sort-th" data-sort="sales_y${y}" data-sort-type="number">مبيعات ${y}</th>`).join('')}
+                ${compareYears.map((y) => `<th class="js-sort-th" data-sort="bonus_y${y}" data-sort-type="number">إضافي (قطع) ${y}</th>`).join('')}
+                ${compareYears.map((y) => `<th class="js-sort-th" data-sort="sales_y${y}" data-sort-type="number">مبيعات (كراتين) ${y}</th>`).join('')}
                 ${compareYears.map((y) => `<th class="js-sort-th" data-sort="amount_y${y}" data-sort-type="number">مبلغ ${y}</th>`).join('')}
                 ${compareYears.map((y) => `<th class="js-sort-th" data-sort="avg_y${y}" data-sort-type="number">معدل سعر الكرتونة ${y}</th>`).join('')}
               </tr>`;
@@ -1093,11 +1093,11 @@ const handler = async (req, res) => {
                 <th class="js-sort-th" data-sort="code" data-sort-type="text">رقم المادة</th>
                 <th class="js-sort-th" data-sort="barcode" data-sort-type="text">الباركود</th>
                 <th class="js-sort-th" data-sort="name" data-sort-type="text">اسم المادة</th>
-                <th class="js-sort-th" data-sort="bonus" data-sort-type="number">إضافي</th>
-                <th class="js-sort-th" data-sort="sales" data-sort-type="number">المبيعات</th>
+                <th class="js-sort-th" data-sort="bonus" data-sort-type="number">إضافي (قطع)</th>
+                <th class="js-sort-th" data-sort="sales" data-sort-type="number">المبيعات (كراتين)</th>
                 <th class="js-sort-th" data-sort="amount" data-sort-type="number">المبلغ</th>
-                <th class="js-sort-th" data-sort="disc" data-sort-type="number">الخصم</th>
-                <th class="js-sort-th" data-sort="net" data-sort-type="number">الصافي</th>
+                <th class="js-sort-th" data-sort="disc" data-sort-type="number">الخصم (مبلغ)</th>
+                <th class="js-sort-th" data-sort="net" data-sort-type="number">الصافي (مبلغ)</th>
                 <th class="js-sort-th" data-sort="avg" data-sort-type="number">معدل سعر الكرتونة</th>
               </tr>`;
       const netSalesQty = (Number(foot.sales) || 0) - (Number(foot.returns) || 0);
@@ -1164,11 +1164,11 @@ const handler = async (req, res) => {
                 <th class="js-sort-th" data-sort="code" data-sort-type="text">رقم المادة</th>
                 <th class="js-sort-th" data-sort="barcode" data-sort-type="text">الباركود</th>
                 <th class="js-sort-th" data-sort="name" data-sort-type="text">اسم المادة</th>
-                <th class="js-sort-th" data-sort="bonus" data-sort-type="number">إضافي</th>
-                <th class="js-sort-th" data-sort="sales" data-sort-type="number">المبيعات</th>
+                <th class="js-sort-th" data-sort="bonus" data-sort-type="number">إضافي (قطع)</th>
+                <th class="js-sort-th" data-sort="sales" data-sort-type="number">المبيعات (كراتين)</th>
                 <th class="js-sort-th" data-sort="amount" data-sort-type="number">المبلغ</th>
-                <th class="js-sort-th" data-sort="disc" data-sort-type="number">الخصم</th>
-                <th class="js-sort-th" data-sort="net" data-sort-type="number">الصافي</th>
+                <th class="js-sort-th" data-sort="disc" data-sort-type="number">الخصم (مبلغ)</th>
+                <th class="js-sort-th" data-sort="net" data-sort-type="number">الصافي (مبلغ)</th>
                 <th class="js-sort-th" data-sort="avg" data-sort-type="number">معدل سعر الكرتونة</th>
               </tr>
             </thead>

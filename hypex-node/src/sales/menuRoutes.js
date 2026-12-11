@@ -4581,9 +4581,9 @@ const oracleRepItemsHandler = async (req, res) => {
           }
           return `<th class="ora-vhead ora-cat-col ora-cat-qty-col js-sort-th" data-sort="cat${idx}" data-sort-type="number" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
             cat
-          )}" title="${esc(cat)}"><span class="ora-cat-title">${esc(cat)}</span><span class="ora-cat-sub">كمية</span></th><th class="ora-vhead ora-cat-col ora-cat-bonus-col js-sort-th" data-sort="catb${idx}" data-sort-type="number" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
+          )}" title="${esc(cat)} — كراتين"><span class="ora-cat-title">${esc(cat)}</span><span class="ora-cat-sub">كراتين</span></th><th class="ora-vhead ora-cat-col ora-cat-bonus-col js-sort-th" data-sort="catb${idx}" data-sort-type="number" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
             cat
-          )}" title="إضافي — ${esc(cat)}"><span class="ora-cat-title">إضافي</span></th><th class="ora-vhead ora-cat-col ora-cat-amt-col js-sort-th" data-sort="cata${idx}" data-sort-type="number" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
+          )}" title="إضافي (قطع) — ${esc(cat)}"><span class="ora-cat-title">إضافي</span><span class="ora-cat-sub">قطع</span></th><th class="ora-vhead ora-cat-col ora-cat-amt-col js-sort-th" data-sort="cata${idx}" data-sort-type="number" data-ora-cat-idx="${idx}" data-ora-cat-name="${esc(
             cat
           )}" title="مبلغ — ${esc(cat)}"><span class="ora-cat-title">مبلغ</span></th>`;
         })
@@ -4651,7 +4651,7 @@ const oracleRepItemsHandler = async (req, res) => {
                 <th class="ora-cat-qty-metric">البيان</th>
                 ${
                   catQtyHeadCells
-                    ? `${catQtyHeadCells}<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-gross">الإجمالي</th><th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-disc">الخصم</th><th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-net">الصافي</th>`
+                    ? `${catQtyHeadCells}<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-gross">الإجمالي</th><th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-disc">الخصم (مبلغ)</th><th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-net">الصافي (مبلغ)</th>`
                     : `<th colspan="${catQtyColspan - 1}">—</th>`
                 }
               </tr>
@@ -4753,9 +4753,9 @@ const oracleRepItemsHandler = async (req, res) => {
                   : `<tr>
                 <th class="ora-vhead js-sort-th" data-sort="customer" data-sort-type="text">العميل</th>
                 ${headsUse}
-                <th class="ora-vhead js-sort-th ora-col-gross" data-sort="gross" data-sort-type="number" title="إجمالي المبيعات بعد خصم المرتجعات (قبل خصم الفاتورة)"><span class="ora-cat-title">الإجمالي</span></th>
-                <th class="ora-vhead js-sort-th ora-col-disc" data-sort="disc" data-sort-type="number" title="خصم الفاتورة VOU_DISC موزّع حسب نسبة مبالغ الفئات الظاهرة"><span class="ora-cat-title">الخصم</span></th>
-                <th class="ora-vhead js-sort-th ora-col-net" data-sort="total" data-sort-type="number" title="الصافي = الإجمالي − الخصم"><span class="ora-cat-title">الصافي</span></th>
+                <th class="ora-vhead js-sort-th ora-col-gross" data-sort="gross" data-sort-type="number" title="إجمالي المبيعات بعد خصم المرتجعات (قبل خصم الفاتورة) — مبلغ"><span class="ora-cat-title">الإجمالي (مبلغ)</span></th>
+                <th class="ora-vhead js-sort-th ora-col-disc" data-sort="disc" data-sort-type="number" title="خصم الفاتورة VOU_DISC موزّع حسب نسبة مبالغ الفئات الظاهرة"><span class="ora-cat-title">الخصم (مبلغ)</span></th>
+                <th class="ora-vhead js-sort-th ora-col-net" data-sort="total" data-sort-type="number" title="الصافي = الإجمالي − الخصم — مبلغ"><span class="ora-cat-title">الصافي (مبلغ)</span></th>
               </tr>`
               }</thead>
               <tbody>${pickRowUse}${body}${footRowUse}</tbody>
@@ -4855,11 +4855,11 @@ const oracleRepItemsHandler = async (req, res) => {
                 <th class="ora-vhead js-sort-th" data-sort="cat" data-sort-type="text">الفئة</th>
                 <th class="ora-vhead js-sort-th" data-sort="item" data-sort-type="text">المادة</th>
                 <th class="ora-vhead js-sort-th" data-sort="barcode" data-sort-type="text">الباركود</th>
-                <th class="ora-vhead js-sort-th" data-sort="qty" data-sort-type="number">الكمية</th>
-                <th class="ora-vhead js-sort-th" data-sort="bonus" data-sort-type="number">إضافي</th>
-                <th class="ora-vhead js-sort-th" data-sort="gross" data-sort-type="number">الإجمالي</th>
-                <th class="ora-vhead js-sort-th ora-col-disc" data-sort="disc" data-sort-type="number">الخصم</th>
-                <th class="ora-vhead js-sort-th ora-col-net" data-sort="amount" data-sort-type="number">الصافي</th>
+                <th class="ora-vhead js-sort-th" data-sort="qty" data-sort-type="number">الكمية (كراتين)</th>
+                <th class="ora-vhead js-sort-th" data-sort="bonus" data-sort-type="number">إضافي (قطع)</th>
+                <th class="ora-vhead js-sort-th" data-sort="gross" data-sort-type="number">الإجمالي (مبلغ)</th>
+                <th class="ora-vhead js-sort-th ora-col-disc" data-sort="disc" data-sort-type="number">الخصم (مبلغ)</th>
+                <th class="ora-vhead js-sort-th ora-col-net" data-sort="amount" data-sort-type="number">الصافي (مبلغ)</th>
               </tr></thead>
               <tbody>${detailBody}</tbody>
             </table>
@@ -4885,11 +4885,11 @@ const oracleRepItemsHandler = async (req, res) => {
                 <th class="ora-vhead js-sort-th" data-sort="cat" data-sort-type="text">الفئة</th>
                 <th class="ora-vhead js-sort-th" data-sort="item" data-sort-type="text">المادة</th>
                 <th class="ora-vhead js-sort-th" data-sort="barcode" data-sort-type="text">الباركود</th>
-                <th class="ora-vhead js-sort-th" data-sort="qty" data-sort-type="number">الكمية</th>
-                <th class="ora-vhead js-sort-th" data-sort="bonus" data-sort-type="number">إضافي</th>
-                <th class="ora-vhead js-sort-th" data-sort="gross" data-sort-type="number">الإجمالي</th>
-                <th class="ora-vhead js-sort-th ora-col-disc" data-sort="disc" data-sort-type="number">الخصم</th>
-                <th class="ora-vhead js-sort-th ora-col-net" data-sort="amount" data-sort-type="number">الصافي</th>
+                <th class="ora-vhead js-sort-th" data-sort="qty" data-sort-type="number">الكمية (كراتين)</th>
+                <th class="ora-vhead js-sort-th" data-sort="bonus" data-sort-type="number">إضافي (قطع)</th>
+                <th class="ora-vhead js-sort-th" data-sort="gross" data-sort-type="number">الإجمالي (مبلغ)</th>
+                <th class="ora-vhead js-sort-th ora-col-disc" data-sort="disc" data-sort-type="number">الخصم (مبلغ)</th>
+                <th class="ora-vhead js-sort-th ora-col-net" data-sort="amount" data-sort-type="number">الصافي (مبلغ)</th>
               </tr></thead>
               <tbody>${invoiceBody}</tbody>
             </table>
@@ -4916,12 +4916,12 @@ const oracleRepItemsHandler = async (req, res) => {
                 <th class="ora-vhead js-sort-th" data-sort="invoice" data-sort-type="number">الفاتورة</th>
                 <th class="ora-vhead js-sort-th" data-sort="date" data-sort-type="date">التاريخ</th>
                 <th class="ora-vhead js-sort-th" data-sort="customer" data-sort-type="text">العميل</th>
-                <th class="ora-vhead js-sort-th" data-sort="qty" data-sort-type="number">الكمية</th>
-                <th class="ora-vhead js-sort-th" data-sort="bonus" data-sort-type="number">إضافي</th>
-                <th class="ora-vhead js-sort-th" data-sort="gross" data-sort-type="number">الإجمالي</th>
+                <th class="ora-vhead js-sort-th" data-sort="qty" data-sort-type="number">الكمية (كراتين)</th>
+                <th class="ora-vhead js-sort-th" data-sort="bonus" data-sort-type="number">إضافي (قطع)</th>
+                <th class="ora-vhead js-sort-th" data-sort="gross" data-sort-type="number">الإجمالي (مبلغ)</th>
                 <th class="ora-vhead js-sort-th ora-col-disc-pct" data-sort="disc-pct" data-sort-type="number" title="نسبة خصم الفاتورة الأصلية">نسبة الخصم</th>
-                <th class="ora-vhead js-sort-th ora-col-disc" data-sort="disc" data-sort-type="number">الخصم</th>
-                <th class="ora-vhead js-sort-th ora-col-net" data-sort="amount" data-sort-type="number">الصافي</th>
+                <th class="ora-vhead js-sort-th ora-col-disc" data-sort="disc" data-sort-type="number">الخصم (مبلغ)</th>
+                <th class="ora-vhead js-sort-th ora-col-net" data-sort="amount" data-sort-type="number">الصافي (مبلغ)</th>
               </tr></thead>
               <tbody>${invoiceSumBody}</tbody>
             </table>
@@ -7189,8 +7189,8 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         var moneyHeads =
           '<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-gross">الإجمالي</th>' +
-          '<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-disc">الخصم</th>' +
-          '<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-net">الصافي</th>';
+          '<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-disc">الخصم (مبلغ)</th>' +
+          '<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-net">الصافي (مبلغ)</th>';
         var qtyTail =
           '<td class="si-num ora-qty-cartons ora-cat-qty-total-c ora-gross-cell" dir="ltr">' +
           fmtOraPickQty(totQ) +
