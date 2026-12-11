@@ -8555,8 +8555,32 @@ const oracleRepItemsHandler = async (req, res) => {
         if (excelBtn) {
           var view = document.querySelector('.ora-view:not([hidden])');
           if (!view) return;
+          var page = document.querySelector('.si-report-page.ora-rep-items-chrome');
+          var standalone = page ? String(page.getAttribute('data-ora-standalone') || '') : '';
+          var reportTitle = '';
+          var heroTitle = document.querySelector('.si-report-page.ora-rep-items-chrome .si-hero h1, .ora-report-sticky-chrome h1, .hx-ora-screen-title');
+          if (heroTitle) reportTitle = String(heroTitle.textContent || '').replace(/\\s+/g, ' ').trim();
+          if (!reportTitle) {
+            if (standalone === 'cat-totals') reportTitle = 'مجاميع الفئات (Oracle)';
+            else if (standalone === 'all-reps') reportTitle = 'مبيعات جميع المندوبين (Oracle)';
+            else if (standalone === 'invoices') reportTitle = 'فواتير المبيعات (Oracle)';
+            else reportTitle = 'مبيعات المندوب حسب المادة والفئة (Oracle)';
+          }
+          var fileBase =
+            standalone === 'cat-totals'
+              ? 'مجاميع-الفئات'
+              : standalone === 'all-reps'
+                ? 'مبيعات-جميع-المندوبين'
+                : standalone === 'invoices'
+                  ? 'فواتير-المبيعات'
+                  : 'تقرير-مبيعات';
+          var sheetName =
+            standalone === 'cat-totals'
+              ? 'مجاميع الفئات'
+              : 'تقرير';
+          if (sheetName.length > 31) sheetName = sheetName.slice(0, 31);
           var clone = view.cloneNode(true);
-          clone.querySelectorAll('.ora-cust-pick-lab, .ora-rep-pick-lab, .ora-rep-toggle, .ora-rep-cust-hint, .ora-pick-bar, .ora-pick-foot, tr.ora-pick-sum, .ora-year-note, .ora-cat-diff-toggle, .ora-year-tools, .ora-year-zoom').forEach(function (el) {
+          clone.querySelectorAll('.ora-cust-pick-lab, .ora-rep-pick-lab, .ora-rep-toggle, .ora-rep-cust-hint, .ora-pick-bar, .ora-pick-foot, tr.ora-pick-sum, .ora-year-note, .ora-cat-diff-toggle, .ora-year-tools, .ora-year-zoom, .ora-legend-note').forEach(function (el) {
             el.remove();
           });
           clone.querySelectorAll('.ora-summary-block.is-collapsed').forEach(function (el) {
@@ -8637,26 +8661,45 @@ const oracleRepItemsHandler = async (req, res) => {
               .replace(/>/g, '&gt;')
               .replace(/"/g, '&quot;');
           }
+          function oraStripPhone(s) {
+            return String(s || '')
+              .replace(/(?:\\+?[0-9][0-9\\s\\-().]{6,}[0-9])/g, ' ')
+              .replace(/\\s{2,}/g, ' ')
+              .trim();
+          }
           function oraCellText(el) {
             var raw = String(el.textContent || '').replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ').trim();
             if (raw === '—' || raw === '-' || raw === '–' || raw === '−') return '';
             return raw;
+          }
+          function oraHeadCellText(cell) {
+            if (!cell) return '';
+            var nameEl = cell.querySelector && cell.querySelector('.ora-cat-qty-h-name, .ora-cat-title');
+            if (nameEl) {
+              var nm = oraCellText(nameEl);
+              var unitEl = cell.querySelector('.ora-cat-qty-h-unit, .ora-cat-sub');
+              var unit = unitEl ? oraCellText(unitEl) : '';
+              if (nm && unit) return nm + ' — ' + unit;
+              if (nm) return nm;
+            }
+            return oraCellText(cell);
           }
           function oraIsNumCell(td, text) {
             if (!text) return false;
             if (td.classList && (td.classList.contains('si-num') || td.getAttribute('dir') === 'ltr')) return true;
             return /^[+\\-]?[\\d,.]+$/.test(text);
           }
-          function oraRowCellsXml(cells, isHead, isFoot) {
+          function oraRowCellsXml(cells, isHead, isFoot, isMetric) {
             var parts = ['<Row>'];
-            cells.forEach(function (cell) {
-              var text = oraCellText(cell);
-              // اسم العميل من النص الظاهر في التقرير
+            cells.forEach(function (cell, idx) {
+              var text = isHead ? oraHeadCellText(cell) : oraCellText(cell);
               if (cell.classList && cell.classList.contains('ora-cust-name')) {
                 var lab = cell.querySelector('.ora-cust-label');
                 if (lab) text = oraCellText(lab);
               }
-              var style = isHead ? 'sHead' : (isFoot ? 'sFoot' : (oraIsNumCell(cell, text) ? 'sNum' : 'sText'));
+              var style = isHead
+                ? 'sBanner'
+                : (isFoot ? 'sFoot' : (idx === 0 && isMetric ? 'sMetric' : (oraIsNumCell(cell, text) ? 'sNum' : 'sText')));
               var span = Number(cell.getAttribute('colspan') || 1) || 1;
               if (!text) {
                 parts.push('<Cell ss:StyleID="' + style + '"' + (span > 1 ? ' ss:MergeAcross="' + (span - 1) + '"' : '') + '/>');
@@ -8677,15 +8720,27 @@ const oracleRepItemsHandler = async (req, res) => {
           var rowsXml = [];
           var maxCols = 1;
           var seenTables = [];
+          rowsXml.push(
+            '<Row><Cell ss:StyleID="sTitle" ss:MergeAcross="4"><Data ss:Type="String">' +
+              oraXmlEsc(reportTitle) +
+              '</Data></Cell></Row>'
+          );
+          rowsXml.push('<Row/>');
           clone.querySelectorAll('.ora-summary-block, .ora-cust-block').forEach(function (block) {
             if (block.closest && block.closest('[hidden]')) return;
             var rep = block.querySelector('.ora-rep');
             if (rep) {
-              rowsXml.push('<Row><Cell ss:StyleID="sRep"><Data ss:Type="String">' + oraXmlEsc(oraCellText(rep)) + '</Data></Cell></Row>');
+              var repText = oraStripPhone(oraCellText(rep));
+              rowsXml.push(
+                '<Row><Cell ss:StyleID="sRep" ss:MergeAcross="4"><Data ss:Type="String">' +
+                  oraXmlEsc(repText) +
+                  '</Data></Cell></Row>'
+              );
             }
             block.querySelectorAll('table').forEach(function (table) {
               if (seenTables.indexOf(table) >= 0) return;
               seenTables.push(table);
+              var isCatQty = !!(table.classList && table.classList.contains('ora-cat-qty-table'));
               table.querySelectorAll('tr').forEach(function (tr) {
                 if (tr.hidden || tr.classList.contains('ora-pick-sum')) return;
                 var cells = Array.prototype.slice.call(tr.children);
@@ -8693,17 +8748,18 @@ const oracleRepItemsHandler = async (req, res) => {
                 var colCount = 0;
                 cells.forEach(function (c) { colCount += Number(c.getAttribute('colspan') || 1) || 1; });
                 if (colCount > maxCols) maxCols = colCount;
-                var isHead = !!(tr.closest('thead') || cells[0].tagName === 'TH');
+                var isHead = !!(tr.closest && tr.closest('thead'));
                 var isFoot = !!(tr.classList && tr.classList.contains('ora-cust-final'));
-                rowsXml.push(oraRowCellsXml(cells, isHead, isFoot));
+                var isMetric = isCatQty && !isHead;
+                rowsXml.push(oraRowCellsXml(cells, isHead, isFoot, isMetric));
               });
               rowsXml.push('<Row/>');
             });
           });
-          // مجاميع نهائية وغيرها خارج البلوكات
           clone.querySelectorAll('table').forEach(function (table) {
             if (seenTables.indexOf(table) >= 0) return;
             seenTables.push(table);
+            var isCatQty2 = !!(table.classList && table.classList.contains('ora-cat-qty-table'));
             table.querySelectorAll('tr').forEach(function (tr) {
               if (tr.hidden || tr.classList.contains('ora-pick-sum')) return;
               var cells = Array.prototype.slice.call(tr.children);
@@ -8711,17 +8767,25 @@ const oracleRepItemsHandler = async (req, res) => {
               var colCount = 0;
               cells.forEach(function (c) { colCount += Number(c.getAttribute('colspan') || 1) || 1; });
               if (colCount > maxCols) maxCols = colCount;
-              var isHead = !!(tr.closest('thead') || (cells[0] && cells[0].tagName === 'TH'));
+              var isHead = !!(tr.closest && tr.closest('thead'));
               var isFoot = !!(tr.classList && tr.classList.contains('ora-cust-final'));
-              rowsXml.push(oraRowCellsXml(cells, isHead, isFoot));
+              rowsXml.push(oraRowCellsXml(cells, isHead, isFoot, isCatQty2 && !isHead));
             });
             rowsXml.push('<Row/>');
           });
+          if (maxCols < 5) maxCols = 5;
           var colXml = [];
           for (var ci = 0; ci < maxCols; ci += 1) {
-            colXml.push('<Column ss:AutoFitWidth="1" ss:Width="' + (ci === 0 ? '180' : '90') + '"/>');
+            colXml.push('<Column ss:AutoFitWidth="1" ss:Width="' + (ci === 0 ? '140' : '95') + '"/>');
           }
           var nl = '\\n';
+          var border =
+            '<Borders>' +
+            '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+            '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+            '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+            '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+            '</Borders>';
           var xml =
             '<?xml version="1.0"?>' + nl +
             '<?mso-application progid="Excel.Sheet"?>' + nl +
@@ -8730,16 +8794,21 @@ const oracleRepItemsHandler = async (req, res) => {
             ' xmlns:x="urn:schemas-microsoft-com:office:excel"' + nl +
             ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
             ' xmlns:html="http://www.w3.org/TR/REC-html40">' + nl +
-            '<DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Language>ar-SA</Language></DocumentProperties>' + nl +
+            '<DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Title>' +
+            oraXmlEsc(reportTitle) +
+            '</Title><Language>ar-SA</Language></DocumentProperties>' + nl +
             '<Styles>' + nl +
-            '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="11"/></Style>' + nl +
-            '<Style ss:ID="sHead"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1"/><Interior ss:Color="#C5D6EA" ss:Pattern="Solid"/><Borders><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/></Borders></Style>' + nl +
-            '<Style ss:ID="sText"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Borders><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/></Borders></Style>' + nl +
-            '<Style ss:ID="sNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/><NumberFormat ss:Format="#,##0.000"/><Borders><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/></Borders></Style>' + nl +
-            '<Style ss:ID="sFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#DBEAFE" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.000"/><Borders><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/></Borders></Style>' + nl +
-            '<Style ss:ID="sRep"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="12" ss:Bold="1"/></Style>' + nl +
+            '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/></Style>' + nl +
+            '<Style ss:ID="sTitle"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="14" ss:Bold="1" ss:Color="#1E3A5F"/></Style>' + nl +
+            '<Style ss:ID="sBanner"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1E3A5F" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
+            '<Style ss:ID="sHead"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#E8EEF5" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
+            '<Style ss:ID="sText"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10"/>' + border + '</Style>' + nl +
+            '<Style ss:ID="sMetric"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#E8EEF5" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
+            '<Style ss:ID="sNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
+            '<Style ss:ID="sFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#EEF2F7" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
+            '<Style ss:ID="sRep"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="12" ss:Bold="1"/><Interior ss:Color="#DBE7F5" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
             '</Styles>' + nl +
-            '<Worksheet ss:Name="تقرير">' +
+            '<Worksheet ss:Name="' + oraXmlEsc(sheetName) + '">' +
             '<Table ss:ExpandedColumnCount="' + maxCols + '" ss:FullColumns="1">' + colXml.join('') + rowsXml.join('') + '</Table>' +
             '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">' +
             '<DisplayRightToLeft/>' +
@@ -8747,11 +8816,15 @@ const oracleRepItemsHandler = async (req, res) => {
             '</Worksheet></Workbook>';
           var blob = new Blob(['\\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
           if (typeof window.hypexOpenExcelBlob === 'function') {
-            window.hypexOpenExcelBlob(blob, 'تقرير-مبيعات.xls', { forceSave: !!(ev && ev.shiftKey) });
+            window.hypexOpenExcelBlob(blob, fileBase + '.xls', {
+              forceSave: !!(ev && ev.shiftKey),
+              skipServerOpen: true
+            });
           } else {
             var url = URL.createObjectURL(blob);
             var a = document.createElement('a');
             a.href = url;
+            a.download = fileBase + '.xls';
             a.target = '_blank';
             a.rel = 'noopener';
             document.body.appendChild(a);
@@ -8760,6 +8833,7 @@ const oracleRepItemsHandler = async (req, res) => {
           }
           return;
         }
+
         var viewBtn = ev.target.closest && ev.target.closest('[data-ora-view]');
         if (viewBtn) {
           var which = viewBtn.getAttribute('data-ora-view') || 'summary';
