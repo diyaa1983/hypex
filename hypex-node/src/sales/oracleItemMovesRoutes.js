@@ -1202,11 +1202,16 @@ const handler = async (req, res) => {
     const splitByRep = oracleRepNos.length >= 2;
     const repOrderIndex = new Map(oracleRepNos.map((n, i) => [Number(n), i]));
     const yearOrderIndex = new Map(compareYears.map((y, i) => [Number(y), i]));
+    const stripRepPhone = (name) =>
+      String(name || '')
+        .replace(/(?:\+?\d[\d\s\-().]{6,}\d)/g, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
     const repLabelOf = (r) => {
       const no = Number(r.rep_no) || 0;
-      const nm = String(r.rep_name || '').trim();
+      const nm = stripRepPhone(r.rep_name || '');
       if (nm) return nm;
-      const fromList = no > 0 ? String(reps.find((x) => Number(x.id) === no)?.name_ar || '').trim() : '';
+      const fromList = no > 0 ? stripRepPhone(reps.find((x) => Number(x.id) === no)?.name_ar || '') : '';
       return fromList || (no > 0 ? `مندوب ${no}` : 'بدون مندوب');
     };
     const catLabelOf = (r) => String(r.cat_name || '').trim() || 'بدون فئة';
