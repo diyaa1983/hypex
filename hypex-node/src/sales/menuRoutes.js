@@ -6684,6 +6684,176 @@ const oracleRepItemsHandler = async (req, res) => {
           .ora-summary-block.is-collapsed .ora-rep-body { display: block !important; }
           tr.ora-sum-row.is-picked td { outline: none !important; }
         }
+        /* ألوان مجاميع الفئات مثل كشف حركات مادة (ora-imv) */
+        [data-ora-standalone="cat-totals"] .ora-cust-head,
+        [data-ora-standalone="cat-totals"] .ora-cat-totals-only .ora-cust-head {
+          background: linear-gradient(90deg, #dbe7f5 0%, #f8fafc 70%) !important;
+          border: 1px solid #94a3b8 !important;
+          border-right: 4px solid #1a4480 !important;
+          border-radius: 4px !important;
+          color: #0f172a !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-summary-block.is-collapsed .ora-cust-head {
+          border-bottom: 1px solid #94a3b8 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cust-head .ora-rep,
+        [data-ora-standalone="cat-totals"] .ora-cust-head .ora-who {
+          color: #0f172a !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-box {
+          border: 1px solid #64748b !important;
+          border-radius: 4px !important;
+          background: #fff !important;
+          box-shadow: none !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-box.is-picked-filter {
+          border-color: #1a4480 !important;
+          box-shadow: inset 0 0 0 1px #94a3b8 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-head,
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-scope {
+          color: #1e3a5f !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-scope.is-picked-scope,
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-box.is-picked-filter .ora-cat-qty-scope {
+          color: #0f172a !important;
+          background: #dbe7f5 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-wrap {
+          background: #fff !important;
+          border: 1px solid #94a3b8 !important;
+          border-radius: 4px !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table th,
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table td {
+          border-color: #94a3b8 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table thead th {
+          background: #e8eef5 !important;
+          color: #0f172a !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table th.ora-cat-qty-metric,
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table tbody th {
+          background: #e8eef5 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table thead th.ora-cat-qty-metric {
+          background: #d8e0ea !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table th.ora-cat-qty-total-h,
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table td.ora-cat-qty-total-c {
+          background: #eef2f7 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table th.ora-col-gross,
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table td.ora-gross-cell,
+        [data-ora-standalone="cat-totals"] th.ora-col-gross {
+          background: #e8eef5 !important;
+          color: #0f172a !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table th.ora-col-disc,
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table td.ora-disc-cell,
+        [data-ora-standalone="cat-totals"] th.ora-col-disc,
+        [data-ora-standalone="cat-totals"] td.ora-disc-cell {
+          background: #dbe7f5 !important;
+          color: #0f172a !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table th.ora-col-net,
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table td.ora-net-cell,
+        [data-ora-standalone="cat-totals"] th.ora-col-net,
+        [data-ora-standalone="cat-totals"] td.ora-net-cell {
+          background: #d8e0ea !important;
+          color: #0f172a !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table tr.ora-cust-final th,
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table tr.ora-cust-final td,
+        [data-ora-standalone="cat-totals"] .ora-cust-final td {
+          background: #eef2f7 !important;
+          color: #0f172a !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table tbody tr:nth-child(even) td:not(.ora-disc-cell):not(.ora-net-cell):not(.ora-gross-cell):not(.ora-cat-qty-total-c),
+        [data-ora-standalone="cat-totals"] .ora-cat-qty-table tbody tr:nth-child(even) th:not(.ora-cat-qty-metric) {
+          background: #f8fafc !important;
+        }
+        [data-ora-standalone="cat-totals"] .si-report-page .ora-portrait-table thead th,
+        [data-ora-standalone="cat-totals"] .ora-portrait-table thead th,
+        [data-ora-standalone="cat-totals"] .ora-portrait-table th.ora-vhead {
+          background: #e8eef5 !important;
+          color: #0f172a !important;
+          box-shadow: 0 2px 0 #64748b !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-portrait-table th.ora-vhead.js-sort-th:hover {
+          background: #d5deed !important;
+        }
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-sum-row:nth-child(odd) td {
+          background: #fff !important;
+          border-color: #94a3b8 !important;
+        }
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-sum-row:nth-child(even) td {
+          background: #f8fafc !important;
+        }
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-sum-row:nth-child(odd) td.ora-disc-cell,
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-sum-row:nth-child(even) td.ora-disc-cell {
+          background: #dbe7f5 !important;
+        }
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-sum-row:nth-child(odd) td.ora-net-cell,
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-sum-row:nth-child(even) td.ora-net-cell {
+          background: #d8e0ea !important;
+        }
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-cust-final td.ora-gross-cell,
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-cust-final td.ora-disc-cell,
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-cust-final td.ora-net-cell {
+          background: #eef2f7 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-cust-band td,
+        [data-ora-standalone="cat-totals"] .ora-cat-sum td,
+        [data-ora-standalone="cat-totals"] .ora-cat-head td {
+          background: #dbe7f5 !important;
+          color: #0f172a !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-rep-totals-wrap {
+          border: 1px solid #94a3b8 !important;
+          background: #f8fafc !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-rep-totals-table thead th {
+          background: #e8eef5 !important;
+          color: #0f172a !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block {
+          border: 2px solid #1e3a5f !important;
+          background: #fff !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-cust-head {
+          background: #1e3a5f !important;
+          color: #fff !important;
+          border: none !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-cust-head .ora-rep,
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-cust-head .ora-who {
+          color: #fff !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-pick-bar,
+        [data-ora-standalone="cat-totals"] .ora-pick-foot {
+          background: #dbe7f5 !important;
+          border-color: #94a3b8 !important;
+          color: #0f172a !important;
+        }
+        @media print {
+          [data-ora-standalone="cat-totals"] .ora-cat-qty-table thead th,
+          [data-ora-standalone="cat-totals"] .ora-portrait-table thead th {
+            background: #e8eef5 !important;
+            color: #000 !important;
+          }
+          [data-ora-standalone="cat-totals"] tr.ora-sum-row:nth-child(odd) td { background: #fff !important; }
+          [data-ora-standalone="cat-totals"] tr.ora-sum-row:nth-child(even) td { background: #f8fafc !important; }
+          [data-ora-standalone="cat-totals"] tr.ora-cust-final td,
+          [data-ora-standalone="cat-totals"] .ora-cat-qty-table tr.ora-cust-final td,
+          [data-ora-standalone="cat-totals"] .ora-cat-qty-table tr.ora-cust-final th {
+            background: #eef2f7 !important;
+          }
+          [data-ora-standalone="cat-totals"] .ora-cust-head {
+            background: #dbe7f5 !important;
+            color: #000 !important;
+          }
+        }
       </style>
       <div class="si-print-area report-sales-result">${tableBlock}</div>
       <script>
