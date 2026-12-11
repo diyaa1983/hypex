@@ -1508,16 +1508,25 @@ const handler = async (req, res) => {
       }
       @media print {
         .ora-imv-tables {
-          display: block;
+          display: grid !important;
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          column-gap: 12px !important;
+          row-gap: 12px !important;
         }
         .ora-imv-cat-block {
           break-inside: avoid;
           page-break-inside: avoid;
-          margin: 0 0 1.1rem;
-          overflow: visible;
+          margin: 0 !important;
+          overflow: visible !important;
+          max-width: 100% !important;
         }
-        .ora-imv-cat-block:last-child {
-          margin-bottom: 0;
+        .ora-imv-tables > .ora-imv-cat-block:last-child:nth-child(odd) {
+          grid-column: 1 / -1;
+        }
+        .ora-imv-result .ora-imv-cat-block .ora-imv-table {
+          width: 100% !important;
+          max-width: 100% !important;
+          table-layout: fixed !important;
         }
       }
       .ora-imv-preview-banner {
@@ -2402,7 +2411,7 @@ const handler = async (req, res) => {
           };
         }
         var SIDE_BY_SIDE = 2;
-        var GAP_COLS = 2;
+        var GAP_COLS = 3;
         var matrices = tables.map(tableMatrix);
         var tableWidths = matrices.map(function (m) {
           var w = 1;

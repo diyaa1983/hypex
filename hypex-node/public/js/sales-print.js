@@ -167,6 +167,40 @@
     });
   }
 
+  function layoutOraImvTablesForPrint(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('.ora-imv-tables').forEach(function (wrap) {
+      var blocks = Array.prototype.filter.call(wrap.children || [], function (el) {
+        return el && el.classList && el.classList.contains('ora-imv-cat-block');
+      });
+      if (blocks.length < 2) return;
+      while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+      var i;
+      for (i = 0; i < blocks.length; i += 2) {
+        var row = document.createElement('table');
+        row.className = 'ora-imv-print-row';
+        row.setAttribute('dir', 'rtl');
+        var tr = document.createElement('tr');
+        var left = blocks[i];
+        var right = blocks[i + 1] || null;
+        [left, right].forEach(function (block) {
+          var td = document.createElement('td');
+          td.className = 'ora-imv-print-cell';
+          if (block) {
+            block.style.width = '100%';
+            block.style.maxWidth = '100%';
+            block.style.margin = '0';
+            block.style.overflow = 'visible';
+            td.appendChild(block);
+          }
+          tr.appendChild(td);
+        });
+        row.appendChild(tr);
+        wrap.appendChild(row);
+      }
+    });
+  }
+
   function getContentHtml() {
     var area =
       document.querySelector('.si-print-area') ||
@@ -199,6 +233,7 @@
     });
     ensureInvoiceTotalsAfterTable(clone);
     moveTotalsToTableEnd(clone);
+    layoutOraImvTablesForPrint(clone);
     /* حقول القراءة فقط → نص ثابت ليطابق شكل الطباعة في PDF/wkhtml */
     clone.querySelectorAll('input.si-field, .si-field[readonly]').forEach(function (inp) {
       var d = document.createElement('div');
@@ -399,6 +434,16 @@
       '.hx-print-doc{padding-bottom:0;margin:0;position:relative;z-index:1;page-break-before:auto;break-before:auto}' +
       '.hx-print-head{page-break-after:avoid;break-after:avoid;page-break-inside:avoid;position:relative;z-index:1;margin:0 0 8px}' +
       '.si-hero,.sidebar,.no-print,.si-rail,.ora-filters,.si-btn{display:none!important}' +
+      /* كشف حركات مادة: فئات بجانب بعض في الطباعة/PDF */ +
+      '.ora-imv-tables{display:block!important;width:100%!important;margin:0!important;padding:0!important}' +
+      '.ora-imv-print-row{width:100%!important;border-collapse:separate!important;border-spacing:12px 0!important;table-layout:fixed!important;margin:0 0 12px!important;page-break-inside:avoid;break-inside:avoid}' +
+      '.ora-imv-print-row td,.ora-imv-print-cell{width:50%!important;vertical-align:top!important;padding:0!important;border:0!important;background:transparent!important}' +
+      '.ora-imv-cat-block,.ora-imv-result .ora-imv-cat-block.si-table-wrap{display:block!important;width:100%!important;max-width:100%!important;margin:0 0 10px!important;overflow:visible!important;border:1px solid #334155!important;box-sizing:border-box!important;page-break-inside:avoid;break-inside:avoid}' +
+      '.ora-imv-table{width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:6.5pt!important}' +
+      '.ora-imv-table th,.ora-imv-table td{font-size:6.5pt!important;padding:1px 2px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;border:1px solid #64748b!important;vertical-align:middle!important}' +
+      '.ora-imv-table thead tr.ora-imv-cat-banner th{background:#1e3a5f!important;color:#fff!important;font-size:8pt!important;font-weight:800!important;text-align:center!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.ora-imv-table thead tr:not(.ora-imv-cat-banner) th{background:#d8e0ea!important;color:#0f172a!important;font-weight:800!important;text-align:center!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.ora-imv-table tfoot tr.si-total th{background:#eef2f7!important;font-weight:800!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.print-only{display:block!important}' +
       'img.hx-print-logo,.hx-print-head img{width:96px!important;max-width:110px!important;max-height:96px!important;height:auto!important;object-fit:contain!important}'
     );
