@@ -2045,7 +2045,7 @@ const handler = async (req, res) => {
       try { root.__oraApi = api; } catch (eApi) {}
       return api;
     }
-    document.addEventListener('DOMContentLoaded', function () {
+    function oraImvBoot() {
       var selected = { categories: [], items: [], years: [], months: [], days: [], reps: [] };
       try {
         selected = JSON.parse(document.getElementById('ora-imv-filter-selected').textContent || '{}');
@@ -2124,110 +2124,127 @@ const handler = async (req, res) => {
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
-        a.target = '_blank';
-        a.rel = 'noopener';
+        a.download = suggestedName || 'كشف-حركات-مادة.xls';
+        a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
-        setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 120000);
+        setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+      }
+      function exportOraImvExcel(ev) {
+        var table = document.getElementById('ora-imv-full-table') || document.getElementById('ora-imv-result-table');
+        if (!table) {
+          window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
+          return;
+        }
+        function xmlEsc(s) {
+          return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+        function cellText(el) {
+          var raw = String(el.textContent || '').replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ').trim();
+          if (raw === '—' || raw === '-' || raw === '–' || raw === '−') return '';
+          return raw;
+        }
+        function isNumCell(td, text) {
+          if (!text) return false;
+          if (td.classList && (td.classList.contains('si-num') || td.getAttribute('dir') === 'ltr')) return true;
+          return /^[+\\-]?[\\d,.]+$/.test(text);
+        }
+        function rowXml(cells, isHead, isFoot) {
+          var parts = ['<Row>'];
+          cells.forEach(function (cell) {
+            var text = cellText(cell);
+            var style = isHead ? 'sHead' : (isFoot ? 'sFoot' : (isNumCell(cell, text) ? 'sNum' : 'sText'));
+            var span = Number(cell.getAttribute('colspan') || 1) || 1;
+            var merge = span > 1 ? ' ss:MergeAcross="' + (span - 1) + '"' : '';
+            if (!text) {
+              parts.push('<Cell ss:StyleID="' + style + '"' + merge + '/>');
+              return;
+            }
+            if (!isHead && isNumCell(cell, text)) {
+              var n = Number(String(text).replace(/,/g, '').replace(/^\\+/, ''));
+              if (isFinite(n)) {
+                parts.push('<Cell ss:StyleID="' + style + '"' + merge + '><Data ss:Type="Number">' + n + '</Data></Cell>');
+                return;
+              }
+            }
+            parts.push('<Cell ss:StyleID="' + style + '"' + merge + '><Data ss:Type="String">' + xmlEsc(text) + '</Data></Cell>');
+          });
+          parts.push('</Row>');
+          return parts.join('');
+        }
+        var rowsXml = [];
+        var maxCols = 1;
+        table.querySelectorAll('tr').forEach(function (tr) {
+          if (tr.hidden) return;
+          var cells = Array.prototype.slice.call(tr.children);
+          if (!cells.length) return;
+          var colCount = 0;
+          cells.forEach(function (c) { colCount += Number(c.getAttribute('colspan') || 1) || 1; });
+          if (colCount > maxCols) maxCols = colCount;
+          var isHead = !!(tr.closest('thead') || (cells[0] && cells[0].tagName === 'TH'));
+          var isFoot = !!(tr.closest('tfoot') || (tr.classList && tr.classList.contains('si-total')));
+          rowsXml.push(rowXml(cells, isHead, isFoot));
+        });
+        var colXml = [];
+        for (var ci = 0; ci < maxCols; ci += 1) {
+          colXml.push('<Column ss:AutoFitWidth="1" ss:Width="' + (ci === 0 ? '140' : '90') + '"/>');
+        }
+        var nl = '\\n';
+        var border = '<Borders>' +
+          '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+          '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+          '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+          '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
+          '</Borders>';
+        var xml =
+          '<?xml version="1.0"?>' + nl +
+          '<?mso-application progid="Excel.Sheet"?>' + nl +
+          '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
+          ' xmlns:o="urn:schemas-microsoft-com:office:office"' + nl +
+          ' xmlns:x="urn:schemas-microsoft-com:office:excel"' + nl +
+          ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
+          ' xmlns:html="http://www.w3.org/TR/REC-html40">' + nl +
+          '<DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Language>ar-SA</Language></DocumentProperties>' + nl +
+          '<Styles>' + nl +
+          '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="11"/></Style>' + nl +
+          '<Style ss:ID="sHead"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1"/><Interior ss:Color="#C5D6EA" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
+          '<Style ss:ID="sText"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10"/>' + border + '</Style>' + nl +
+          '<Style ss:ID="sNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
+          '<Style ss:ID="sFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#EEF2F7" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
+          '</Styles>' + nl +
+          '<Worksheet ss:Name="حركات مادة">' +
+          '<Table ss:ExpandedColumnCount="' + maxCols + '" ss:FullColumns="1">' + colXml.join('') + rowsXml.join('') + '</Table>' +
+          '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><DisplayRightToLeft/></WorksheetOptions>' +
+          '</Worksheet></Workbook>';
+        var blob = new Blob(['\\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+                openOraImvExcelBlob(blob, 'كشف-حركات-مادة.xls', !!(ev && ev.shiftKey));
       }
       var excelBtn = document.getElementById('ora-imv-excel-btn');
       if (excelBtn) {
-        excelBtn.setAttribute('title', 'فتح في Excel — للحفظ: Shift+نقرة أو حفظ باسم من Excel');
-        excelBtn.addEventListener('click', function (ev) {
-          var table = document.getElementById('ora-imv-full-table') || document.getElementById('ora-imv-result-table');
-          if (!table) {
-            window.alert('لا توجد بيانات للتصدير. اعرض التقرير أولاً.');
-            return;
-          }
-          function xmlEsc(s) {
-            return String(s == null ? '' : s)
-              .replace(/&/g, '&amp;')
-              .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;')
-              .replace(/"/g, '&quot;');
-          }
-          function cellText(el) {
-            var raw = String(el.textContent || '').replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ').trim();
-            if (raw === '—' || raw === '-' || raw === '–' || raw === '−') return '';
-            return raw;
-          }
-          function isNumCell(td, text) {
-            if (!text) return false;
-            if (td.classList && (td.classList.contains('si-num') || td.getAttribute('dir') === 'ltr')) return true;
-            return /^[+\\-]?[\\d,.]+$/.test(text);
-          }
-          function rowXml(cells, isHead, isFoot) {
-            var parts = ['<Row>'];
-            cells.forEach(function (cell) {
-              var text = cellText(cell);
-              var style = isHead ? 'sHead' : (isFoot ? 'sFoot' : (isNumCell(cell, text) ? 'sNum' : 'sText'));
-              var span = Number(cell.getAttribute('colspan') || 1) || 1;
-              var merge = span > 1 ? ' ss:MergeAcross="' + (span - 1) + '"' : '';
-              if (!text) {
-                parts.push('<Cell ss:StyleID="' + style + '"' + merge + '/>');
-                return;
-              }
-              if (!isHead && isNumCell(cell, text)) {
-                var n = Number(String(text).replace(/,/g, '').replace(/^\\+/, ''));
-                if (isFinite(n)) {
-                  parts.push('<Cell ss:StyleID="' + style + '"' + merge + '><Data ss:Type="Number">' + n + '</Data></Cell>');
-                  return;
-                }
-              }
-              parts.push('<Cell ss:StyleID="' + style + '"' + merge + '><Data ss:Type="String">' + xmlEsc(text) + '</Data></Cell>');
-            });
-            parts.push('</Row>');
-            return parts.join('');
-          }
-          var rowsXml = [];
-          var maxCols = 1;
-          table.querySelectorAll('tr').forEach(function (tr) {
-            if (tr.hidden) return;
-            var cells = Array.prototype.slice.call(tr.children);
-            if (!cells.length) return;
-            var colCount = 0;
-            cells.forEach(function (c) { colCount += Number(c.getAttribute('colspan') || 1) || 1; });
-            if (colCount > maxCols) maxCols = colCount;
-            var isHead = !!(tr.closest('thead') || (cells[0] && cells[0].tagName === 'TH'));
-            var isFoot = !!(tr.closest('tfoot') || (tr.classList && tr.classList.contains('si-total')));
-            rowsXml.push(rowXml(cells, isHead, isFoot));
-          });
-          var colXml = [];
-          for (var ci = 0; ci < maxCols; ci += 1) {
-            colXml.push('<Column ss:AutoFitWidth="1" ss:Width="' + (ci === 0 ? '140' : '90') + '"/>');
-          }
-          var nl = '\\n';
-          var border = '<Borders>' +
-            '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
-            '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
-            '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
-            '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#64748B"/>' +
-            '</Borders>';
-          var xml =
-            '<?xml version="1.0"?>' + nl +
-            '<?mso-application progid="Excel.Sheet"?>' + nl +
-            '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
-            ' xmlns:o="urn:schemas-microsoft-com:office:office"' + nl +
-            ' xmlns:x="urn:schemas-microsoft-com:office:excel"' + nl +
-            ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"' + nl +
-            ' xmlns:html="http://www.w3.org/TR/REC-html40">' + nl +
-            '<DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Language>ar-SA</Language></DocumentProperties>' + nl +
-            '<Styles>' + nl +
-            '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="11"/></Style>' + nl +
-            '<Style ss:ID="sHead"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1"/><Interior ss:Color="#C5D6EA" ss:Pattern="Solid"/>' + border + '</Style>' + nl +
-            '<Style ss:ID="sText"><Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:ReadingOrder="RightToLeft" ss:WrapText="1"/><Font ss:FontName="Arial" ss:Size="10"/>' + border + '</Style>' + nl +
-            '<Style ss:ID="sNum"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
-            '<Style ss:ID="sFoot"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:ReadingOrder="RightToLeft"/><Font ss:FontName="Arial" ss:Size="10" ss:Bold="1"/><Interior ss:Color="#EEF2F7" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.000"/>' + border + '</Style>' + nl +
-            '</Styles>' + nl +
-            '<Worksheet ss:Name="حركات مادة">' +
-            '<Table ss:ExpandedColumnCount="' + maxCols + '" ss:FullColumns="1">' + colXml.join('') + rowsXml.join('') + '</Table>' +
-            '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><DisplayRightToLeft/></WorksheetOptions>' +
-            '</Worksheet></Workbook>';
-          var blob = new Blob(['\\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
-          openOraImvExcelBlob(blob, 'كشف-حركات-مادة.xls', !!(ev && ev.shiftKey));
+        excelBtn.setAttribute('title', 'فتح في Excel — للحفظ: Shift+نقرة');
+        excelBtn.setAttribute('data-excel', '1');
+      }
+      if (!window.__oraImvExcelBound) {
+        window.__oraImvExcelBound = 1;
+        document.addEventListener('click', function (ev) {
+          var btn = ev.target && ev.target.closest && ev.target.closest('#ora-imv-excel-btn');
+          if (!btn) return;
+          if (!document.querySelector('.ora-imv-page')) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          exportOraImvExcel(ev);
         });
       }
-    });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', oraImvBoot);
+    } else {
+      oraImvBoot();
+    }
     </script>`;
 
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
