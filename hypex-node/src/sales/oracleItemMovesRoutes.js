@@ -187,12 +187,14 @@ async function enrichCatFromLocal(rows) {
     const barcode = barcodeOf(row);
     // أولاً فئة محلية إن كانت فارغة
     if (hit?.cat && (!cat || cat === 'بدون فئة')) cat = hit.cat;
-    // ثم فرض فئة الإكسل كما في مجاميع الفئات
+    // فرض فئة الإكسل بنفس شرط مجاميع الفئات (buildOraViews)
     if (excelCats) {
+      const fromName = (String(row.item_name || '').match(/\d{8,}/) || [])[0] || '';
       const xl = excelCats.lookupExcelCategory(
         barcode || row.item_barcode,
         row.item_code,
-        row.item_sku
+        row.item_sku,
+        fromName
       );
       if (xl && (!cat || cat === 'بدون فئة' || !excelCats.isExcelCategory(cat))) {
         cat = xl;
@@ -209,13 +211,18 @@ async function enrichCatFromLocal(rows) {
 function matchCategory(row, allowNames) {
   if (!allowNames || !allowNames.size) return true;
   const cn = String(row.cat_name || '').trim().toLowerCase();
-  if (!cn) return false;
-  for (const n of allowNames) {
-    if (cn === String(n).trim().toLowerCase()) return true;
+  if (cn) {
+    for (const n of allowNames) {
+      if (cn === String(n).trim().toLowerCase()) return true;
+    }
   }
   // إن وُجدت فئة إكسل للمادة وكانت ضمن المسموح
   if (excelCats) {
-    const xl = excelCats.lookupExcelCategory(row.item_barcode, row.item_code, row.item_sku);
+    const code = String(row.item_code || '').trim();
+    const fromName = (String(row.item_name || '').match(/\d{8,}/) || [])[0] || '';
+    let barcode = String(row.item_barcode || '').trim() || fromName;
+    if (!barcode && /^\d{8,}$/.test(code)) barcode = code;
+    const xl = excelCats.lookupExcelCategory(barcode, code, row.item_sku, fromName);
     if (xl) {
       const xlLower = String(xl).trim().toLowerCase();
       for (const n of allowNames) {
@@ -254,6 +261,66 @@ function splitMovement(row) {
   };
 }
 
+function normAccKey(a) {
+  return String(a || '').replace(/\D+/g, '').replace(/^0+/, '') || String(a || '').trim();
+}
+
+/** توزيع VOU_DISC على سطور الفاتورة كنصيب من المبلغ — مثل مجاميع الفئات */
+function allocateLineDiscounts(rows, invoiceDiscounts) {
+  const discLookup = new Map();
+  for (const d of invoiceDiscounts || []) {
+    const kind = String(d.doc_kind || 'S').toUpperCase() === 'R' ? 'R' : 'S';
+    const acc = normAccKey(d.customer_acc);
+    const y = Number(d.invoice_year) || 0;
+    const n = Number(d.invoice_no) || 0;
+    const disc = Math.abs(Number(d.vou_disc) || 0);
+    if (n < 1 || !disc) continue;
+    for (const key of [`${kind}|${y}|${n}|${acc}`, `${kind}|${y}|${n}|`]) {
+      if (!discLookup.has(key)) discLookup.set(key, disc);
+    }
+  }
+  const lookupDisc = (kind, y, n, acc) => {
+    const a = normAccKey(acc);
+    for (const key of [`${kind}|${y}|${n}|${a}`, `${kind}|${y}|${n}|`]) {
+      if (discLookup.has(key)) return Number(discLookup.get(key)) || 0;
+    }
+    return 0;
+  };
+  const invMap = new Map();
+  for (const r of rows || []) {
+    const kind = String(r.doc_kind || 'S').toUpperCase() === 'R' ? 'R' : 'S';
+    const acc = normAccKey(r.customer_acc);
+    const y = Number(r.invoice_year) || 0;
+    const n = Number(r.invoice_no) || 0;
+    const key = `${kind}|${y}|${n}|${acc}`;
+    let inv = invMap.get(key);
+    if (!inv) {
+      inv = { kind, y, n, acc, lines: [], fullAbs: 0, vouDisc: 0 };
+      invMap.set(key, inv);
+    }
+    const amt = Number(r.amount) || 0;
+    inv.fullAbs += Math.abs(amt);
+    const vd = Math.abs(Number(r.vou_disc) || 0);
+    if (vd > Math.abs(inv.vouDisc)) inv.vouDisc = vd;
+    inv.lines.push(r);
+  }
+  for (const inv of invMap.values()) {
+    let discAbs = Math.abs(Number(inv.vouDisc) || 0);
+    if (!discAbs) discAbs = lookupDisc(inv.kind, inv.y, inv.n, inv.acc);
+    const signedDisc = inv.kind === 'R' ? -discAbs : discAbs;
+    for (const r of inv.lines) {
+      const amt = Number(r.amount) || 0;
+      let share = 0;
+      if (inv.fullAbs > 0 && signedDisc) {
+        share = Math.round(((signedDisc * Math.abs(amt)) / inv.fullAbs) * 1000) / 1000;
+      }
+      r.line_disc = share;
+      r.net_after_disc = Math.round((amt - share) * 1000) / 1000;
+    }
+  }
+  return rows;
+}
+
 function qtyAmtCellHtml(qty, amt) {
   const q = Number(qty) || 0;
   const a = Number(amt) || 0;
@@ -280,6 +347,8 @@ function buildSummaryRows(netRows) {
         returns: 0,
         bonus: 0,
         amount: 0,
+        disc: 0,
+        net: 0,
         sales_amount: 0,
         returns_amount: 0,
         bonus_amount: 0,
@@ -290,6 +359,8 @@ function buildSummaryRows(netRows) {
     g.returns += mv.returns;
     g.bonus += mv.bonus;
     g.amount += mv.amount;
+    g.disc += Number(row.line_disc) || 0;
+    g.net += Number(row.net_after_disc != null ? row.net_after_disc : mv.amount) || 0;
     g.sales_amount += mv.sales_amount;
     g.returns_amount += mv.returns_amount;
     g.bonus_amount += mv.bonus_amount;
@@ -369,7 +440,7 @@ const MONTH_LABELS = {
 };
 
 function avgOf(sales, bonus, amount) {
-  // معدل سعر الكرتونة = صافي المبلغ / (كراتين المبيعات + الإضافي)
+  // معدل سعر الكرتونة = المبلغ / (كراتين المبيعات + الإضافي)
   const qty = (Number(sales) || 0) + (Number(bonus) || 0);
   const amt = Number(amount) || 0;
   if (!qty || !Number.isFinite(amt / qty)) return 0;
@@ -639,8 +710,6 @@ const handler = async (req, res) => {
       if (filterOracleRep === false) {
         const mapped = accToRep.get(accKey) || accToRep.get(String(r.customer_acc || '').trim()) || 0;
         if (mapped > 0) no = mapped;
-        // مندوب واحد + CUST_ACC: كل الصفوف لهذا المندوب حتى لو فشل مطابقة المفتاح
-        else if (oracleRepNos.length === 1) no = Number(oracleRepNos[0]) || 0;
       }
       const current = String(r.rep_name || '').trim();
       const fromList = no > 0 ? String(reps.find((x) => Number(x.id) === no)?.name_ar || '').trim() : '';
@@ -731,7 +800,7 @@ const handler = async (req, res) => {
     let err = '';
     let summaryRows = [];
     let detailRows = [];
-    const foot = { sales: 0, returns: 0, bonus: 0, amount: 0, sales_amount: 0, returns_amount: 0, bonus_amount: 0 };
+    const foot = { sales: 0, returns: 0, bonus: 0, amount: 0, disc: 0, net: 0, sales_amount: 0, returns_amount: 0, bonus_amount: 0 };
 
     if (run) {
       if (oracleRepNos.length && !custAccs.length) {
@@ -769,7 +838,13 @@ const handler = async (req, res) => {
         }));
         let net = sales.concat(returns);
         net = await enrichCatFromLocal(net);
-        net = net.filter((r) => matchCategory(r, allowCatNames.size ? allowCatNames : null));
+        // خصم الفاتورة على كل بنود الفاتورة قبل تصفية الفئة (مثل مجاميع الفئات)
+        allocateLineDiscounts(net, data.invoice_discounts);
+        // نفس مجاميع الفئات: صفوف المندوب بعد mapOraRow (ربط CUST_ACC)
+        if (oracleRepNos.length > 0 && filterOracleRep === false) {
+          const allowReps = new Set(oracleRepNos.map(Number));
+          net = net.filter((r) => allowReps.has(Number(r.rep_no) || 0));
+        }
         net = net.filter((r) => matchItem(r, allowItemCodes.size ? allowItemCodes : null));
         if (compareYears.length) {
           net = net.filter((r) =>
@@ -784,11 +859,8 @@ const handler = async (req, res) => {
           const allowD = new Set(reportDays);
           net = net.filter((r) => allowD.has(dayOfRow(r)));
         }
-        // نفس مجاميع الفئات: بعد mapOraRow أبقِ صفوف المندوب المختار فقط
-        if (oracleRepNos.length > 0 && filterOracleRep === false) {
-          const allowReps = new Set(oracleRepNos.map(Number));
-          net = net.filter((r) => allowReps.has(Number(r.rep_no) || 0));
-        }
+        // تصفية الفئة للعرض بعد توزيع الخصم
+        net = net.filter((r) => matchCategory(r, allowCatNames.size ? allowCatNames : null));
         net.sort((a, b) => {
           const d = String(a.sale_date || '').localeCompare(String(b.sale_date || ''));
           if (d) return d;
@@ -805,6 +877,8 @@ const handler = async (req, res) => {
             foot.returns += mv.returns;
             foot.bonus += mv.bonus;
             foot.amount += mv.amount;
+            foot.disc += Number(r.line_disc) || 0;
+            foot.net += Number(r.net_after_disc != null ? r.net_after_disc : mv.amount) || 0;
             foot.sales_amount += mv.sales_amount;
             foot.returns_amount += mv.returns_amount;
             foot.bonus_amount += mv.bonus_amount;
@@ -830,6 +904,8 @@ const handler = async (req, res) => {
             foot.returns += Number(r.returns) || 0;
             foot.bonus += Number(r.bonus) || 0;
             foot.amount += Number(r.amount) || 0;
+            foot.disc += Number(r.disc) || 0;
+            foot.net += Number(r.net) || 0;
             foot.sales_amount += Number(r.sales_amount) || 0;
             foot.returns_amount += Number(r.returns_amount) || 0;
             foot.bonus_amount += Number(r.bonus_amount) || 0;
@@ -923,20 +999,24 @@ const handler = async (req, res) => {
       rows
         .map((r) => {
           const netQty = (Number(r.sales) || 0) - (Number(r.returns) || 0);
+          const disc = Number(r.disc) || 0;
+          const netAmt = Number(r.net != null ? r.net : Number(r.amount) - disc) || 0;
           const avg = avgOf(netQty, r.bonus, r.amount);
           return `<tr data-sort-row data-sort-code="${esc(String(r.item_code || ''))}" data-sort-barcode="${esc(
             String(r.barcode || '')
-          )}" data-sort-name="${esc(String(r.item_name || ''))}" data-sort-bonus="${Number(r.bonus) || 0}" data-sort-sales="${netQty}" data-sort-amount="${Number(r.amount) || 0}" data-sort-avg="${avg}">
+          )}" data-sort-name="${esc(String(r.item_name || ''))}" data-sort-bonus="${Number(r.bonus) || 0}" data-sort-sales="${netQty}" data-sort-amount="${Number(r.amount) || 0}" data-sort-disc="${disc}" data-sort-net="${netAmt}" data-sort-avg="${avg}">
       <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
       <td class="si-num" dir="ltr">${esc(r.barcode)}</td>
       <td>${esc(r.item_name)}</td>
       <td class="si-num" dir="ltr">${r.bonus ? esc(fmtQty(r.bonus)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.amount))}</td>
+      <td class="si-num" dir="ltr">${disc ? esc(fmtAmt(disc)) : ''}</td>
+      <td class="si-num" dir="ltr">${esc(fmtAmt(netAmt))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAvg(avg))}</td>
     </tr>`;
         })
-        .join('') || (run && !err ? ui.emptyRow(7, 'لا توجد بيانات') : '');
+        .join('') || (run && !err ? ui.emptyRow(9, 'لا توجد بيانات') : '');
     const renderDetailRows = (rows) =>
       rows
         .map((r) => {
@@ -946,12 +1026,14 @@ const handler = async (req, res) => {
           const code = String(r.item_code || '').trim();
           const bc = barcodeOf(r);
           const netQty = (Number(mv.sales) || 0) - (Number(mv.returns) || 0);
+          const disc = Number(r.line_disc) || 0;
+          const netAmt = Number(r.net_after_disc != null ? r.net_after_disc : mv.amount - disc) || 0;
           const avg = avgOf(netQty, mv.bonus, mv.amount);
           return `<tr data-sort-row data-sort-date="${esc(dateLabel)}" data-sort-customer="${esc(custName)}" data-sort-code="${esc(
             code
           )}" data-sort-barcode="${esc(bc)}" data-sort-name="${esc(String(r.item_name || ''))}" data-sort-bonus="${
             Number(mv.bonus) || 0
-          }" data-sort-sales="${netQty}" data-sort-amount="${Number(mv.amount) || 0}" data-sort-avg="${avg}">
+          }" data-sort-sales="${netQty}" data-sort-amount="${Number(mv.amount) || 0}" data-sort-disc="${disc}" data-sort-net="${netAmt}" data-sort-avg="${avg}">
       <td class="si-num" dir="ltr">${esc(dateLabel)}</td>
       <td>${esc(custName)}</td>
       <td class="si-num" dir="ltr">${esc(code)}</td>
@@ -960,10 +1042,12 @@ const handler = async (req, res) => {
       <td class="si-num" dir="ltr">${mv.bonus ? esc(fmtQty(mv.bonus)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(mv.amount))}</td>
+      <td class="si-num" dir="ltr">${disc ? esc(fmtAmt(disc)) : ''}</td>
+      <td class="si-num" dir="ltr">${esc(fmtAmt(netAmt))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAvg(avg))}</td>
     </tr>`;
         })
-        .join('') || (run && !err ? ui.emptyRow(9, 'لا توجد بيانات') : '');
+        .join('') || (run && !err ? ui.emptyRow(11, 'لا توجد بيانات') : '');
 
     if (yearCompare && mode !== 'detail') {
       summaryColCount = 3 + compareYears.length * 4;
@@ -1004,14 +1088,16 @@ const handler = async (req, res) => {
               </tr>`;
       summaryHtml = renderSummaryCompareRows(summaryRows);
     } else {
-      summaryColCount = 7;
+      summaryColCount = 9;
       summaryHead = `<tr>
                 <th class="js-sort-th" data-sort="code" data-sort-type="text">رقم المادة</th>
                 <th class="js-sort-th" data-sort="barcode" data-sort-type="text">الباركود</th>
                 <th class="js-sort-th" data-sort="name" data-sort-type="text">اسم المادة</th>
                 <th class="js-sort-th" data-sort="bonus" data-sort-type="number">إضافي</th>
                 <th class="js-sort-th" data-sort="sales" data-sort-type="number">المبيعات</th>
-                <th class="js-sort-th" data-sort="amount" data-sort-type="number">صافي المبلغ</th>
+                <th class="js-sort-th" data-sort="amount" data-sort-type="number">المبلغ</th>
+                <th class="js-sort-th" data-sort="disc" data-sort-type="number">الخصم</th>
+                <th class="js-sort-th" data-sort="net" data-sort-type="number">الصافي</th>
                 <th class="js-sort-th" data-sort="avg" data-sort-type="number">معدل سعر الكرتونة</th>
               </tr>`;
       const netSalesQty = (Number(foot.sales) || 0) - (Number(foot.returns) || 0);
@@ -1021,6 +1107,8 @@ const handler = async (req, res) => {
                 <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
                 <th class="si-num" dir="ltr">${esc(fmtQty(netSalesQty))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
+                <th class="si-num" dir="ltr">${foot.disc ? esc(fmtAmt(foot.disc)) : ''}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.net || foot.amount - (foot.disc || 0)))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtAvg(footAvg))}</th>
               </tr>`;
       summaryHtml = renderSummaryPlainRows(summaryRows);
@@ -1068,7 +1156,7 @@ const handler = async (req, res) => {
           <table class="si-table ora-imv-table js-sortable-report" id="${tableId}" data-no-default-sort="1">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="9">${esc(catHeadLabel)}${esc(compareNote)}</th>
+                <th colspan="11">${esc(catHeadLabel)}${esc(compareNote)}</th>
               </tr>
               <tr>
                 <th class="js-sort-th" data-sort="date" data-sort-type="date">التاريخ</th>
@@ -1079,6 +1167,8 @@ const handler = async (req, res) => {
                 <th class="js-sort-th" data-sort="bonus" data-sort-type="number">إضافي</th>
                 <th class="js-sort-th" data-sort="sales" data-sort-type="number">المبيعات</th>
                 <th class="js-sort-th" data-sort="amount" data-sort-type="number">المبلغ</th>
+                <th class="js-sort-th" data-sort="disc" data-sort-type="number">الخصم</th>
+                <th class="js-sort-th" data-sort="net" data-sort-type="number">الصافي</th>
                 <th class="js-sort-th" data-sort="avg" data-sort-type="number">معدل سعر الكرتونة</th>
               </tr>
             </thead>
@@ -1089,6 +1179,8 @@ const handler = async (req, res) => {
                 <th class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</th>
                 <th class="si-num" dir="ltr">${esc(fmtQty(netSalesAll))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</th>
+                <th class="si-num" dir="ltr">${foot.disc ? esc(fmtAmt(foot.disc)) : ''}</th>
+                <th class="si-num" dir="ltr">${esc(fmtAmt(foot.net || foot.amount - (foot.disc || 0)))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtAvg(footAvgAll))}</th>
               </tr>
             </tfoot>
@@ -1130,7 +1222,7 @@ const handler = async (req, res) => {
 
     const periodLabel = `${isoToDmy(range.from)} → ${isoToDmy(range.to)}`;
     const scopeHint = oracleRepNos.length
-      ? `<p class="muted no-print ora-imv-scope-hint" style="margin:.25rem 0 .55rem;font-size:.82rem">نطاق المندوب = كل مبيعات عملاء المندوب المربوطين في هايبكس (مثل مجاميع الفئات). عمود «صافي المبلغ» = مبلغ السطور قبل خصم رأس الفاتورة — قارنه مع «المبلغ» في مجاميع الفئات وليس مع «الصافي».</p>`
+      ? `<p class="muted no-print ora-imv-scope-hint" style="margin:.25rem 0 .55rem;font-size:.82rem">نطاق المندوب = كل مبيعات عملاء المندوب المربوطين في هايبكس (مثل مجاميع الفئات). المبلغ = قبل خصم الفاتورة · الخصم = نصيب السطر من VOU_DISC · الصافي = المبلغ − الخصم (يقارن مع «الصافي» في مجاميع الفئات).</p>`
       : '';
     const leadHtml = `<p class="si-lead ora-imv-lead">فترة ${esc(
       periodLabel
