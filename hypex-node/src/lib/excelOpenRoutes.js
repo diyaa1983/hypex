@@ -45,25 +45,51 @@ function safeName(raw) {
   return /\.xls$/i.test(base) ? base : base + '.xls';
 }
 
-function isLocalReq(req) {
-  const ip = String(req.ip || (req.socket && req.socket.remoteAddress) || '');
-  const host = String((req.headers && (req.headers['x-forwarded-host'] || req.headers.host)) || '');
-  const localHost =
-    /^localhost\b/i.test(host) ||
-    /^127\.0\.0\.1\b/.test(host) ||
-    /^\[::1\]/.test(host);
-  return (
-    localHost ||
-    ip === '127.0.0.1' ||
-    ip === '::1' ||
-    ip === '::ffff:127.0.0.1' ||
-    ip.endsWith('127.0.0.1')
-  );
+function normalizeIp(ip) {
+  let s = String(ip || '').trim();
+  if (s.startsWith('::ffff:')) s = s.slice(7);
+  return s;
+}
+
+/** الطلب من نفس جهاز السيرفر (localhost أو static IP الخاص بالجهاز) */
+function isSameMachineReq(req) {
+  const raw = normalizeIp(req.ip || (req.socket && req.socket.remoteAddress) || '');
+  const host = String((req.headers && (req.headers['x-forwarded-host'] || req.headers.host)) || '')
+    .split(':')[0]
+    .trim();
+
+  if (
+    raw === '127.0.0.1' ||
+    raw === '::1' ||
+    raw === '0:0:0:0:0:0:0:1' ||
+    /^localhost$/i.test(host) ||
+    host === '127.0.0.1'
+  ) {
+    return true;
+  }
+
+  const serverIps = new Set(['127.0.0.1']);
+  try {
+    const ifaces = os.networkInterfaces() || {};
+    Object.keys(ifaces).forEach(function (name) {
+      (ifaces[name] || []).forEach(function (info) {
+        if (!info || info.internal) return;
+        const addr = normalizeIp(info.address);
+        if (addr) serverIps.add(addr);
+      });
+    });
+  } catch (e) {
+    /* ignore */
+  }
+
+  if (raw && serverIps.has(raw)) return true;
+  if (host && serverIps.has(host)) return true;
+  return false;
 }
 
 function findExcelExe() {
   const roots = [
-    process.env['ProgramFiles'],
+    process.env.ProgramFiles,
     process.env['ProgramFiles(x86)'],
     process.env.LOCALAPPDATA,
   ].filter(Boolean);
@@ -87,7 +113,6 @@ function findExcelExe() {
   return '';
 }
 
-/** يفتح الملف في Excel على جهاز السيرفر (XAMPP محلي). */
 function openLocalExcel(filePath) {
   if (process.platform !== 'win32') return false;
   const excel = findExcelExe();
@@ -101,7 +126,6 @@ function openLocalExcel(filePath) {
       child.unref();
       return true;
     }
-    // بدون Excel في المسار الشائع: اترك ويندوز يفتح بالبرنامج المرتبط
     const ps = spawn(
       'powershell.exe',
       [
@@ -146,7 +170,8 @@ router.post('/api/excel/open', auth.requireAuth, (req, res) => {
     const filePath = path.join(os.tmpdir(), 'hypex-excel-' + token + '.xls');
     fs.writeFileSync(filePath, buf);
 
-    const openedLocally = isLocalReq(req) && openLocalExcel(filePath);
+    // نفس الجهاز عبر localhost أو static IP الخاص بالسيرفر
+    const openedLocally = isSameMachineReq(req) && openLocalExcel(filePath);
     STORE.set(token, {
       name,
       filePath,
@@ -160,7 +185,6 @@ router.post('/api/excel/open', auth.requireAuth, (req, res) => {
       token,
       name,
       openedLocally,
-      usedExcelExe: !!findExcelExe(),
       url: '/api/excel/file/' + token,
     });
   } catch (e) {
@@ -169,16 +193,13 @@ router.post('/api/excel/open', auth.requireAuth, (req, res) => {
   }
 });
 
-router.get('/api/excel/file/:token', auth.requireAuth, (req, res) => {
+// بدون جلسة: الرمز العشوائي + انتهاء الصلاحية كافيان حتى يفتح Excel الملف عبر ms-excel:
+router.get('/api/excel/file/:token', (req, res) => {
   purgeExpired();
   const token = String(req.params.token || '').replace(/[^a-f0-9]/gi, '');
   const row = STORE.get(token);
   if (!row) {
     return res.status(404).type('text').send('انتهت صلاحية ملف Excel أو غير موجود');
-  }
-  const uid = Number(req.session && req.session.user && req.session.user.id) || 0;
-  if (row.userId && uid && row.userId !== uid) {
-    return res.status(403).type('text').send('غير مصرح');
   }
   const inline = String(req.query.disp || 'inline') !== 'attachment';
   res.setHeader('Content-Type', 'application/vnd.ms-excel; charset=utf-8');
