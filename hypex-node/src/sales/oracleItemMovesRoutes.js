@@ -1204,7 +1204,8 @@ const handler = async (req, res) => {
     const yearOrderIndex = new Map(compareYears.map((y, i) => [Number(y), i]));
     const stripRepPhone = (name) =>
       String(name || '')
-        .replace(/(?:\+?\d[\d\s\-().]{6,}\d)/g, ' ')
+        .replace(/(?:\+?[0-9][0-9\s\-().]{6,}[0-9])/g, ' ')
+        .replace(/[\uFFFD\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
         .replace(/\s{2,}/g, ' ')
         .trim();
     const repLabelOf = (r) => {
@@ -1232,7 +1233,7 @@ const handler = async (req, res) => {
       else if (!splitByCategory && catHeadLabel && catHeadLabel !== 'كل الفئات') parts.push(catHeadLabel);
       if (splitByYear && g.year) parts.push(String(g.year));
       if (!parts.length) parts.push(splitByCategory ? 'بدون فئة' : 'المواد');
-      return parts.join(' — ');
+      return parts.join(' - ');
     };
     const buildReportGroups = () => {
       const lines = detailRows || [];
