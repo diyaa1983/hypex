@@ -1487,18 +1487,8 @@ const handler = async (req, res) => {
       : '';
 
     const periodLabel = `${isoToDmy(range.from)} → ${isoToDmy(range.to)}`;
-    const scopeHint = custAccs.length
-      ? `<p class="muted no-print ora-imv-scope-hint" style="margin:.25rem 0 .55rem;font-size:.82rem">نطاق المندوب = كل مبيعات عملاء المندوب المربوطين في هايبكس (مثل مجاميع الفئات) — بما في ذلك «كل المناديب». المبلغ = قبل خصم الفاتورة · الخصم = نصيب السطر من VOU_DISC · الصافي = المبلغ − الخصم (يقارن مع «الصافي» في مجاميع الفئات).</p>`
-      : '';
-    const leadHtml = `<p class="si-lead ora-imv-lead">فترة ${esc(
-      periodLabel
-    )} · مستودع ${esc(store)}${
-      splitByYear
-        ? ` · سنوات: ${esc(compareYears.join('، '))} (جدول لكل سنة)`
-        : compareYears.length === 1
-          ? ` · سنة ${esc(String(compareYears[0]))}`
-          : ''
-    }${esc(repNote)} · Oracle (قراءة فقط)</p>${scopeHint}`;
+    // إخفاء ملخص الفترة/المناديب/التلميح من العرض (كان يطول الصفحة)
+    const leadHtml = '';
 
     const filterForm = `
       <form method="post" action="${BASE}" class="si-search report-sales-filters ora-filter-row ora-imv-filter" id="ora-imv-filter" autocomplete="off" data-app-busy-msg="جاري تحميل التقرير…">
