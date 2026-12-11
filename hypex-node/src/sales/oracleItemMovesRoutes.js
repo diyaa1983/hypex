@@ -1475,11 +1475,12 @@ const handler = async (req, res) => {
     <style>
       .ora-imv-tables {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 36rem), 1fr));
-        gap: 1.25rem 1.75rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 1.75rem;
+        row-gap: 1.5rem;
         align-items: start;
         width: 100%;
-        padding: 0.15rem 0;
+        padding: 0.25rem 0;
       }
       .ora-imv-cat-block {
         margin: 0;
@@ -1489,9 +1490,17 @@ const handler = async (req, res) => {
         box-sizing: border-box;
         border-radius: 4px;
       }
+      /* فئة أخيرة وحدها: عرض كامل */
+      .ora-imv-tables > .ora-imv-cat-block:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
       @media (max-width: 900px) {
         .ora-imv-tables {
           grid-template-columns: 1fr;
+          column-gap: 0;
+        }
+        .ora-imv-tables > .ora-imv-cat-block:last-child:nth-child(odd) {
+          grid-column: auto;
         }
       }
       @media print {
@@ -1818,8 +1827,9 @@ const handler = async (req, res) => {
         background: #fff;
       }
       .ora-imv-result .ora-imv-cat-block .ora-imv-table {
-        width: 100%;
-        min-width: 28rem;
+        width: max-content;
+        min-width: 100%;
+        table-layout: auto;
       }
       .ora-imv-table {
         width: 100%;
