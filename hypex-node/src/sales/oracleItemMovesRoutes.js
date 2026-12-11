@@ -213,6 +213,16 @@ function matchCategory(row, allowNames) {
   for (const n of allowNames) {
     if (cn === String(n).trim().toLowerCase()) return true;
   }
+  // إن وُجدت فئة إكسل للمادة وكانت ضمن المسموح
+  if (excelCats) {
+    const xl = excelCats.lookupExcelCategory(row.item_barcode, row.item_code, row.item_sku);
+    if (xl) {
+      const xlLower = String(xl).trim().toLowerCase();
+      for (const n of allowNames) {
+        if (xlLower === String(n).trim().toLowerCase()) return true;
+      }
+    }
+  }
   return false;
 }
 
@@ -629,6 +639,8 @@ const handler = async (req, res) => {
       if (filterOracleRep === false) {
         const mapped = accToRep.get(accKey) || accToRep.get(String(r.customer_acc || '').trim()) || 0;
         if (mapped > 0) no = mapped;
+        // مندوب واحد + CUST_ACC: كل الصفوف لهذا المندوب حتى لو فشل مطابقة المفتاح
+        else if (oracleRepNos.length === 1) no = Number(oracleRepNos[0]) || 0;
       }
       const current = String(r.rep_name || '').trim();
       const fromList = no > 0 ? String(reps.find((x) => Number(x.id) === no)?.name_ar || '').trim() : '';
@@ -772,18 +784,10 @@ const handler = async (req, res) => {
           const allowD = new Set(reportDays);
           net = net.filter((r) => allowD.has(dayOfRow(r)));
         }
-        // عند فلترة CUST_ACC من SQL لا نحذف الصفوف مرة أخرى بـ MAN_NUM —
-        // mapOraRow يضبط رقم المندوب للعرض فقط (مثل مجاميع الفئات بعد الربط)
-        if (oracleRepNos.length > 0 && filterOracleRep === false && !custAccs.length) {
+        // نفس مجاميع الفئات: بعد mapOraRow أبقِ صفوف المندوب المختار فقط
+        if (oracleRepNos.length > 0 && filterOracleRep === false) {
           const allowReps = new Set(oracleRepNos.map(Number));
           net = net.filter((r) => allowReps.has(Number(r.rep_no) || 0));
-        } else if (oracleRepNos.length > 0 && filterOracleRep === false && custAccs.length) {
-          const allowReps = new Set(oracleRepNos.map(Number));
-          net = net.filter((r) => {
-            const no = Number(r.rep_no) || 0;
-            // ابقِ الصف إن رُبط للمندوب، أو إن بقي 0 بعد map (الحساب ضمن CUST_ACC أصلاً)
-            return !no || allowReps.has(no);
-          });
         }
         net.sort((a, b) => {
           const d = String(a.sale_date || '').localeCompare(String(b.sale_date || ''));
@@ -1045,7 +1049,9 @@ const handler = async (req, res) => {
       ? ` · أيام: ${reportDaysIn.join('، ')}`
       : '';
     const repNote = oracleRepNos.length
-      ? ` · مندوب: ${oracleRepNos.map((n) => reps.find((r) => Number(r.id) === n)?.name_ar || n).join('، ')} · حسب ربط العملاء في هايبكس`
+      ? ` · مندوب: ${oracleRepNos
+          .map((n) => reps.find((r) => Number(r.id) === n)?.name_ar || n)
+          .join('، ')} · ربط هايبكس (${custAccs.length} عميل)`
       : '';
     const compareNote = yearCompare
       ? ` · مقارنة سنوات: ${compareYears.join(' و ')}${monthNote}${dayNote}`
@@ -1123,6 +1129,9 @@ const handler = async (req, res) => {
       : '';
 
     const periodLabel = `${isoToDmy(range.from)} → ${isoToDmy(range.to)}`;
+    const scopeHint = oracleRepNos.length
+      ? `<p class="muted no-print ora-imv-scope-hint" style="margin:.25rem 0 .55rem;font-size:.82rem">نطاق المندوب = كل مبيعات عملاء المندوب المربوطين في هايبكس (مثل مجاميع الفئات). عمود «صافي المبلغ» = مبلغ السطور قبل خصم رأس الفاتورة — قارنه مع «المبلغ» في مجاميع الفئات وليس مع «الصافي».</p>`
+      : '';
     const leadHtml = `<p class="si-lead ora-imv-lead">فترة ${esc(
       periodLabel
     )} · مستودع ${esc(store)}${
@@ -1131,7 +1140,7 @@ const handler = async (req, res) => {
         : compareYears.length === 1
           ? ` · سنة ${esc(String(compareYears[0]))}`
           : ''
-    }${esc(repNote)} · Oracle (قراءة فقط)</p>`;
+    }${esc(repNote)} · Oracle (قراءة فقط)</p>${scopeHint}`;
 
     const filterForm = `
       <form method="post" action="${BASE}" class="si-search report-sales-filters ora-filter-row ora-imv-filter" id="ora-imv-filter" autocomplete="off" data-app-busy-msg="جاري تحميل التقرير…">
