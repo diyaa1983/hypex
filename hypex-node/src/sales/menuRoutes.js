@@ -4552,7 +4552,7 @@ const oracleRepItemsHandler = async (req, res) => {
               yearHeadGroup(cat, false, false, { catIdx: idx, extraClass: 'ora-cat-col' })
             )
             .join('') +
-          yearHeadGroup('الإجمالي', false, false, { extraClass: 'ora-col-gross' }) +
+          yearHeadGroup('الإجمالي (مبلغ)', false, false, { extraClass: 'ora-col-gross' }) +
           yearHeadGroup('الخصم', false, false, { extraClass: 'ora-col-disc' }) +
           yearHeadGroup('الصافي', true, false, { extraClass: 'ora-col-net' })
         : '';
@@ -4601,7 +4601,7 @@ const oracleRepItemsHandler = async (req, res) => {
       const catQtyHeadCells = catQtyActiveIdx
         .map(
           (idx) =>
-            `<th class="ora-cat-qty-h" data-ora-qty-cat="${esc(catOrder[idx])}">${esc(catOrder[idx])}</th>`
+            `<th class="ora-cat-qty-h" data-ora-qty-cat="${esc(catOrder[idx])}" title="حسب صف البيان: كراتين أو قطع أو مبلغ"><span class="ora-cat-qty-h-name">${esc(catOrder[idx])}</span><span class="ora-cat-qty-h-unit">كراتين / قطع / مبلغ</span></th>`
         )
         .join('');
       const catQtyCartonCells = catQtyActiveIdx
@@ -4642,7 +4642,7 @@ const oracleRepItemsHandler = async (req, res) => {
         <div class="ora-cat-qty-head">
           <strong>مجاميع كميات الفئات</strong>
           <span class="ora-cat-qty-scope muted">كل عملاء المندوب</span>
-          <span class="muted no-print ora-legend-note">كراتين = الكمية · إضافي = البونص · المبلغ = مبلغ الفئة · بجانب الفئات: الإجمالي · الخصم · الصافي</span>
+          <span class="muted no-print ora-legend-note">صف كراتين / إضافي (قطع) / المبلغ · عمود الإجمالي = نفس وحدة الصف · الخصم والصافي = مبلغ فقط</span>
         </div>
         <div class="si-table-wrap ora-cat-qty-wrap">
           <table class="si-table ora-cat-qty-table ora-cat-qty-table--wide">
@@ -4651,7 +4651,7 @@ const oracleRepItemsHandler = async (req, res) => {
                 <th class="ora-cat-qty-metric">البيان</th>
                 ${
                   catQtyHeadCells
-                    ? `${catQtyHeadCells}<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-gross">الإجمالي</th><th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-disc">الخصم (مبلغ)</th><th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-net">الصافي (مبلغ)</th>`
+                    ? `${catQtyHeadCells}<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-gross" title="حسب صف البيان: كراتين أو قطع أو مبلغ"><span class="ora-cat-qty-h-name">الإجمالي</span><span class="ora-cat-qty-h-unit">كراتين / قطع / مبلغ</span></th><th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-disc">الخصم (مبلغ)</th><th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-net">الصافي (مبلغ)</th>`
                     : `<th colspan="${catQtyColspan - 1}">—</th>`
                 }
               </tr>
@@ -4746,7 +4746,7 @@ const oracleRepItemsHandler = async (req, res) => {
                 ${sec.headsGroup || headsGroupSummary}
               </tr><tr class="ora-ysub-row">
                 ${headsUse}
-                ${yearHeadCells('الإجمالي', false, false, { sortBase: 'gross', extraClass: 'ora-col-gross' })}
+                ${yearHeadCells('الإجمالي (مبلغ)', false, false, { sortBase: 'gross', extraClass: 'ora-col-gross' })}
                 ${yearHeadCells('الخصم', false, false, { sortBase: 'disc', extraClass: 'ora-col-disc' })}
                 ${yearHeadCells('الصافي', true, false, { sortBase: 'total', extraClass: 'ora-col-net' })}
               </tr>`
@@ -5048,7 +5048,7 @@ const oracleRepItemsHandler = async (req, res) => {
             <thead>
               <tr>
                 <th>البيان</th>
-                <th class="si-num">الإجمالي</th>
+                <th class="si-num" title="مبلغ">الإجمالي (مبلغ)</th>
                 <th class="si-num">الخصم</th>
                 <th class="si-num">الصافي</th>
                 <th class="si-num">مبيعات</th>
@@ -5075,7 +5075,7 @@ const oracleRepItemsHandler = async (req, res) => {
             <thead>
               <tr>
                 <th>البيان</th>
-                <th class="si-num">الإجمالي</th>
+                <th class="si-num" title="مبلغ">الإجمالي (مبلغ)</th>
                 <th class="si-num">الخصم</th>
                 <th class="si-num">الصافي</th>
               </tr>
@@ -6070,6 +6070,22 @@ const oracleRepItemsHandler = async (req, res) => {
         .ora-cat-qty-table td {
           font-size: .8rem;
           padding: .35rem .55rem;
+          white-space: nowrap;
+        }
+        .ora-cat-qty-table thead th.ora-cat-qty-h {
+          vertical-align: bottom;
+          line-height: 1.25;
+        }
+        .ora-cat-qty-table .ora-cat-qty-h-name {
+          display: block;
+          font-weight: 700;
+        }
+        .ora-cat-qty-table .ora-cat-qty-h-unit {
+          display: block;
+          margin-top: .2rem;
+          font-size: .72em;
+          font-weight: 600;
+          opacity: .85;
           white-space: nowrap;
         }
         .ora-cat-qty-table thead th {
@@ -7188,7 +7204,7 @@ const oracleRepItemsHandler = async (req, res) => {
             .replace(/"/g, '&quot;');
         }
         var moneyHeads =
-          '<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-gross">الإجمالي</th>' +
+          '<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-gross" title="حسب صف البيان: كراتين أو قطع أو مبلغ"><span class="ora-cat-qty-h-name">الإجمالي</span><span class="ora-cat-qty-h-unit">كراتين / قطع / مبلغ</span></th>' +
           '<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-disc">الخصم (مبلغ)</th>' +
           '<th class="ora-cat-qty-h ora-cat-qty-total-h ora-col-net">الصافي (مبلغ)</th>';
         var qtyTail =
@@ -7218,7 +7234,7 @@ const oracleRepItemsHandler = async (req, res) => {
             '<tr><th class="ora-cat-qty-metric">البيان</th>' +
             active
               .map(function (it) {
-                return '<th class="ora-cat-qty-h" data-ora-qty-cat="' + escTxt(it.cat) + '">' + escTxt(it.cat) + '</th>';
+                return '<th class="ora-cat-qty-h" data-ora-qty-cat="' + escTxt(it.cat) + '" title="حسب صف البيان: كراتين أو قطع أو مبلغ"><span class="ora-cat-qty-h-name">' + escTxt(it.cat) + '</span><span class="ora-cat-qty-h-unit">كراتين / قطع / مبلغ</span></th>';
               })
               .join('') +
             moneyHeads +
