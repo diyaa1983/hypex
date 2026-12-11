@@ -1175,22 +1175,62 @@ const handler = async (req, res) => {
               </tr>`;
     };
 
-    const groupRowsByCat = (rows, getCat) => {
-      const map = new Map();
-      for (const r of rows || []) {
-        const cat = String(getCat(r) || 'بدون فئة').trim() || 'بدون فئة';
-        if (!map.has(cat)) map.set(cat, []);
-        map.get(cat).push(r);
-      }
-      return [...map.entries()].sort((a, b) => {
-        if (a[0] === 'بدون فئة') return 1;
-        if (b[0] === 'بدون فئة') return -1;
-        return a[0].localeCompare(b[0], 'ar');
-      });
+    // فئة واحدة محددة → جدول واحد؛ كل الفئات أو فئتان+ → جدول لكل فئة
+    const splitByCategory = allowCatNames.size !== 1;
+    // مندوبان فأكثر → جدول لكل مندوب (مع اسمه في الترويسة)
+    const splitByRep = oracleRepNos.length >= 2;
+    const repOrderIndex = new Map(oracleRepNos.map((n, i) => [Number(n), i]));
+    const repLabelOf = (r) => {
+      const no = Number(r.rep_no) || 0;
+      const nm = String(r.rep_name || '').trim();
+      if (nm) return nm;
+      const fromList = no > 0 ? String(reps.find((x) => Number(x.id) === no)?.name_ar || '').trim() : '';
+      return fromList || (no > 0 ? `مندوب ${no}` : 'بدون مندوب');
     };
-
-    // كل الفئات: جدول مستقل لكل فئة وموادها
-    const splitByCategory = !allowCatNames.size;
+    const catLabelOf = (r) => String(r.cat_name || '').trim() || 'بدون فئة';
+    const buildReportGroups = () => {
+      const lines = detailRows || [];
+      if (!splitByCategory && !splitByRep) {
+        const banner = splitByRep
+          ? repLabelOf(lines[0] || {})
+          : catHeadLabel;
+        return [{ banner, lines, repNo: Number(lines[0]?.rep_no) || 0, cat: catLabelOf(lines[0] || {}) }];
+      }
+      const map = new Map();
+      for (const r of lines) {
+        const repNo = Number(r.rep_no) || 0;
+        const rep = splitByRep ? repLabelOf(r) : '';
+        const cat = splitByCategory ? catLabelOf(r) : '';
+        const key = splitByRep && splitByCategory ? `${repNo}\t${rep}\t${cat}` : splitByRep ? `${repNo}\t${rep}` : cat;
+        if (!map.has(key)) {
+          const banner =
+            splitByRep && splitByCategory
+              ? `${rep} — ${cat}`
+              : splitByRep
+                ? rep
+                : cat;
+          map.set(key, { banner, lines: [], repNo, rep, cat });
+        }
+        map.get(key).lines.push(r);
+      }
+      const list = [...map.values()];
+      list.sort((a, b) => {
+        if (splitByRep) {
+          const ia = repOrderIndex.has(a.repNo) ? repOrderIndex.get(a.repNo) : 9999;
+          const ib = repOrderIndex.has(b.repNo) ? repOrderIndex.get(b.repNo) : 9999;
+          if (ia !== ib) return ia - ib;
+          const rn = String(a.rep || '').localeCompare(String(b.rep || ''), 'ar');
+          if (rn) return rn;
+        }
+        if (splitByCategory) {
+          if (a.cat === 'بدون فئة') return 1;
+          if (b.cat === 'بدون فئة') return -1;
+          return String(a.cat || '').localeCompare(String(b.cat || ''), 'ar');
+        }
+        return 0;
+      });
+      return list;
+    };
     const wrapImvTable = (bodyHtml, tableId, bannerLabel, footHtml, colCount) =>
       mode === 'detail'
         ? `
@@ -1233,30 +1273,50 @@ const handler = async (req, res) => {
         </div>`;
 
     const buildGroupedHtml = (limitRows) => {
-      if (mode === 'detail') {
-        const groups = splitByCategory
-          ? groupRowsByCat(detailRows, (r) => r.cat_name)
-          : [[catHeadLabel, detailRows]];
-        let remaining = limitRows != null ? limitRows : null;
-        const parts = [];
-        let gi = 0;
-        for (const [cat, rows] of groups) {
-          if (!rows.length) continue;
-          let useRows = rows;
+      const reportGroups = buildReportGroups();
+      let remaining = limitRows != null ? limitRows : null;
+      const parts = [];
+      let gi = 0;
+      for (const g of reportGroups) {
+        const lines = g.lines || [];
+        if (!lines.length && reportGroups.length > 1) continue;
+        const banner = g.banner || catHeadLabel;
+        if (mode === 'detail') {
+          let useRows = lines;
           if (remaining != null) {
             if (remaining <= 0) break;
-            useRows = rows.slice(0, remaining);
+            useRows = lines.slice(0, remaining);
             remaining -= useRows.length;
           }
           const f = emptyFoot();
-          // الإجمالي دائماً من كل صفوف الفئة (وليس معاينة الشاشة فقط)
-          for (const r of rows) addDetailFoot(f, r);
+          for (const r of lines) addDetailFoot(f, r);
           const body = renderDetailRows(useRows);
           const id = gi === 0 ? (limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table') : '';
-          parts.push(wrapImvTable(body, id, cat, detailFootHtml(f), 11));
+          parts.push(wrapImvTable(body, id, banner, detailFootHtml(f), 11));
           gi += 1;
+          continue;
         }
-        if (!parts.length) {
+        const groupSummary = yearCompare
+          ? buildYearCompareRows(lines, compareYears)
+          : buildSummaryRows(lines);
+        let useRows = groupSummary;
+        if (remaining != null) {
+          if (remaining <= 0) break;
+          useRows = groupSummary.slice(0, remaining);
+          remaining -= useRows.length;
+        }
+        const body = yearCompare
+          ? renderSummaryCompareRows(useRows)
+          : renderSummaryPlainRows(useRows);
+        const footHtml = yearCompare
+          ? compareSummaryFootHtml(groupSummary)
+          : plainSummaryFootHtml(groupSummary.reduce((f, r) => addSummaryFoot(f, r), emptyFoot()));
+        const id = gi === 0 ? (limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table') : '';
+        parts.push(wrapImvTable(body, id, banner, footHtml, summaryColCount));
+        gi += 1;
+      }
+      if (!parts.length) {
+        if (mode === 'detail') {
           parts.push(
             wrapImvTable(
               renderDetailRows([]),
@@ -1266,54 +1326,21 @@ const handler = async (req, res) => {
               11
             )
           );
-        }
-        return parts.join('');
-      }
-
-      const groups = splitByCategory
-        ? groupRowsByCat(summaryRows, (r) => r.cat_name)
-        : [[catHeadLabel, summaryRows]];
-      let remaining = limitRows != null ? limitRows : null;
-      const parts = [];
-      let gi = 0;
-      for (const [cat, rows] of groups) {
-        if (!rows.length) continue;
-        let useRows = rows;
-        if (remaining != null) {
-          if (remaining <= 0) break;
-          useRows = rows.slice(0, remaining);
-          remaining -= useRows.length;
-        }
-        const body =
-          yearCompare && mode !== 'detail'
-            ? renderSummaryCompareRows(useRows)
-            : renderSummaryPlainRows(useRows);
-        const footHtml =
-          yearCompare && mode !== 'detail'
-            ? compareSummaryFootHtml(rows)
-            : plainSummaryFootHtml(rows.reduce((f, r) => addSummaryFoot(f, r), emptyFoot()));
-        const id = gi === 0 ? (limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table') : '';
-        parts.push(wrapImvTable(body, id, cat, footHtml, summaryColCount));
-        gi += 1;
-      }
-      if (!parts.length) {
-        const body =
-          yearCompare && mode !== 'detail'
-            ? renderSummaryCompareRows([])
-            : renderSummaryPlainRows([]);
-        const footHtml =
-          yearCompare && mode !== 'detail'
+        } else {
+          const body = yearCompare ? renderSummaryCompareRows([]) : renderSummaryPlainRows([]);
+          const footHtml = yearCompare
             ? compareSummaryFootHtml([])
             : plainSummaryFootHtml(emptyFoot());
-        parts.push(
-          wrapImvTable(
-            body,
-            limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table',
-            catHeadLabel,
-            footHtml,
-            summaryColCount
-          )
-        );
+          parts.push(
+            wrapImvTable(
+              body,
+              limitRows != null ? 'ora-imv-result-table' : 'ora-imv-full-table',
+              catHeadLabel,
+              footHtml,
+              summaryColCount
+            )
+          );
+        }
       }
       return parts.join('');
     };
@@ -1327,7 +1354,7 @@ const handler = async (req, res) => {
 
     const previewBanner = previewActive
       ? `<div class="ora-imv-preview-banner no-print" role="status">
-          يُعرض <strong>${SCREEN_PREVIEW_LIMIT}</strong> من أصل <strong>${totalDataRows}</strong> صف على الشاشة — إجمالي كل فئة كامل. للتقرير الكامل استخدم Excel أو PDF.
+          يُعرض <strong>${SCREEN_PREVIEW_LIMIT}</strong> من أصل <strong>${totalDataRows}</strong> صف على الشاشة — إجمالي كل جدول كامل. للتقرير الكامل استخدم Excel أو PDF.
         </div>`
       : '';
     const tableHtml = previewActive
