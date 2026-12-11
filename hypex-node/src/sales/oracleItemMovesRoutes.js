@@ -1198,9 +1198,14 @@ const handler = async (req, res) => {
 
     // فئة واحدة محددة → جدول واحد؛ كل الفئات أو فئتان+ → جدول لكل فئة
     const splitByCategory = allowCatNames.size !== 1;
-    // مندوبان فأكثر → اسم المندوب فوق الجداول ثم جداول الفئات/السنوات
-    const splitByRep = oracleRepNos.length >= 2;
-    const repOrderIndex = new Map(oracleRepNos.map((n, i) => [Number(n), i]));
+    // كل المناديب أو مندوبان فأكثر → جدول لكل مندوب؛ مندوب واحد فقط → بدون تقسيم
+    const splitByRep = oracleRepNos.length !== 1;
+    const repOrderIndex = new Map(
+      (oracleRepNos.length
+        ? oracleRepNos.map((n, i) => [Number(n), i])
+        : reps.map((r, i) => [Number(r.id), i])
+      ).filter((x) => Number(x[0]) > 0)
+    );
     const yearOrderIndex = new Map(compareYears.map((y, i) => [Number(y), i]));
     const stripRepPhone = (name) =>
       String(name || '')
@@ -1281,6 +1286,8 @@ const handler = async (req, res) => {
       for (const g of list) g.banner = bannerForGroup(g);
       list.sort((a, b) => {
         if (splitByRep) {
+          if (!a.repNo && b.repNo) return 1;
+          if (a.repNo && !b.repNo) return -1;
           const ia = repOrderIndex.has(a.repNo) ? repOrderIndex.get(a.repNo) : 9999;
           const ib = repOrderIndex.has(b.repNo) ? repOrderIndex.get(b.repNo) : 9999;
           if (ia !== ib) return ia - ib;
