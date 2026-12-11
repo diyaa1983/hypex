@@ -5704,8 +5704,8 @@ const oracleRepItemsHandler = async (req, res) => {
           padding: .55rem .45rem;
           position: sticky !important;
           top: 0 !important;
-          background: #c5d6ea !important;
-          color: #0f172a !important;
+          background: #1e3a5f !important;
+          color: #fff !important;
           box-shadow: 0 2px 0 #64748b;
           z-index: 30 !important;
         }
@@ -5714,7 +5714,7 @@ const oracleRepItemsHandler = async (req, res) => {
           user-select: none;
         }
         .ora-portrait-table th.ora-vhead.js-sort-th:hover {
-          background: #dbe4ef !important;
+          background: #254a73 !important;
         }
         .ora-portrait-table th.ora-vhead.js-sort-th.is-sort-asc::after {
           content: ' ▲';
@@ -5828,10 +5828,12 @@ const oracleRepItemsHandler = async (req, res) => {
         .ora-cat-sum td { background: #e8eef8; font-weight: 800; }
         .ora-cust-block { margin: 0 1rem 1.35rem; }
         .ora-cust-head {
-          background: #f4f7fb;
-          border: 1px solid #d5deea;
+          background: linear-gradient(90deg, #dbe7f5 0%, #f8fafc 70%);
+          border: 1px solid #94a3b8;
+          border-right: 4px solid #1a4480;
           border-bottom: 0;
-          padding: .7rem .9rem;
+          border-radius: 4px 4px 0 0;
+          padding: .55rem .75rem;
         }
         .ora-rep-line {
           display: flex;
@@ -5872,15 +5874,15 @@ const oracleRepItemsHandler = async (req, res) => {
         .ora-rep-cust-hint { font-size: .82rem; }
         .ora-summary-block:not(.is-collapsed) .ora-rep-cust-hint { display: none; }
         .ora-summary-block.is-collapsed .ora-rep-body { display: none; }
-        .ora-summary-block.is-collapsed .ora-cust-head { border-bottom: 1px solid #d5deea; border-radius: 0 0 8px 8px; }
-        .ora-cust-head .ora-rep { font-weight: 800; color: #1e3a5f; }
+        .ora-summary-block.is-collapsed .ora-cust-head { border-bottom: 1px solid #94a3b8; border-radius: 0 0 4px 4px; }
+        .ora-cust-head .ora-rep { font-weight: 800; color: #0f172a; }
         .ora-cust-head .ora-who { font-weight: 800; font-size: 1.02rem; margin-top: .25rem; }
         .ora-cat-head { cursor: pointer; }
         .ora-cat-head td { background: #e8eef8; font-weight: 800; }
         .ora-arrow { display: inline-block; width: 1.1rem; }
         .ora-arrow::before { content: "◂"; }
         .ora-cat-head[data-open="1"] .ora-arrow::before { content: "▾"; }
-        .ora-cust-final td { background: #e7f4ea; font-weight: 800; }
+        .ora-cust-final td { background: #eef2f7; font-weight: 800; }
         .ora-cust-name {
           display: flex;
           align-items: center;
@@ -5902,12 +5904,12 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         .ora-cust-label { min-width: 0; }
         table.ora-summary-pick tbody tr.ora-sum-row:nth-child(odd) td {
-          background: #d9e4f2;
+          background: #fff;
           color: #000;
-          border-color: #c5d3e6;
+          border-color: #94a3b8;
         }
         table.ora-summary-pick tbody tr.ora-sum-row:nth-child(even) td {
-          background: #f1f5f9;
+          background: #f8fafc;
           color: #000;
         }
         table.ora-summary-pick tbody tr.ora-sum-row .ora-cust-label,
@@ -5995,47 +5997,53 @@ const oracleRepItemsHandler = async (req, res) => {
         th.ora-col-disc,
         th.ora-col-net {
           min-width: 6.5rem;
-          background: #c5d6ea !important;
-          color: #000 !important;
+          background: #d8e0ea !important;
+          color: #0f172a !important;
         }
         th.ora-col-disc {
-          background: #fde68a !important;
+          background: #c5d6ea !important;
         }
         th.ora-col-net {
-          background: #dbeafe !important;
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         td.ora-disc-cell {
-          background: #fffbeb;
+          background: #e8eef5;
         }
         td.ora-net-cell {
-          background: #eff6ff;
+          background: #dbe7f5;
+          font-weight: 800;
         }
         table.ora-summary-pick tbody tr.ora-sum-row:nth-child(odd) td.ora-disc-cell {
-          background: #fef3c7;
+          background: #e8eef5;
         }
         table.ora-summary-pick tbody tr.ora-sum-row:nth-child(even) td.ora-disc-cell {
-          background: #fffbeb;
+          background: #eef2f7;
         }
         table.ora-summary-pick tbody tr.ora-sum-row:nth-child(odd) td.ora-net-cell {
-          background: #cfe0f5;
+          background: #dbe7f5;
         }
         table.ora-summary-pick tbody tr.ora-sum-row:nth-child(even) td.ora-net-cell {
-          background: #e8f1fc;
+          background: #d8e0ea;
         }
         table.ora-summary-pick tbody tr.ora-cust-final td.ora-gross-cell,
         table.ora-summary-pick tbody tr.ora-cust-final td.ora-disc-cell,
         table.ora-summary-pick tbody tr.ora-cust-final td.ora-net-cell {
-          background: #dbeafe !important;
+          background: #eef2f7 !important;
         }
         table.ora-summary-pick tbody tr.ora-cust-final td.ora-disc-cell {
-          background: #fde68a !important;
+          background: #dbe7f5 !important;
+        }
+        table.ora-summary-pick tbody tr.ora-cust-final td.ora-net-cell {
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         .ora-cat-qty-box {
           margin: .55rem 0 .45rem;
-          padding: .55rem .65rem;
-          border: 1px solid #c5d6ea;
-          border-radius: 12px;
-          background: linear-gradient(180deg, #f4f8fc, #eef4fb);
+          padding: .45rem .55rem;
+          border: 1px solid #64748b;
+          border-radius: 4px;
+          background: #fff;
         }
         .ora-cat-qty-head {
           display: flex;
@@ -6052,14 +6060,14 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         .ora-cat-qty-scope.is-picked-scope,
         .ora-cat-qty-box.is-picked-filter .ora-cat-qty-scope {
-          color: #1d4ed8;
-          background: #dbeafe;
-          border-radius: 999px;
+          color: #0f172a;
+          background: #dbe7f5;
+          border-radius: 4px;
           padding: .12rem .55rem;
         }
         .ora-cat-qty-box.is-picked-filter {
-          border-color: #60a5fa;
-          box-shadow: inset 0 0 0 1px #93c5fd;
+          border-color: #1a4480;
+          box-shadow: none;
         }
         .ora-cat-qty-wrap {
           overflow: auto;
@@ -6093,9 +6101,13 @@ const oracleRepItemsHandler = async (req, res) => {
           opacity: .85;
           white-space: nowrap;
         }
+        body.co-ora-body .ora-rep-items-chrome .ora-cat-qty-table thead th,
+        .ora-rep-items-chrome .ora-cat-qty-table thead th,
         .ora-cat-qty-table thead th {
-          background: #dbe7f5;
-          color: #0f172a;
+          background: #1e3a5f !important;
+          background-color: #1e3a5f !important;
+          background-image: none !important;
+          color: #fff !important;
           font-weight: 800;
           position: sticky;
           top: 0;
@@ -6106,36 +6118,66 @@ const oracleRepItemsHandler = async (req, res) => {
           position: sticky;
           right: 0;
           z-index: 2;
-          background: #e8eef7;
+          background: #e8eef5 !important;
+          color: #0f172a !important;
           text-align: right;
           font-weight: 800;
           min-width: 7.5rem;
         }
         .ora-cat-qty-table thead th.ora-cat-qty-metric {
           z-index: 3;
-          background: #c5d6ea;
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         .ora-cat-qty-table th.ora-cat-qty-total-h,
         .ora-cat-qty-table td.ora-cat-qty-total-c {
-          background: #e7f4ea;
+          background: #eef2f7 !important;
+          color: #0f172a !important;
           font-weight: 900;
+        }
+        .ora-cat-qty-table thead th.ora-cat-qty-total-h {
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         .ora-cat-qty-table th.ora-col-gross,
         .ora-cat-qty-table td.ora-gross-cell {
-          background: #ecfdf5 !important;
+          background: #e8eef5 !important;
+          color: #0f172a !important;
+        }
+        .ora-cat-qty-table thead th.ora-col-gross {
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         .ora-cat-qty-table th.ora-col-disc,
         .ora-cat-qty-table td.ora-disc-cell {
-          background: #fde68a !important;
+          background: #dbe7f5 !important;
+          color: #0f172a !important;
+        }
+        .ora-cat-qty-table thead th.ora-col-disc {
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         .ora-cat-qty-table th.ora-col-net,
         .ora-cat-qty-table td.ora-net-cell {
-          background: #dbeafe !important;
+          background: #d8e0ea !important;
+          color: #0f172a !important;
+        }
+        .ora-cat-qty-table thead th.ora-col-net {
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         .ora-cat-qty-table tr.ora-cust-final th,
         .ora-cat-qty-table tr.ora-cust-final td {
           font-weight: 900;
-          background: #e7f4ea;
+          background: #eef2f7 !important;
+          color: #0f172a !important;
+        }
+        .ora-cat-qty-table tbody tr:nth-child(even) td:not(.ora-disc-cell):not(.ora-net-cell):not(.ora-gross-cell):not(.ora-cat-qty-total-c) {
+          background: #f8fafc;
+        }
+        .ora-cat-qty-table th,
+        .ora-cat-qty-table td {
+          border-color: #94a3b8 !important;
         }
         .ora-cat-diff-toggle {
           display: inline-flex;
@@ -6728,9 +6770,10 @@ const oracleRepItemsHandler = async (req, res) => {
         [data-ora-standalone="cat-totals"] .ora-cat-qty-table td {
           border-color: #94a3b8 !important;
         }
+        .ora-rep-items-chrome .ora-cat-qty-table thead th,
         [data-ora-standalone="cat-totals"] .ora-cat-qty-table thead th {
-          background: #e8eef5 !important;
-          color: #0f172a !important;
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         [data-ora-standalone="cat-totals"] .ora-cat-qty-table th.ora-cat-qty-metric,
         [data-ora-standalone="cat-totals"] .ora-cat-qty-table tbody th {
