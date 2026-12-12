@@ -1696,10 +1696,10 @@ const handler = async (req, res) => {
     <style>
       .ora-imv-tables {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 2rem;
-        row-gap: 1.75rem;
-        align-items: start;
+        grid-template-columns: 1fr;
+        column-gap: 0;
+        row-gap: 1.25rem;
+        align-items: stretch;
         width: 100%;
         padding: 0.35rem 0;
       }
@@ -2096,11 +2096,11 @@ const handler = async (req, res) => {
         min-width: 0 !important;
       }
       .ora-imv-result .ora-imv-cat-block .ora-imv-table {
-        width: max-content !important;
-        max-width: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
         min-width: 100% !important;
         table-layout: auto !important;
-        font-size: 0.62rem !important;
+        font-size: 0.72rem !important;
       }
       .ora-imv-mode-detail .ora-imv-result .ora-imv-cat-block .ora-imv-table,
       .ora-imv-mode-detail .ora-imv-cat-block .ora-imv-table {
@@ -2879,7 +2879,7 @@ const handler = async (req, res) => {
               return out;
             }
 
-            var SIDE_BY_SIDE = 2;
+            var SIDE_BY_SIDE = 1;
             var GAP_COLS = 3;
             var rowsXml = [];
             var maxCols = 9;
