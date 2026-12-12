@@ -315,8 +315,12 @@ body.co-ora-body .ic-card-stage,
   margin-bottom: 8px;
   display: flex;
   flex-direction: column;
-  max-height: min(42vh, 320px);
-  min-height: 180px;
+  height: 280px;
+  max-height: 280px;
+  min-height: 280px;
+  flex: 0 0 280px;
+  overflow: hidden;
+  overflow-anchor: none;
 }
 
 .ic-list-dock__head {
@@ -512,3 +516,4 @@ body.co-ora-body .ic-card-stage,
   text-overflow: ellipsis;
   max-width: 7.5rem;
 }
+.ic-card-stage, .ic-card-stage * { overflow-anchor: none; }

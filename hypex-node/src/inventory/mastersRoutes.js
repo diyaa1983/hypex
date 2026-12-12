@@ -810,79 +810,77 @@ async function itemForm(req, res, id) {
 
     <script>
     (function(){
-      // تثبيت اختيار الفئة بعد الرسم (يمنع ظهور «بدون فئة» رغم وجود category_id)
-      var catSel = document.getElementById('inv-item-category');
-      if (catSel) {
-        var want = String(catSel.getAttribute('data-selected') || '').trim();
-        if (want) catSel.value = want;
-      }
-      var list = document.getElementById('inv-pack-list');
-      var addBtn = document.getElementById('inv-pack-add');
-      var tpl = document.getElementById('inv-pack-tpl');
-      if (addBtn && tpl && list) {
-        addBtn.addEventListener('click', function(){
-          var node = tpl.content.cloneNode(true);
-          list.appendChild(node);
-        });
-      }
-      document.addEventListener('click', function(e){
-        var btn = e.target && e.target.closest && e.target.closest('.js-pack-remove');
-        if (!btn) return;
-        var row = btn.closest('.inv-pack-row');
-        if (!row || !list) return;
-        if (list.querySelectorAll('.inv-pack-row').length <= 1) {
-          var sel = row.querySelector('select');
-          var inp = row.querySelector('input[name="pack_factor[]"]');
-          if (sel) sel.value = '';
-          if (inp) inp.value = '';
-          return;
+      function bindItemCardForm() {
+        var catSel = document.getElementById('inv-item-category');
+        if (catSel) {
+          var want = String(catSel.getAttribute('data-selected') || '').trim();
+          if (want) catSel.value = want;
         }
-        row.remove();
-      });
-      document.querySelectorAll('.ic-tab').forEach(function(tab){
-        tab.addEventListener('click', function(){
-          var id = tab.getAttribute('data-ic-tab');
-          document.querySelectorAll('.ic-tab').forEach(function(t){ t.classList.toggle('is-active', t === tab); });
-          document.querySelectorAll('.ic-tab-panel').forEach(function(p){
-            p.hidden = p.getAttribute('data-ic-panel') !== id;
+        var list = document.getElementById('inv-pack-list');
+        var addBtn = document.getElementById('inv-pack-add');
+        var tpl = document.getElementById('inv-pack-tpl');
+        if (addBtn && tpl && list && !addBtn._hxBound) {
+          addBtn._hxBound = true;
+          addBtn.addEventListener('click', function(){
+            list.appendChild(tpl.content.cloneNode(true));
+          });
+        }
+        if (!document._hxPackRemoveBound) {
+          document._hxPackRemoveBound = true;
+          document.addEventListener('click', function(e){
+            var btn = e.target && e.target.closest && e.target.closest('.js-pack-remove');
+            if (!btn) return;
+            var row = btn.closest('.inv-pack-row');
+            var packList = document.getElementById('inv-pack-list');
+            if (!row || !packList) return;
+            if (packList.querySelectorAll('.inv-pack-row').length <= 1) {
+              var sel = row.querySelector('select');
+              var inp = row.querySelector('input[name="pack_factor[]"]');
+              if (sel) sel.value = '';
+              if (inp) inp.value = '';
+              return;
+            }
+            row.remove();
+          });
+        }
+        document.querySelectorAll('.ic-tab').forEach(function(tab){
+          if (tab._hxBound) return;
+          tab._hxBound = true;
+          tab.addEventListener('click', function(){
+            var id = tab.getAttribute('data-ic-tab');
+            document.querySelectorAll('.ic-tab').forEach(function(t){ t.classList.toggle('is-active', t === tab); });
+            document.querySelectorAll('.ic-tab-panel').forEach(function(p){
+              p.hidden = p.getAttribute('data-ic-panel') !== id;
+            });
           });
         });
-      });
-    })();
-    </script>
-    <script>
-    (function(){
-      function unitDp() {
-        if (window.HxDec && typeof window.HxDec.unitPlaces === 'function') return window.HxDec.unitPlaces();
-        var c = window.__HYPEX_DECIMALS__ || {};
-        var u = Number(c.unit);
-        if (!Number.isFinite(u) || u < 0) u = 3;
-        return Math.max(0, Math.min(6, Math.floor(u)));
-      }
-      function fmtPriceInput(v) {
-        var d = unitDp();
-        var n = Number(String(v == null ? '' : v).replace(/,/g, '').trim());
-        if (!Number.isFinite(n)) n = 0;
-        var f = Math.pow(10, d);
-        n = Math.round((n + Number.EPSILON) * f) / f;
-        return n.toFixed(d);
-      }
-      function applyPriceDp() {
+        function unitDp() {
+          if (window.HxDec && typeof window.HxDec.unitPlaces === 'function') return window.HxDec.unitPlaces();
+          var c = window.__HYPEX_DECIMALS__ || {};
+          var u = Number(c.unit);
+          if (!Number.isFinite(u) || u < 0) u = 3;
+          return Math.max(0, Math.min(6, Math.floor(u)));
+        }
+        function fmtPriceInput(v) {
+          var d = unitDp();
+          var n = Number(String(v == null ? '' : v).replace(/,/g, '').trim());
+          if (!Number.isFinite(n)) n = 0;
+          var f = Math.pow(10, d);
+          n = Math.round((n + Number.EPSILON) * f) / f;
+          return n.toFixed(d);
+        }
         document.querySelectorAll('input.js-hx-unit-price, input[name="default_cost"], input[name="default_sale"], input[name="default_wholesale"]').forEach(function(el){
           el.value = fmtPriceInput(el.value);
         });
       }
-      applyPriceDp();
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', applyPriceDp);
-      }
-      window.addEventListener('load', applyPriceDp);
+      window.HxItemCardBind = bindItemCardForm;
+      bindItemCardForm();
     })();
     </script>`;
   res.send(
     page(req.session.user, isNew ? 'مادة جديدة' : 'بطاقة المادة', body, {
       js: [itemCardPickerJsSrc()],
-      css: ['/assets/css/item-card-ora.css?v=mxkcwzc0'],
+      css: ['/assets/css/item-card-ora.css?v=mxkdfxwq'],
     })
   );
 }
