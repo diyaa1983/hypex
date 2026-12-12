@@ -358,10 +358,11 @@ body.co-ora-body .ic-card-stage,
 }
 
 .ic-list-dock__cols {
-  display: grid;
-  grid-template-columns: 6.5rem 8.5rem minmax(0, 1fr);
-  gap: 0 8px;
-  padding: 4px 8px;
+  display: grid !important;
+  grid-template-columns: 6.2rem 9.2rem 6.8rem minmax(0, 1fr) !important;
+  gap: 0 10px;
+  align-items: center;
+  padding: 4px 10px;
   background: #d8d4cc;
   border-bottom: 1px solid #808080;
   font-size: 10px;
@@ -382,56 +383,72 @@ body.co-ora-body .ic-card-stage,
   min-height: 0;
 }
 
+/* سطر واحد: رقم | باركود | فئة | اسم — أقوى من قواعد sales-2027 العامة */
+.ic-list-dock__list .ic-pick__row.ic-pick__row--item,
 .ic-list-dock__list .ic-pick__row--item {
-  display: grid;
-  grid-template-columns: 6.5rem 8.5rem minmax(0, 1fr);
-  gap: 0 8px;
-  align-items: center;
-  width: 100%;
-  margin: 0;
-  padding: 4px 8px;
-  border: none;
-  border-bottom: 1px solid #e0e0e0;
-  background: #fff;
-  text-align: start;
+  display: grid !important;
+  grid-template-columns: 6.2rem 9.2rem 6.8rem minmax(0, 1fr) !important;
+  grid-auto-flow: column !important;
+  gap: 0 10px !important;
+  align-items: center !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 5px 10px !important;
+  min-height: 28px;
+  border: none !important;
+  border-bottom: 1px solid #e0e0e0 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  text-align: start !important;
   cursor: pointer;
   font: inherit;
   color: inherit;
+  white-space: nowrap !important;
 }
 
 .ic-list-dock__list .ic-pick__row--item:nth-child(even) {
-  background: #f7f7f7;
+  background: #f7f7f7 !important;
 }
 
 .ic-list-dock__list .ic-pick__row--item:hover,
 .ic-list-dock__list .ic-pick__row--item.is-active {
-  background: #ffffcc;
+  background: #ffffcc !important;
 }
 
 .ic-list-dock__list .ic-pick__row--item.is-current {
-  background: #dce8ff;
+  background: #dce8ff !important;
   outline: 1px solid #316ac5;
   outline-offset: -1px;
 }
 
 .ic-list-dock__list .ic-pick__sku,
 .ic-list-dock__list .ic-pick__bc {
-  font-size: 11px;
-  font-weight: 700;
-  color: #1e4d8c;
+  display: block !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #1e4d8c !important;
+  font-family: ui-monospace, Consolas, monospace !important;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.25 !important;
 }
 
-.ic-list-dock__list .ic-pick__name {
-  font-size: 12px;
-  font-weight: 700;
-  color: #000;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+
+.ic-list-dock__list .ic-pick__name,
+.ic-list-dock__list strong.ic-pick__name {
+  display: block !important;
+  flex-direction: unset !important;
+  gap: 0 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  min-width: 0 !important;
+  line-height: 1.25 !important;
 }
 
 .ic-list-dock__foot {
@@ -480,4 +497,18 @@ body.co-ora-body .ic-card-stage,
   .ic-row {
     grid-template-columns: 1fr;
   }
+}
+
+
+.ic-list-dock__list .ic-pick__cat {
+  font-size: 0.72rem;
+  color: #1e3a8a;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 3px;
+  padding: 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 7.5rem;
 }

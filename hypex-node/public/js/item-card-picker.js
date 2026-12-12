@@ -9,7 +9,23 @@
   var root = document.getElementById('ic-pick');
   if (!root) return;
 
+  (function styleDockCols() {
+    var cols = root.querySelector('.ic-list-dock__cols');
+    if (!cols) return;
+    cols.setAttribute('data-ic', 'ic-list-dock__cols-inline');
+    cols.style.cssText =
+      'display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;' +
+      'gap:10px!important;padding:4px 10px!important;background:#d8d4cc!important;border-bottom:1px solid #808080!important;' +
+      'font-size:10px!important;font-weight:800!important;color:#333!important;';
+    var spans = cols.querySelectorAll('span');
+    if (spans[0]) spans[0].style.cssText = 'flex:0 0 5.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    if (spans[1]) spans[1].style.cssText = 'flex:0 0 9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    if (spans[2]) spans[2].style.cssText = 'flex:0 0 6.5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;';
+    if (spans[3]) spans[3].style.cssText = 'flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+  })();
+
   var qEl = document.getElementById('ic-pick-q');
+  var catEl = document.getElementById('ic-pick-cat');
   var listEl = document.getElementById('ic-pick-list');
   var hintEl = document.getElementById('ic-pick-hint');
   var selEl = document.getElementById('ic-list-sel');
@@ -41,6 +57,10 @@
 
   function nameOf(r) {
     return String(r.name_ar != null ? r.name_ar : '').trim() || '—';
+  }
+
+  function catOf(r) {
+    return String(r.category_name != null ? r.category_name : (r.category || '')).trim() || '—';
   }
 
   function openItem(id) {
@@ -109,10 +129,33 @@
       return;
     }
     hintEl.textContent = meta || rows.length + ' مادة — اختر لعرض البطاقة بالأسفل';
+    var rowStyle =
+      'display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;' +
+      'align-items:center!important;gap:10px!important;width:100%!important;' +
+      'box-sizing:border-box!important;margin:0!important;padding:6px 10px!important;' +
+      'border:none!important;border-bottom:1px solid #e0e0e0!important;border-radius:0!important;' +
+      'text-align:start!important;cursor:pointer;font:inherit;color:inherit;' +
+      'min-height:30px!important;white-space:nowrap!important;';
+    var skuStyle =
+      'flex:0 0 5.8rem!important;display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;' +
+      'white-space:nowrap!important;font:700 12px ui-monospace,Consolas,monospace!important;color:#1e4d8c!important;line-height:1.2!important;';
+    var bcStyle =
+      'flex:0 0 9rem!important;display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;' +
+      'white-space:nowrap!important;font:700 12px ui-monospace,Consolas,monospace!important;color:#1e4d8c!important;line-height:1.2!important;';
+    var catStyle =
+      'flex:0 0 6.5rem!important;display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;' +
+      'white-space:nowrap!important;font:700 11px Tahoma,Arial,sans-serif!important;color:#334155!important;' +
+      'background:#f1f5f9!important;border:1px solid #cbd5e1!important;border-radius:3px!important;' +
+      'padding:1px 6px!important;text-align:center!important;line-height:1.3!important;box-sizing:border-box!important;';
+    var nameStyle =
+      'flex:1 1 auto!important;min-width:0!important;display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;' +
+      'white-space:nowrap!important;font:700 12px Tahoma,Arial,sans-serif!important;color:#0f172a!important;' +
+      'line-height:1.2!important;flex-direction:unset!important;gap:0!important;';
     listEl.innerHTML = rows
       .map(function (r, i) {
         var id = Number(r.id) || 0;
         var isCur = currentId && id === currentId;
+        var bg = isCur ? '#dce8ff' : i % 2 ? '#f7f7f7' : '#fff';
         return (
           '<button type="button" class="ic-pick__row ic-pick__row--item' +
           (isCur ? ' is-current' : '') +
@@ -121,15 +164,30 @@
           '" data-i="' +
           i +
           '" aria-selected="false" title="' +
-          esc([skuOf(r), barcodeOf(r), nameOf(r)].join(' · ')) +
+          esc([skuOf(r), barcodeOf(r), catOf(r), nameOf(r)].join(' · ')) +
+          '" style="' +
+          rowStyle +
+          'background:' +
+          bg +
+          '!important;">' +
+          '<span class="ic-pick__sku" dir="ltr" style="' +
+          skuStyle +
           '">' +
-          '<span class="ic-pick__sku" dir="ltr">' +
           esc(skuOf(r)) +
           '</span>' +
-          '<span class="ic-pick__bc" dir="ltr">' +
+          '<span class="ic-pick__bc" dir="ltr" style="' +
+          bcStyle +
+          '">' +
           esc(barcodeOf(r)) +
           '</span>' +
-          '<strong class="ic-pick__name">' +
+          '<span class="ic-pick__cat" style="' +
+          catStyle +
+          '">' +
+          esc(catOf(r)) +
+          '</span>' +
+          '<strong class="ic-pick__name" style="' +
+          nameStyle +
+          '">' +
           esc(nameOf(r)) +
           '</strong>' +
           '</button>'
@@ -152,10 +210,40 @@
     }
   }
 
+  function selectedCat() {
+    return catEl ? String(catEl.value || '').trim() : '';
+  }
+
+  function loadCategories() {
+    if (!catEl || catEl.dataset.loaded === '1') return Promise.resolve();
+    return fetch('/api/lookup/item-categories', {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var cur = selectedCat();
+        catEl.innerHTML = '<option value="">كل الفئات</option>';
+        (data.rows || []).forEach(function (row) {
+          var id = row.id != null ? String(row.id) : '';
+          if (!id) return;
+          var o = document.createElement('option');
+          o.value = id;
+          o.textContent = String(row.name || row.name_ar || row.code || id);
+          catEl.appendChild(o);
+        });
+        if (cur) catEl.value = cur;
+        catEl.dataset.loaded = '1';
+      })
+      .catch(function () { /* ignore */ });
+  }
+
   function search(q) {
     var my = ++seq;
     hintEl.textContent = 'جاري البحث…';
     var url = '/api/lookup/items?q=' + encodeURIComponent(q || '') + '&limit=500';
+    var cat = selectedCat();
+    if (cat) url += '&cat=' + encodeURIComponent(cat);
     fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (r) {
         return r.json();
@@ -204,6 +292,12 @@
     var i = Number(btn.getAttribute('data-i'));
     if (!isNaN(i)) setActive(i);
   });
+
+  if (catEl) {
+    catEl.addEventListener('change', function () {
+      search(qEl ? qEl.value : '');
+    });
+  }
 
   if (qEl) {
     qEl.addEventListener('input', function () {
@@ -255,7 +349,9 @@
     search: search,
   };
 
-  search('');
+  loadCategories().then(function () {
+    search('');
+  });
   if (!currentId && qEl) {
     setTimeout(focusListSearch, 40);
   }

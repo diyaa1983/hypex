@@ -378,13 +378,25 @@ async function itemForm(req, res, id) {
     }
   }
 
+  const curCatId = Number(item?.category_id || 0) || 0;
+  let catList = [...(lookups.categories || [])];
+  // إن كانت فئة المادة غير ظاهرة في القائمة أضفها حتى لا يظهر «بدون فئة» بالخطأ
+  if (curCatId && !catList.some((c) => Number(c.id) === curCatId)) {
+    try {
+      const orphan = await svc.getCategory(curCatId);
+      if (orphan) catList.push({ id: orphan.id, code: orphan.code, name_ar: orphan.name_ar });
+    } catch {
+      /* ignore */
+    }
+  }
   const catOpts =
     `<option value="">— بدون فئة —</option>` +
-    (lookups.categories || [])
-      .map(
-        (c) =>
-          `<option value="${c.id}"${Number(item?.category_id) === Number(c.id) ? ' selected' : ''}>${esc(c.name_ar)}</option>`
-      )
+    catList
+      .map((c) => {
+        const idStr = String(c.id);
+        const selected = curCatId && String(curCatId) === idStr ? ' selected' : '';
+        return `<option value="${esc(idStr)}"${selected}>${esc(c.name_ar)}</option>`;
+      })
       .join('');
 
   const sizeOpts =
@@ -483,7 +495,9 @@ async function itemForm(req, res, id) {
   const lastHref = nav.last_id ? '/inventory/items/' + nav.last_id : '#';
 
   const catName =
-    (lookups.categories || []).find((c) => Number(c.id) === Number(item?.category_id))?.name_ar || '—';
+    catList.find((c) => Number(c.id) === curCatId)?.name_ar ||
+    (lookups.categories || []).find((c) => Number(c.id) === curCatId)?.name_ar ||
+    '—';
   const unitName =
     (lookups.units || []).find((u) => Number(u.id) === Number(item?.unit_id))?.name_ar || '—';
   const whName =
@@ -542,9 +556,12 @@ async function itemForm(req, res, id) {
         <header class="ic-list-dock__head">
           <div>
             <h2 class="ic-list-dock__title">قائمة المواد</h2>
-            <p class="ic-list-dock__sub muted">رقم المادة · الباركود · الاسم — مثل طلبات الشراء</p>
+            <p class="ic-list-dock__sub muted">رقم المادة · الباركود · الفئة · الاسم</p>
           </div>
           <div class="ic-list-dock__search">
+            <select id="ic-pick-cat" class="si-field ic-list-dock__cat" title="فلتر الفئة" aria-label="فلتر الفئة">
+              <option value="">كل الفئات</option>
+            </select>
             <input type="search" id="ic-pick-q" class="si-field" placeholder="بحث: رقم مادة / باركود / اسم…"
                    autocomplete="off">
           </div>
@@ -552,6 +569,7 @@ async function itemForm(req, res, id) {
         <div class="ic-list-dock__cols" aria-hidden="true">
           <span>رقم المادة</span>
           <span>الباركود</span>
+          <span>الفئة</span>
           <span>اسم المادة</span>
         </div>
         <div class="ic-list-dock__hint muted" id="ic-pick-hint">جاري التحميل…</div>
@@ -593,7 +611,8 @@ async function itemForm(req, res, id) {
               </div>
               <div class="ic-row">
                 <span class="ic-lab">التصنيف الرئيسي</span>
-                <select class="si-field" name="category_id">${catOpts}</select>
+                <select class="si-field" name="category_id" id="inv-item-category"
+                        data-selected="${esc(curCatId ? String(curCatId) : '')}">${catOpts}</select>
               </div>
               <div class="ic-row">
                 <span class="ic-lab">المستودع</span>
@@ -791,6 +810,12 @@ async function itemForm(req, res, id) {
 
     <script>
     (function(){
+      // تثبيت اختيار الفئة بعد الرسم (يمنع ظهور «بدون فئة» رغم وجود category_id)
+      var catSel = document.getElementById('inv-item-category');
+      if (catSel) {
+        var want = String(catSel.getAttribute('data-selected') || '').trim();
+        if (want) catSel.value = want;
+      }
       var list = document.getElementById('inv-pack-list');
       var addBtn = document.getElementById('inv-pack-add');
       var tpl = document.getElementById('inv-pack-tpl');
@@ -857,7 +882,7 @@ async function itemForm(req, res, id) {
   res.send(
     page(req.session.user, isNew ? 'مادة جديدة' : 'بطاقة المادة', body, {
       js: [itemCardPickerJsSrc()],
-      css: ['/assets/css/item-card-ora.css'],
+      css: ['/assets/css/item-card-ora.css?v=mxkcwzc0'],
     })
   );
 }

@@ -716,6 +716,7 @@ async function searchItems(q, limit = 30, opts = {}) {
   const qTrim = String(q || '').trim();
   const like = `%${qTrim}%`;
   const cat = String(opts.cat || opts.category || '').trim();
+  const codeExpr = `COALESCE(NULLIF(TRIM(barcode), ''), sku) AS code`;
   // فلتر الفئة: رقم داخلي (فئة النظام) أو مفتاح/كود (توافق)
   const catId = /^\d+$/.test(cat) ? Number(cat) : 0;
   const catFilter = cat
@@ -770,7 +771,8 @@ async function searchItems(q, limit = 30, opts = {}) {
       } catch {
         rows = await db.query(
           `SELECT id, COALESCE(NULLIF(TRIM(barcode), ''), sku) AS code, barcode, sku, name_ar, unit_id, unit_name,
-                  COALESCE(default_sale, 0) AS sale_price
+                  COALESCE(default_sale, 0) AS sale_price, category_id,
+                  (SELECT c.name_ar FROM inv_item_category c WHERE c.id = inv_item.category_id LIMIT 1) AS category_name
            FROM inv_item WHERE is_active = 1 ORDER BY name_ar LIMIT ${Math.min(500, Math.max(1, Number(limit) || 30))}`
         );
       }

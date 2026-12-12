@@ -123,11 +123,11 @@ function lookupExcelCategory(...keys) {
   for (const raw of keys) {
     const k = String(raw || '').trim();
     if (!k) continue;
-    if (byKey.has(k)) return byKey.get(k);
+    if (byKey.has(k)) return toDisplayCat(byKey.get(k));
     const digits = k.replace(/\D+/g, '');
-    if (digits && byKey.has(digits)) return byKey.get(digits);
+    if (digits && byKey.has(digits)) return toDisplayCat(byKey.get(digits));
     const norm = digits.replace(/^0+/, '') || digits;
-    if (norm && byKey.has(norm)) return byKey.get(norm);
+    if (norm && byKey.has(norm)) return toDisplayCat(byKey.get(norm));
   }
   return '';
 }

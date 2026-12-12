@@ -395,6 +395,24 @@ async function itemLookups() {
   } catch {
     categories = [];
   }
+  // إن فشل فلتر oracle_key أو أعاد فارغًا — اعرض كل الفئات النشطة حتى لا تبدو البطاقة «بدون فئة»
+  if (!categories.length) {
+    try {
+      categories = await safeQuery(
+        `SELECT id, code, name_ar FROM inv_item_category
+         WHERE is_active = 1
+         ORDER BY name_ar LIMIT 300`
+      );
+    } catch {
+      try {
+        categories = await safeQuery(
+          `SELECT id, code, name_ar FROM inv_item_category ORDER BY name_ar LIMIT 300`
+        );
+      } catch {
+        categories = [];
+      }
+    }
+  }
   try {
     units = await safeQuery(`SELECT id, code, name_ar FROM inv_unit WHERE is_active = 1 ORDER BY name_ar LIMIT 300`);
   } catch {
