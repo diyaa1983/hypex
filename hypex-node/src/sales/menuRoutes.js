@@ -6031,16 +6031,24 @@ const oracleRepItemsHandler = async (req, res) => {
           background: #d8e0ea;
         }
         table.ora-summary-pick tbody tr.ora-cust-final td.ora-gross-cell,
-        table.ora-summary-pick tbody tr.ora-cust-final td.ora-disc-cell,
-        table.ora-summary-pick tbody tr.ora-cust-final td.ora-net-cell {
+        table.ora-summary-pick tbody tr.ora-cust-final td.ora-disc-cell {
           background: #eef2f7 !important;
+          color: #0f172a !important;
         }
         table.ora-summary-pick tbody tr.ora-cust-final td.ora-disc-cell {
           background: #dbe7f5 !important;
         }
-        table.ora-summary-pick tbody tr.ora-cust-final td.ora-net-cell {
-          background: #1e3a5f !important;
-          color: #fff !important;
+        table.ora-summary-pick tbody tr.ora-cust-final td.ora-net-cell,
+        table.ora-summary-pick tbody tr.ora-sum-all td.ora-net-cell {
+          background: #c5d6ea !important;
+          color: #0f172a !important;
+          font-weight: 900 !important;
+        }
+        .si-report-page.ora-rep-items-chrome table.ora-summary-pick tbody tr.ora-sum-all td.ora-net-cell,
+        .si-report-page.ora-rep-items-chrome table.ora-summary-pick tbody tr.ora-cust-final td.ora-net-cell {
+          background: #c5d6ea !important;
+          color: #0f172a !important;
+          font-weight: 900 !important;
         }
         .ora-cat-qty-box {
           margin: .55rem 0 .45rem;
