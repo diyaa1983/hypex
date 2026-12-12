@@ -79,25 +79,27 @@
       document.querySelector('#item-form input[name="barcode"]');
     if (!el) return;
     try {
-      el.focus();
+      if (typeof el.focus === 'function') el.focus({ preventScroll: true });
+      else el.focus();
       if (typeof el.select === 'function') el.select();
     } catch (e) {
-      /* ignore */
+      try { el.focus(); } catch (e2) { /* ignore */ }
     }
   }
 
   function focusListSearch() {
     if (!qEl) return;
     try {
-      qEl.focus();
+      if (typeof qEl.focus === 'function') qEl.focus({ preventScroll: true });
+      else qEl.focus();
       qEl.select();
-      root.scrollIntoView({ block: 'nearest' });
+      // لا scrollIntoView للجذر — كان يحرّك الإطار ويسبب ارتجاجًا
     } catch (e) {
       /* ignore */
     }
   }
 
-  function setActive(i) {
+  function setActive(i, opts) {
     var buttons = listEl.querySelectorAll('.ic-pick__row');
     if (!buttons.length) {
       active = -1;
@@ -105,14 +107,19 @@
     }
     if (i < 0) i = 0;
     if (i >= buttons.length) i = buttons.length - 1;
+    if (i === active && !(opts && opts.force)) {
+      // لا تمرير/إعادة رسم إن لم يتغيّر الصف — يمنع الارتجاج
+      return;
+    }
     active = i;
+    var doScroll = !!(opts && opts.scroll);
     buttons.forEach(function (btn, idx) {
       var on = idx === active;
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
-      if (on) {
+      if (on && doScroll) {
         try {
-          btn.scrollIntoView({ block: 'nearest' });
+          btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         } catch (e) {
           /* ignore */
         }
@@ -204,7 +211,7 @@
         }
       }
     }
-    setActive(curIdx >= 0 ? curIdx : 0);
+    setActive(curIdx >= 0 ? curIdx : 0, { force: true });
     if (curIdx >= 0 && selEl && rows[curIdx]) {
       selEl.textContent = nameOf(rows[curIdx]);
     }
@@ -310,12 +317,12 @@
     qEl.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setActive(active + 1);
+        setActive(active + 1, { scroll: true });
         return;
       }
       if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setActive(active - 1);
+        setActive(active - 1, { scroll: true });
         return;
       }
       if (e.key === 'Enter') {
