@@ -6849,6 +6849,14 @@ const oracleRepItemsHandler = async (req, res) => {
         [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-cust-final td.ora-disc-cell,
         [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-cust-final td.ora-net-cell {
           background: #eef2f7 !important;
+          color: #0f172a !important;
+        }
+        /* كان اللون يبقى أبيض من قاعدة الصافي الداكنة → رقم المجموع يختفي على الخلفية الفاتحة */
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-sum-all td.ora-net-cell,
+        [data-ora-standalone="cat-totals"] table.ora-summary-pick tbody tr.ora-cust-final td.ora-net-cell {
+          background: #c5d6ea !important;
+          color: #0f172a !important;
+          font-weight: 900 !important;
         }
         [data-ora-standalone="cat-totals"] .ora-cust-band td,
         [data-ora-standalone="cat-totals"] .ora-cat-sum td,
