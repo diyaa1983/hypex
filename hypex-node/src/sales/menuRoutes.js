@@ -4703,13 +4703,13 @@ const oracleRepItemsHandler = async (req, res) => {
         ? `<div class="ora-year-tools no-print">
             <div class="ora-year-zoom" title="تصغير الجدول لعرض كل الأعمدة">
               <span>عرض الجدول:</span>
-              <button type="button" class="ora-zoom-btn" data-ora-zoom="1">100%</button>
+              <button type="button" class="ora-zoom-btn is-active" data-ora-zoom="1">100%</button>
               <button type="button" class="ora-zoom-btn" data-ora-zoom="0.85">85%</button>
               <button type="button" class="ora-zoom-btn" data-ora-zoom="0.72">72%</button>
               <button type="button" class="ora-zoom-btn" data-ora-zoom="0.6">60%</button>
-              <button type="button" class="ora-zoom-btn ora-zoom-auto is-active" data-ora-zoom="auto">ملاءمة</button>
+              <button type="button" class="ora-zoom-btn ora-zoom-auto" data-ora-zoom="auto">ملاءمة</button>
             </div>
-            <span class="muted" style="font-size:.72rem">للمقارنة الدقيقة اضغط 100٪ · ملاءمة تصغّر الجدول وتوقف تثبيت الصافي حتى لا تختلط أرقام السنين</span>
+            <span class="muted" style="font-size:.72rem">100٪ يثبّت الترويسة كاملة عند النزول · ملاءمة للعرض فقط وقد تضعف التثبيت</span>
           </div>`
         : '';
       const sectionOf = (body, sec = {}) => { const headsUse = sec.heads || headsSummary; const pickRowUse = sec.pickRow || pickRowSummary; const footRowUse = sec.footRow || footRowSummary; const yearNoteUse = sec.yearNote || yearNoteSummary; const blockExtra = sec.blockClass || ''; return `<section class="ora-cust-block ora-summary-block${blockExtra}" data-ora-rep-key="${esc(repKey)}">
@@ -4747,9 +4747,10 @@ const oracleRepItemsHandler = async (req, res) => {
               <thead>${
                 yearCompare
                   ? `<tr class="ora-ygroup-row">
-                <th class="ora-vhead js-sort-th" data-sort="customer" data-sort-type="text" rowspan="2">العميل</th>
+                <th class="ora-vhead js-sort-th ora-cust-h-group" data-sort="customer" data-sort-type="text">العميل</th>
                 ${sec.headsGroup || headsGroupSummary}
               </tr><tr class="ora-ysub-row">
+                <th class="ora-vhead ora-cust-h-sub" data-sort="customer" aria-hidden="true"></th>
                 ${headsUse}
                 ${yearHeadCells('الإجمالي (مبلغ)', false, false, { sortBase: 'gross', extraClass: 'ora-col-gross' })}
                 ${yearHeadCells('الخصم', false, false, { sortBase: 'disc', extraClass: 'ora-col-disc' })}
@@ -6464,8 +6465,20 @@ const oracleRepItemsHandler = async (req, res) => {
           z-index: 44 !important;
           box-shadow: 0 2px 0 #64748b;
         }
-        table.ora-year-compare thead tr.ora-ygroup-row th[data-sort="customer"] {
-          z-index: 50 !important;
+        table.ora-year-compare thead tr.ora-ygroup-row th[data-sort="customer"],
+        table.ora-year-compare thead th.ora-cust-h-group {
+          z-index: 52 !important;
+          top: 0 !important;
+        }
+        table.ora-year-compare thead th.ora-cust-h-sub {
+          z-index: 51 !important;
+          top: var(--ora-ygroup-h, 1.55rem) !important;
+          padding: 0 !important;
+          height: auto;
+          min-height: 0;
+          line-height: 0;
+          font-size: 0 !important;
+          border-bottom: none !important;
         }
         table.ora-year-compare td.ora-year-col {
           min-width: 3.6rem !important;
@@ -8581,10 +8594,38 @@ const oracleRepItemsHandler = async (req, res) => {
       }
       function pinOraYearTheadRows(table) {
         if (!table || !table.classList.contains('ora-year-compare')) return;
+        var wrap = table.closest('.ora-portrait-wrap');
+        var z = Number(wrap && wrap.getAttribute('data-ora-zoom-applied')) || 1;
         var group = table.querySelector('thead tr.ora-ygroup-row');
-        var h = group ? Math.ceil(group.getBoundingClientRect().height) : 0;
-        if (h < 20) h = 28;
+        var sub = table.querySelector('thead tr.ora-ysub-row');
+        // قياس بدون zoom مكسور: offsetHeight أدق من getBoundingClientRect مع zoom
+        var h = group ? Math.ceil(group.offsetHeight || 0) : 0;
+        if (h < 18) h = 26;
         table.style.setProperty('--ora-ygroup-h', h + 'px');
+        if (group) {
+          group.querySelectorAll('th').forEach(function (th) {
+            th.style.position = 'sticky';
+            th.style.top = '0px';
+            th.style.zIndex = th.getAttribute('data-sort') === 'customer' ? '52' : '46';
+            th.style.backgroundColor = '#1e3a5f';
+            th.style.color = '#fff';
+          });
+        }
+        if (sub) {
+          sub.querySelectorAll('th').forEach(function (th) {
+            th.style.position = 'sticky';
+            th.style.top = h + 'px';
+            th.style.zIndex = th.classList.contains('ora-cust-h-sub') ? '51' : '45';
+            th.style.backgroundColor = '#1e3a5f';
+            th.style.color = '#fff';
+          });
+        }
+        // إن وُجد تصغير: sticky الرأسي يضعف — نبقي المحاولة عبر inline top
+        if (z < 0.999 && wrap) {
+          wrap.setAttribute('data-ora-sticky-weak', '1');
+        } else if (wrap) {
+          wrap.removeAttribute('data-ora-sticky-weak');
+        }
       }
       function pinOraYearNetSticky(table, zoomVal) {
         if (!table || !table.classList.contains('ora-year-compare')) return;
@@ -8676,15 +8717,20 @@ const oracleRepItemsHandler = async (req, res) => {
           var tools = block.querySelector('.ora-year-tools');
           var autoBtn = tools && tools.querySelector('.ora-zoom-btn.ora-zoom-auto, .ora-zoom-btn[data-ora-zoom="auto"]');
           var manual = tools && tools.querySelector('.ora-zoom-btn.is-active:not([data-ora-zoom="auto"])');
-          if (manual && (!autoBtn || !autoBtn.classList.contains('is-active'))) {
-            var zv = Number(manual.getAttribute('data-ora-zoom') || 1) || 1;
-            var wrapM = block.querySelector('.ora-portrait-wrap');
-            applyOraYearZoom(wrapM, zv);
-            pinOraYearNetSticky(block.querySelector('table.ora-year-compare'), zv);
+          var table = block.querySelector('table.ora-year-compare');
+          var wrapM = block.querySelector('.ora-portrait-wrap');
+          // الافتراضي 100٪ حتى تبقى الترويسة ثابتة بالكامل
+          if (autoBtn && autoBtn.classList.contains('is-active')) {
+            var best = fitOraYearCompareBlock(block);
+            syncOraYearZoomButtons(tools, 'auto', best);
+            pinOraYearTheadRows(table);
             return;
           }
-          var best = fitOraYearCompareBlock(block);
-          syncOraYearZoomButtons(tools, 'auto', best);
+          var zv = manual ? Number(manual.getAttribute('data-ora-zoom') || 1) || 1 : 1;
+          applyOraYearZoom(wrapM, zv);
+          pinOraYearNetSticky(table, zv);
+          pinOraYearTheadRows(table);
+          if (!manual) syncOraYearZoomButtons(tools, 'manual', 1);
         });
       }
       (function bootOraYearFit() {
@@ -8725,8 +8771,13 @@ const oracleRepItemsHandler = async (req, res) => {
           } else {
             var zvClick = Number(raw) || 1;
             applyOraYearZoom(wrapZ, zvClick);
-            if (blockZ) pinOraYearNetSticky(blockZ.querySelector('table.ora-year-compare'), zvClick);
+            if (blockZ) {
+              var tblZ = blockZ.querySelector('table.ora-year-compare');
+              pinOraYearNetSticky(tblZ, zvClick);
+              pinOraYearTheadRows(tblZ);
+            }
           }
+          if (blockZ) pinOraYearTheadRows(blockZ.querySelector('table.ora-year-compare'));
           return;
         }
         var togBtn = ev.target.closest && ev.target.closest('.ora-rep-toggle');
