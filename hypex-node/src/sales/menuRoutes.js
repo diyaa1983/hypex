@@ -7541,6 +7541,45 @@ const oracleRepItemsHandler = async (req, res) => {
           sec.hidden = !!(allowCats && !active.length);
         }
       }
+      function oraCompareYearsOf(tr) {
+        var tbl = tr && tr.closest('table');
+        var raw = tbl ? String(tbl.getAttribute('data-ora-compare-years') || '') : '';
+        var years = raw.split(',').map(function (y) { return String(y || '').trim(); }).filter(Boolean);
+        if (years.length > 1) return years;
+        var fromAttr = String((tr && tr.getAttribute('data-ora-years-gross')) || '').split('|');
+        if (fromAttr.length > 1) {
+          return fromAttr.map(function (_v, idx) { return 'y' + idx; });
+        }
+        return [];
+      }
+      function setOraYearMetricCells(tr, cellClass, values, years) {
+        var cells = tr.querySelectorAll('td.' + cellClass);
+        if (!cells.length) return;
+        if (!(years && years.length > 1 && cells.length > 1)) {
+          var only = cells[0];
+          if (only && !only.classList.contains('ora-total-years')) {
+            var v0 = Number(values[0] || 0) || 0;
+            if (cellClass === 'ora-net-cell') only.textContent = values[0] || values[0] === 0 ? fmtOraPickAmt(v0) : '';
+            else only.textContent = v0 ? fmtOraPickAmt(v0) : '';
+          }
+          return;
+        }
+        years.forEach(function (y, idx) {
+          var cell = tr.querySelector('td.' + cellClass + '[data-ora-year="' + y + '"]');
+          if (!cell) cell = cells[idx];
+          if (!cell || cell.classList.contains('ora-total-years')) return;
+          var a = Number(values[idx] || 0) || 0;
+          cell.textContent = a ? fmtOraPickAmt(a) : '';
+        });
+        var diffCell = tr.querySelector('td.' + cellClass + '[data-ora-year="diff"]');
+        if (diffCell) {
+          var first = Number(values[0] || 0) || 0;
+          var last = Number(values[values.length - 1] || 0) || 0;
+          var diff = Math.round((last - first) * 1000) / 1000;
+          var sign = diff > 0 ? '+' : '';
+          diffCell.textContent = !first && !last && !diff ? '' : sign + fmtOraPickAmt(diff);
+        }
+      }
       function applyOraCatScreenFilter() {
         var allow = getOraSelectedCatAllow();
         document.querySelectorAll('[data-ora-cat-name]').forEach(function (el) {
@@ -7554,7 +7593,14 @@ const oracleRepItemsHandler = async (req, res) => {
             tr.setAttribute('data-ora-disc-base', String(tr.getAttribute('data-ora-disc') || 0));
             tr.setAttribute('data-ora-gross-base', String(tr.getAttribute('data-ora-gross') || 0));
             tr.setAttribute('data-ora-total-base', String(tr.getAttribute('data-ora-total') || 0));
+            if (tr.getAttribute('data-ora-years-gross') != null) {
+              tr.setAttribute('data-ora-years-gross-base', String(tr.getAttribute('data-ora-years-gross') || ''));
+              tr.setAttribute('data-ora-years-disc-base', String(tr.getAttribute('data-ora-years-disc') || ''));
+              tr.setAttribute('data-ora-years-base', String(tr.getAttribute('data-ora-years') || ''));
+            }
           }
+          var years = oraCompareYearsOf(tr);
+          var yearMode = years.length > 1 && !!(tr.getAttribute('data-ora-years-gross-base') || tr.getAttribute('data-ora-years-gross'));
           var cats = String(tr.getAttribute('data-ora-cats') || '').split('|');
           var catDiscsRaw = String(tr.getAttribute('data-ora-cat-discs') || '');
           var catDiscs = catDiscsRaw ? catDiscsRaw.split('|') : null;
@@ -7563,6 +7609,11 @@ const oracleRepItemsHandler = async (req, res) => {
           var visGross = 0;
           var visDisc = 0;
           var has = false;
+          var yearGrossVis = years.map(function () { return 0; });
+          var yearGrossBase = String(tr.getAttribute('data-ora-years-gross-base') || tr.getAttribute('data-ora-years-gross') || '').split('|');
+          var yearDiscBase = String(tr.getAttribute('data-ora-years-disc-base') || tr.getAttribute('data-ora-years-disc') || '').split('|');
+          var yearNetBase = String(tr.getAttribute('data-ora-years-base') || tr.getAttribute('data-ora-years') || '').split('|');
+          var catYears = String(tr.getAttribute('data-ora-cat-years') || '').split('|');
           var i;
           for (i = 0; i < cats.length; i += 1) {
             var amt = Number(cats[i] || 0) || 0;
@@ -7582,10 +7633,21 @@ const oracleRepItemsHandler = async (req, res) => {
               visDisc += dPart;
               if (dPart) has = true;
             }
+            if (yearMode && catOk) {
+              var yParts = String(catYears[i] || '').split(',');
+              years.forEach(function (_y, yi) {
+                yearGrossVis[yi] += Number(yParts[yi] || 0) || 0;
+              });
+            }
           }
           if (!allow) {
             tr.hidden = false;
             visGross = baseGross;
+            if (yearMode) {
+              yearGrossVis = years.map(function (_y, yi) {
+                return Number(yearGrossBase[yi] || 0) || 0;
+              });
+            }
           } else {
             tr.hidden = !has;
           }
@@ -7607,17 +7669,38 @@ const oracleRepItemsHandler = async (req, res) => {
           tr.setAttribute('data-sort-gross', String(showGross));
           tr.setAttribute('data-sort-disc', String(showDisc));
           tr.setAttribute('data-sort-total', String(showNet));
-          var gCell = tr.querySelector('.ora-gross-cell');
-          var dCell = tr.querySelector('.ora-disc-cell');
-          var nCell = tr.querySelector('.ora-net-cell');
-          if (gCell && !gCell.classList.contains('ora-total-years')) {
-            gCell.textContent = showGross ? fmtOraPickAmt(showGross) : '';
-          }
-          if (dCell && !dCell.classList.contains('ora-total-years')) {
-            dCell.textContent = showDisc ? fmtOraPickAmt(showDisc) : '';
-          }
-          if (nCell && !nCell.classList.contains('ora-total-years')) {
-            nCell.textContent = showNet || showNet === 0 ? fmtOraPickAmt(showNet) : '';
+          if (yearMode) {
+            var yearDiscVis = years.map(function (_y, yi) {
+              var bg = Number(yearGrossBase[yi] || 0) || 0;
+              var bd = Number(yearDiscBase[yi] || 0) || 0;
+              var vg = Number(yearGrossVis[yi] || 0) || 0;
+              if (!allow) return bd;
+              if (bg <= 0) return bd;
+              return Math.round(((bd * vg) / bg) * 1000) / 1000;
+            });
+            var yearNetVis = years.map(function (_y, yi) {
+              if (!allow) return Number(yearNetBase[yi] || 0) || 0;
+              return Math.round((Number(yearGrossVis[yi] || 0) - Number(yearDiscVis[yi] || 0)) * 1000) / 1000;
+            });
+            setOraYearMetricCells(tr, 'ora-gross-cell', yearGrossVis, years);
+            setOraYearMetricCells(tr, 'ora-disc-cell', yearDiscVis, years);
+            setOraYearMetricCells(tr, 'ora-net-cell', yearNetVis, years);
+            tr.setAttribute('data-ora-years-gross', yearGrossVis.join('|'));
+            tr.setAttribute('data-ora-years-disc', yearDiscVis.join('|'));
+            tr.setAttribute('data-ora-years', yearNetVis.join('|'));
+          } else {
+            var gCell = tr.querySelector('.ora-gross-cell');
+            var dCell = tr.querySelector('.ora-disc-cell');
+            var nCell = tr.querySelector('.ora-net-cell');
+            if (gCell && !gCell.classList.contains('ora-total-years')) {
+              gCell.textContent = showGross ? fmtOraPickAmt(showGross) : '';
+            }
+            if (dCell && !dCell.classList.contains('ora-total-years')) {
+              dCell.textContent = showDisc ? fmtOraPickAmt(showDisc) : '';
+            }
+            if (nCell && !nCell.classList.contains('ora-total-years')) {
+              nCell.textContent = showNet || showNet === 0 ? fmtOraPickAmt(showNet) : '';
+            }
           }
         });
         document.querySelectorAll('.ora-summary-block, .ora-lines-block').forEach(function (sec) {
@@ -7631,20 +7714,42 @@ const oracleRepItemsHandler = async (req, res) => {
           }
           var foot = sec.querySelector('tr.ora-sum-all');
           if (!foot) return;
-          var sumG = 0;
-          var sumD = 0;
-          var sumN = 0;
-          sec.querySelectorAll('tr.ora-sum-row:not([hidden])').forEach(function (tr) {
-            sumG += Number(tr.getAttribute('data-ora-gross') || 0) || 0;
-            sumD += Number(tr.getAttribute('data-ora-disc') || 0) || 0;
-            sumN += Number(tr.getAttribute('data-ora-total') || 0) || 0;
-          });
-          var fg = foot.querySelector('.ora-gross-cell');
-          var fd = foot.querySelector('.ora-disc-cell');
-          var fn = foot.querySelector('.ora-net-cell');
-          if (fg && !fg.classList.contains('ora-total-years')) fg.textContent = sumG ? fmtOraPickAmt(sumG) : '';
-          if (fd && !fd.classList.contains('ora-total-years')) fd.textContent = sumD ? fmtOraPickAmt(sumD) : '';
-          if (fn && !fn.classList.contains('ora-total-years')) fn.textContent = fmtOraPickAmt(sumN);
+          var sample = sec.querySelector('tr.ora-sum-row');
+          var yearsF = sample ? oraCompareYearsOf(sample) : [];
+          var yearModeF = yearsF.length > 1;
+          if (yearModeF) {
+            var sumGY = yearsF.map(function () { return 0; });
+            var sumDY = yearsF.map(function () { return 0; });
+            var sumNY = yearsF.map(function () { return 0; });
+            sec.querySelectorAll('tr.ora-sum-row:not([hidden])').forEach(function (tr) {
+              var gParts = String(tr.getAttribute('data-ora-years-gross') || '').split('|');
+              var dParts = String(tr.getAttribute('data-ora-years-disc') || '').split('|');
+              var nParts = String(tr.getAttribute('data-ora-years') || '').split('|');
+              yearsF.forEach(function (_y, yi) {
+                sumGY[yi] += Number(gParts[yi] || 0) || 0;
+                sumDY[yi] += Number(dParts[yi] || 0) || 0;
+                sumNY[yi] += Number(nParts[yi] || 0) || 0;
+              });
+            });
+            setOraYearMetricCells(foot, 'ora-gross-cell', sumGY, yearsF);
+            setOraYearMetricCells(foot, 'ora-disc-cell', sumDY, yearsF);
+            setOraYearMetricCells(foot, 'ora-net-cell', sumNY, yearsF);
+          } else {
+            var sumG = 0;
+            var sumD = 0;
+            var sumN = 0;
+            sec.querySelectorAll('tr.ora-sum-row:not([hidden])').forEach(function (tr) {
+              sumG += Number(tr.getAttribute('data-ora-gross') || 0) || 0;
+              sumD += Number(tr.getAttribute('data-ora-disc') || 0) || 0;
+              sumN += Number(tr.getAttribute('data-ora-total') || 0) || 0;
+            });
+            var fg = foot.querySelector('.ora-gross-cell');
+            var fd = foot.querySelector('.ora-disc-cell');
+            var fn = foot.querySelector('.ora-net-cell');
+            if (fg && !fg.classList.contains('ora-total-years')) fg.textContent = sumG ? fmtOraPickAmt(sumG) : '';
+            if (fd && !fd.classList.contains('ora-total-years')) fd.textContent = sumD ? fmtOraPickAmt(sumD) : '';
+            if (fn && !fn.classList.contains('ora-total-years')) fn.textContent = fmtOraPickAmt(sumN);
+          }
         });
         document.querySelectorAll('[data-ora-cat-qty]').forEach(function (box) {
           fillOneOraCatQtyBox(box, 0, null, null, null, 0, 0, 0);
