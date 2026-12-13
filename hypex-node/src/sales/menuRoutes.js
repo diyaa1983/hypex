@@ -5717,8 +5717,10 @@ const oracleRepItemsHandler = async (req, res) => {
           cursor: pointer;
           user-select: none;
         }
-        .ora-portrait-table th.ora-vhead.js-sort-th:hover {
+        .ora-portrait-table th.ora-vhead.js-sort-th:hover,
+        table.ora-year-compare thead th.js-sort-th:hover {
           background: #254a73 !important;
+          color: #fff !important;
         }
         .ora-portrait-table th.ora-vhead.js-sort-th.is-sort-asc::after {
           content: ' ▲';
@@ -6378,12 +6380,16 @@ const oracleRepItemsHandler = async (req, res) => {
           position: sticky;
           right: 0;
           z-index: 5;
-          background: #eef2f7;
           box-shadow: -2px 0 0 #94a3b8;
         }
+        table.ora-year-compare td.ora-cust-name {
+          background: #eef2f7;
+        }
         table.ora-year-compare thead th[data-sort="customer"] {
-          z-index: 40 !important;
-          background: #c5d6ea !important;
+          z-index: 50 !important;
+          top: 0 !important;
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         table.ora-year-compare tbody tr:nth-child(even) td.ora-cust-name {
           background: #f8fafc;
@@ -6396,7 +6402,9 @@ const oracleRepItemsHandler = async (req, res) => {
           min-width: 100%;
           table-layout: auto;
           font-size: .72rem;
-          border-collapse: collapse;
+          /* separate ضروري لتثبيت الترويسة عند التمرير */
+          border-collapse: separate !important;
+          border-spacing: 0;
         }
         table.ora-year-compare th.ora-vhead {
           font-size: .7rem;
@@ -6404,31 +6412,60 @@ const oracleRepItemsHandler = async (req, res) => {
           line-height: 1.2;
           white-space: nowrap;
         }
+        table.ora-year-compare thead th,
+        table.ora-year-compare tr.ora-ygroup-row th,
+        table.ora-year-compare tr.ora-ysub-row th,
+        table.ora-year-compare tr.ora-ygroup-row th.ora-year-group,
+        table.ora-year-compare tr.ora-ysub-row th.ora-year-col,
+        table.ora-year-compare tr.ora-ysub-row th.ora-year-col[data-ora-year="diff"],
+        table.ora-year-compare tr.ora-ysub-row th.ora-ydiff-head,
+        table.ora-year-compare thead th.ora-col-gross,
+        table.ora-year-compare thead th.ora-col-disc,
+        table.ora-year-compare thead th.ora-col-net,
+        table.ora-year-compare thead th[data-sort="customer"] {
+          background: #1e3a5f !important;
+          background-color: #1e3a5f !important;
+          color: #fff !important;
+          border-color: #334155 !important;
+        }
         table.ora-year-compare tr.ora-ygroup-row th.ora-year-group {
           text-align: center;
-          background: #b7c9df !important;
-          border-bottom: 1px solid #94a3b8;
+          border-bottom: 1px solid #475569;
           border-inline-start: 2px solid #64748b;
           white-space: nowrap;
         }
         table.ora-year-compare tr.ora-ygroup-row th.ora-year-group .ora-cat-title {
           font-size: .72rem;
           font-weight: 800;
+          color: #fff !important;
         }
         table.ora-year-compare tr.ora-ysub-row th.ora-year-col {
-          background: #dbe7f5 !important;
           font-size: .68rem;
           font-weight: 800;
           min-width: 3.6rem !important;
           width: 3.8rem;
           box-sizing: border-box;
-          border-inline-start: 1px solid #cbd5e1;
+          border-inline-start: 1px solid #475569;
         }
         table.ora-year-compare tr.ora-ysub-row th.ora-year-col[data-ora-year="diff"],
         table.ora-year-compare tr.ora-ysub-row th.ora-ydiff-head {
           min-width: 3.2rem !important;
           width: 3.4rem;
-          background: #cfe0f5 !important;
+        }
+        /* صفّا الترويسة ثابتان عند النزول */
+        table.ora-year-compare thead tr.ora-ygroup-row th {
+          position: sticky !important;
+          top: 0 !important;
+          z-index: 45 !important;
+        }
+        table.ora-year-compare thead tr.ora-ysub-row th {
+          position: sticky !important;
+          top: var(--ora-ygroup-h, 1.55rem) !important;
+          z-index: 44 !important;
+          box-shadow: 0 2px 0 #64748b;
+        }
+        table.ora-year-compare thead tr.ora-ygroup-row th[data-sort="customer"] {
+          z-index: 50 !important;
         }
         table.ora-year-compare td.ora-year-col {
           min-width: 3.6rem !important;
@@ -6443,24 +6480,29 @@ const oracleRepItemsHandler = async (req, res) => {
           width: 3.4rem;
           background: #eff6ff;
         }
-        /* تثبيت أعمدة الصافي يساراً (آخر 3 خلايا: سنتان + الفرق) — يُعطَّل عند التصغير */
-        .ora-portrait-wrap[data-ora-zoom-applied]:not([data-ora-zoom-applied="1"]) table.ora-year-compare thead th.ora-col-net,
-        .ora-portrait-wrap[data-ora-zoom-applied]:not([data-ora-zoom-applied="1"]) table.ora-year-compare tbody td.ora-net-cell,
-        .ora-portrait-wrap[data-ora-zoom-applied]:not([data-ora-zoom-applied="1"]) table.ora-year-compare tr.ora-ygroup-row th.ora-col-net {
+        /* عند التصغير: أوقف تثبيت الصافي أفقياً فقط — أبقِ الترويسة ثابتة رأسياً */
+        .ora-portrait-wrap[data-ora-zoom-applied]:not([data-ora-zoom-applied="1"]) table.ora-year-compare tbody td.ora-net-cell {
           position: static !important;
           left: auto !important;
           box-shadow: none !important;
+        }
+        .ora-portrait-wrap[data-ora-zoom-applied]:not([data-ora-zoom-applied="1"]) table.ora-year-compare thead th.ora-col-net,
+        .ora-portrait-wrap[data-ora-zoom-applied]:not([data-ora-zoom-applied="1"]) table.ora-year-compare tr.ora-ygroup-row th.ora-col-net {
+          left: auto !important;
         }
         table.ora-year-compare thead th.ora-col-net,
         table.ora-year-compare tbody td.ora-net-cell {
           position: sticky;
           z-index: 4;
-          background: #dbeafe !important;
           box-shadow: 2px 0 0 #64748b;
         }
+        table.ora-year-compare tbody td.ora-net-cell {
+          background: #dbeafe !important;
+        }
         table.ora-year-compare thead th.ora-col-net {
-          z-index: 41 !important;
-          background: #c5d6ea !important;
+          z-index: 46 !important;
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         table.ora-year-compare tr.ora-ysub-row th.ora-col-net:nth-last-child(1),
         table.ora-year-compare tbody td.ora-net-cell:nth-last-child(1) {
@@ -6477,14 +6519,18 @@ const oracleRepItemsHandler = async (req, res) => {
         table.ora-year-compare tr.ora-ygroup-row th.ora-col-net.ora-ydiff-group {
           position: sticky;
           left: 0;
-          z-index: 41;
-          background: #b7c9df !important;
+          top: 0 !important;
+          z-index: 48 !important;
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         table.ora-year-compare tr.ora-ygroup-row th.ora-col-net.ora-year-group:not(.ora-ydiff-group) {
           position: sticky;
           left: 3.4rem;
-          z-index: 41;
-          background: #b7c9df !important;
+          top: 0 !important;
+          z-index: 48 !important;
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         table.ora-year-compare td {
           padding: .18rem .14rem !important;
@@ -8525,10 +8571,20 @@ const oracleRepItemsHandler = async (req, res) => {
       }
       function clearOraYearNetSticky(table) {
         if (!table) return;
-        table.querySelectorAll('th.ora-col-net, td.ora-net-cell').forEach(function (cell) {
+        table.querySelectorAll('td.ora-net-cell').forEach(function (cell) {
           cell.style.left = 'auto';
           cell.style.position = 'static';
         });
+        table.querySelectorAll('th.ora-col-net').forEach(function (cell) {
+          cell.style.left = 'auto';
+        });
+      }
+      function pinOraYearTheadRows(table) {
+        if (!table || !table.classList.contains('ora-year-compare')) return;
+        var group = table.querySelector('thead tr.ora-ygroup-row');
+        var h = group ? Math.ceil(group.getBoundingClientRect().height) : 0;
+        if (h < 20) h = 28;
+        table.style.setProperty('--ora-ygroup-h', h + 'px');
       }
       function pinOraYearNetSticky(table, zoomVal) {
         if (!table || !table.classList.contains('ora-year-compare')) return;
@@ -8600,6 +8656,7 @@ const oracleRepItemsHandler = async (req, res) => {
         if (need * best > avail + 8) best = z;
         applyOraYearZoom(wrap, best);
         pinOraYearNetSticky(table, best);
+        pinOraYearTheadRows(table);
         return best;
       }
       function syncOraYearZoomButtons(tools, mode, zoomVal) {
@@ -8631,9 +8688,19 @@ const oracleRepItemsHandler = async (req, res) => {
         });
       }
       (function bootOraYearFit() {
+        function pinAllThead() {
+          document.querySelectorAll('table.ora-year-compare').forEach(pinOraYearTheadRows);
+          document.querySelectorAll('.ora-portrait-table').forEach(function (tbl) {
+            if (tbl.classList.contains('ora-year-compare')) return;
+            /* ترويسة صف واحد — top:0 من CSS */
+          });
+        }
         setTimeout(autoFitAllOraYearCompare, 40);
+        setTimeout(pinAllThead, 60);
         setTimeout(autoFitAllOraYearCompare, 220);
+        setTimeout(pinAllThead, 260);
         setTimeout(autoFitAllOraYearCompare, 650);
+        setTimeout(pinAllThead, 700);
         var fitTimer = null;
         window.addEventListener('resize', function () {
           if (fitTimer) clearTimeout(fitTimer);
