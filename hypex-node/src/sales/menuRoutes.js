@@ -5533,7 +5533,14 @@ const oracleRepItemsHandler = async (req, res) => {
           min-height: 0 !important;
           height: auto !important;
           max-height: none !important;
+          /* visible فقط — أي overflow-x غير visible يحوّل المحور الرأسي لـ auto ويوقف عجلة الفأرة */
           overflow: visible !important;
+        }
+        .si-report-page.ora-cat-page-scroll .si-table-wrap,
+        .si-report-page.ora-cat-page-scroll .ora-cat-qty-wrap,
+        .si-report-page.ora-cat-page-scroll .ora-portrait-wrap {
+          max-height: none !important;
+          height: auto !important;
           overflow-x: auto !important;
           overflow-y: visible !important;
         }
@@ -7056,11 +7063,38 @@ const oracleRepItemsHandler = async (req, res) => {
       </style>
       <div class="si-print-area report-sales-result">${tableBlock}</div>
       <script>
+      (function unlockOraCatPageScroll() {
+        var page = document.querySelector('.si-report-page.ora-cat-page-scroll');
+        if (!page) return;
+        document.documentElement.style.removeProperty('overflow');
+        document.body.style.removeProperty('overflow');
+        var main = document.querySelector('main.si-main, main.app-embed-main, main.main');
+        if (main) {
+          main.style.removeProperty('overflow');
+          main.style.removeProperty('overflow-x');
+          main.style.removeProperty('overflow-y');
+          main.style.setProperty('overflow-y', 'auto', 'important');
+          main.style.setProperty('overflow-x', 'clip', 'important');
+          main.style.setProperty('height', 'auto', 'important');
+          main.style.setProperty('max-height', 'none', 'important');
+        }
+        var result = page.querySelector('.si-print-area.report-sales-result');
+        if (result) {
+          result.style.removeProperty('height');
+          result.style.removeProperty('max-height');
+          result.style.removeProperty('overflow');
+          result.style.removeProperty('overflow-x');
+          result.style.removeProperty('overflow-y');
+          result.style.setProperty('height', 'auto', 'important');
+          result.style.setProperty('max-height', 'none', 'important');
+          result.style.setProperty('overflow', 'visible', 'important');
+        }
+      })();
       (function pinOraReportChrome() {
         var page = document.querySelector('.si-report-page.ora-rep-items-chrome');
         if (!page) return;
         // مجاميع الفئات: تمرير الصفحة كاملة مثل كشف حركات مادة — لا تثبّت الفلاتر
-        if (page.getAttribute('data-ora-standalone') === 'cat-totals') return;
+        if (page.classList.contains('ora-cat-page-scroll') || page.getAttribute('data-ora-standalone') === 'cat-totals') return;
         var chrome = page.querySelector('.ora-report-sticky-chrome');
         var result = page.querySelector('.si-print-area.report-sales-result');
         if (!chrome || !result) return;
@@ -7148,9 +7182,77 @@ const oracleRepItemsHandler = async (req, res) => {
         window.addEventListener('beforeprint', unpinForPrint);
         window.addEventListener('afterprint', pin);
       })();
+      (function bindOraCatPageWheel() {
+        var page = document.querySelector('.si-report-page.ora-cat-page-scroll');
+        if (!page) return;
+        function pageScrollRoot() {
+          var nodes = [
+            document.querySelector('.app-embed-main'),
+            document.querySelector('main.si-main'),
+            document.querySelector('main.main'),
+            document.scrollingElement || document.documentElement
+          ];
+          var best = null;
+          var bestOverflow = 0;
+          for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            if (!el) continue;
+            var overflow = (el.scrollHeight || 0) - (el.clientHeight || 0);
+            if (overflow > bestOverflow) {
+              bestOverflow = overflow;
+              best = el;
+            }
+          }
+          return best || document.scrollingElement || document.documentElement || document.body;
+        }
+        function onWheel(ev) {
+          if (ev.ctrlKey) return;
+          var t = ev.target;
+          if (!t || !t.closest) return;
+          if (!t.closest('.si-report-page.ora-cat-page-scroll')) return;
+          if (t.closest('.ora-multi-panel, .ora-multi-list')) return;
+          var dy = Number(ev.deltaY) || 0;
+          var dx = Number(ev.deltaX) || 0;
+          if (ev.shiftKey && dy && !dx) { dx = dy; dy = 0; }
+          if (ev.deltaMode === 1) { dy *= 16; dx *= 16; }
+          if (ev.deltaMode === 2) {
+            var root0 = pageScrollRoot();
+            dy *= (root0 && root0.clientHeight) || window.innerHeight || 400;
+            dx *= (root0 && root0.clientWidth) || window.innerWidth || 400;
+          }
+          if (!dy && !dx) return;
+          var moved = false;
+          if (dx) {
+            var hx = t.closest('.si-table-wrap, .ora-cat-qty-wrap, .ora-portrait-wrap');
+            if (hx) {
+              var prevLeft = hx.scrollLeft;
+              hx.scrollLeft = prevLeft + dx;
+              if (hx.scrollLeft !== prevLeft) moved = true;
+            }
+          }
+          if (dy) {
+            var root = pageScrollRoot();
+            var prevTop = root.scrollTop || 0;
+            root.scrollTop = prevTop + dy;
+            if ((root.scrollTop || 0) !== prevTop) {
+              moved = true;
+            } else {
+              var before = window.pageYOffset || document.documentElement.scrollTop || 0;
+              window.scrollBy(0, dy);
+              var after = window.pageYOffset || document.documentElement.scrollTop || 0;
+              if (after !== before) moved = true;
+            }
+          }
+          if (moved) {
+            ev.preventDefault();
+            ev.stopPropagation();
+          }
+        }
+        window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+      })();
       (function bindOraResultWheel() {
         var page = document.querySelector('.si-report-page.ora-rep-items-chrome');
-        if (page && page.getAttribute('data-ora-standalone') === 'cat-totals') return;
+        if (page && (page.classList.contains('ora-cat-page-scroll') || page.getAttribute('data-ora-standalone') === 'cat-totals')) return;
         var result = document.querySelector('.si-print-area.report-sales-result');
         if (!result) return;
         function onWheel(ev) {
