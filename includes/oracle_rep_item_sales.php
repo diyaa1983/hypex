@@ -82,6 +82,7 @@ function oracle_rep_item_sales_periods(string $fromIso, string $toIso, array $ye
 /**
  * @param bool $filterOracleRep true = تصفية بـ MAN_NUM في Oracle.
  *   false = تصفية بعملاء هايبكس فقط، وتُنسَب المبيعات لـ $repNo الحالي (يشمل مبيعات العميل القديمة تحت مندوب آخر).
+ * @param list<int> $repNos قائمة MAN_NUM متعددة (عند اختيار أكثر من مندوب).
  */
 function oracle_fetch_rep_item_sales(
     string $fromIso,
@@ -91,7 +92,8 @@ function oracle_fetch_rep_item_sales(
     array $custAccs = [],
     array $catNames = [],
     array $yearMonths = [],
-    bool $filterOracleRep = true
+    bool $filterOracleRep = true,
+    array $repNos = []
 ): array {
     $empty = [
         'ok' => false,
@@ -171,6 +173,18 @@ function oracle_fetch_rep_item_sales(
     }
     $ymKeys = array_values($ymKeys);
 
+    $repNoList = [];
+    foreach ($repNos as $n) {
+        $n = (int) $n;
+        if ($n > 0) {
+            $repNoList[$n] = $n;
+        }
+    }
+    if ($repNoList === [] && $repNo !== null && $repNo > 0) {
+        $repNoList[$repNo] = $repNo;
+    }
+    $repNoList = array_values($repNoList);
+
     $conn = oracle_connect();
     if (empty($conn['ok'])) {
         $empty['message'] = (string) ($conn['message'] ?? 'تعذر الاتصال بـ Oracle.');
@@ -248,11 +262,22 @@ function oracle_fetch_rep_item_sales(
     $retBinds = $bindsCommon;
     $retBinds['store_num'] = $storeNum;
     if (!$byCurrentLink) {
-        if ($filterOracleRep && $repNo !== null && $repNo > 0) {
+        if ($filterOracleRep && count($repNoList) === 1) {
             $manSqlSale = "  AND d.MAN_NUM = :rep_no\n";
             $manSqlRet = "  AND d.MAN_NUM = :rep_no\n";
-            $saleBinds['rep_no'] = $repNo;
-            $retBinds['rep_no'] = $repNo;
+            $saleBinds['rep_no'] = $repNoList[0];
+            $retBinds['rep_no'] = $repNoList[0];
+        } elseif ($filterOracleRep && count($repNoList) > 1) {
+            $ph = [];
+            foreach ($repNoList as $i => $n) {
+                $name = 'rno' . $i;
+                $ph[] = ':' . $name;
+                $saleBinds[$name] = $n;
+                $retBinds[$name] = $n;
+            }
+            $inList = implode(',', $ph);
+            $manSqlSale = "  AND d.MAN_NUM IN (" . $inList . ")\n";
+            $manSqlRet = "  AND d.MAN_NUM IN (" . $inList . ")\n";
         } else {
             $manSqlSale = "  AND d.MAN_NUM IS NOT NULL AND d.MAN_NUM > 0\n";
             $manSqlRet = "  AND d.MAN_NUM IS NOT NULL AND d.MAN_NUM > 0\n";

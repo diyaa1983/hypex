@@ -225,49 +225,13 @@ if ($submitted) {
             $repName = count($salesRepIds) . ' مندوبين';
         }
         $scopeCustomerIds = $customerIds;
+        // نسبة المندوب دائماً حسب MAN_NUM في فاتورة Oracle
         $filterOracleRep = true;
-        $selectedRepCodes = [];
-        foreach ($salesRepIds as $rid) {
-            $selectedRepCodes[(string) $rid] = (string) $rid;
-        }
         $accToRep = [];
-        if ($salesRepIds !== []) {
-            $filterOracleRep = false;
-            $linkedIds = [];
-            foreach ($customers as $cust) {
-                $cid = (int) ($cust['id'] ?? 0);
-                if ($cid < 1) {
-                    continue;
-                }
-                $codes = $custRepCodes[(string) $cid] ?? [];
-                $hit = false;
-                foreach ($selectedRepCodes as $code) {
-                    if (isset($codes[$code])) {
-                        $hit = true;
-                        break;
-                    }
-                }
-                if ($hit) {
-                    $linkedIds[$cid] = $cid;
-                }
-            }
-            if ($scopeCustomerIds !== []) {
-                $allow = array_fill_keys($scopeCustomerIds, true);
-                $scopeCustomerIds = [];
-                foreach ($linkedIds as $cid) {
-                    if (isset($allow[$cid])) {
-                        $scopeCustomerIds[] = $cid;
-                    }
-                }
-            } else {
-                $scopeCustomerIds = array_values($linkedIds);
-            }
-        }
         $custAccs = [];
-        $accSource = $scopeCustomerIds !== [] ? $scopeCustomerIds : ($salesRepIds !== [] ? [] : $customerIds);
-        foreach ($accSource as $cid) {
+        foreach ($customerIds as $cid) {
             foreach ($customers as $cust) {
-                if ((int) ($cust['id'] ?? 0) !== $cid) {
+                if ((int) ($cust['id'] ?? 0) !== (int) $cid) {
                     continue;
                 }
                 $raw = trim((string) ($cust['oracle_key'] ?? ''));
@@ -277,26 +241,6 @@ if ($submitted) {
                 $digits = ltrim(preg_replace('/\D+/', '', $raw) ?? '', '0');
                 if ($digits !== '') {
                     $custAccs[$digits] = $digits;
-                    $codes = $custRepCodes[(string) $cid] ?? [];
-                    $primary = trim((string) ($cust['primary_rep_code'] ?? ''));
-                    $prefer = '';
-                    if ($selectedRepCodes !== []) {
-                        if ($primary !== '' && isset($selectedRepCodes[$primary])) {
-                            $prefer = $primary;
-                        } else {
-                            foreach ($codes as $code) {
-                                if (isset($selectedRepCodes[$code])) {
-                                    $prefer = $code;
-                                    break;
-                                }
-                            }
-                        }
-                    } else {
-                        $prefer = $primary !== '' ? $primary : (string) (array_values($codes)[0] ?? '');
-                    }
-                    if ($prefer !== '') {
-                        $accToRep[$digits] = (int) $prefer;
-                    }
                 }
                 break;
             }
@@ -320,11 +264,7 @@ if ($submitted) {
             }
         }
         $catNames = array_values($catNames);
-        if ($salesRepIds !== [] && $scopeCustomerIds === []) {
-            $err = 'لا يوجد عملاء مربوطون بالمندوبين المحددين في النظام.';
-        } elseif ($salesRepIds !== [] && $custAccs === []) {
-            $err = 'عملاء المندوبين المحددين غير مربوطين بحساب في Oracle.';
-        } elseif ($customerIds !== [] && $custAccs === []) {
+        if ($customerIds !== [] && $custAccs === []) {
             $err = 'العملاء المحددون غير مربوطين بحساب في Oracle.';
         } else {
         $result = oracle_fetch_rep_item_sales(
@@ -335,7 +275,8 @@ if ($submitted) {
             $custAccs,
             $catNames,
             $period['year_months'],
-            $filterOracleRep
+            true,
+            count($salesRepIds) > 1 ? $salesRepIds : []
         );
         if (empty($result['ok'])) {
             $err = (string) ($result['message'] ?? 'تعذر الاستعلام من Oracle.');
@@ -351,12 +292,7 @@ if ($submitted) {
                 }
             }
             foreach ($rows as &$row) {
-                $accKey = ltrim(preg_replace('/\D+/', '', (string) ($row['customer_acc'] ?? '')) ?? '', '0');
                 $no = (int) ($row['rep_no'] ?? 0);
-                if ($filterOracleRep === false && $accKey !== '' && isset($accToRep[$accKey])) {
-                    $no = (int) $accToRep[$accKey];
-                    $row['rep_no'] = $no;
-                }
                 $current = trim((string) ($row['rep_name'] ?? ''));
                 if ($no > 0 && isset($hypexNameByMan[$no])) {
                     $row['rep_name'] = $hypexNameByMan[$no];

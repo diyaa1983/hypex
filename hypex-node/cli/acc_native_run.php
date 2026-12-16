@@ -503,6 +503,14 @@ try {
             $v = $payload['filter_oracle_rep'];
             $filterOracleRep = !($v === false || $v === 0 || $v === '0' || $v === '' || $v === null);
         }
+        $repNos = $payload['rep_nos'] ?? [];
+        if (!is_array($repNos)) {
+            $repNos = trim((string) $repNos) !== '' ? [(int) $repNos] : [];
+        }
+        $repNos = array_map('intval', $repNos);
+        $repNos = array_values(array_unique(array_filter($repNos, static function ($n) {
+            return $n > 0;
+        })));
         try {
             $result = oracle_fetch_rep_item_sales(
                 $from,
@@ -512,7 +520,8 @@ try {
                 $custAccs,
                 $catNames,
                 $yearMonths,
-                $filterOracleRep
+                $filterOracleRep,
+                $repNos
             );
             cli_out(is_array($result) ? $result : ['ok' => false, 'error' => 'استجابة غير صالحة']);
         } catch (Throwable $e) {

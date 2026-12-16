@@ -3070,10 +3070,8 @@ const oracleRepItemsHandler = async (req, res) => {
     return String(raw).replace(/\D+/g, '').replace(/^0+/, '');
   };
   let scopeCustomerIds = customerIds.slice();
-  // عند اختيار مندوب: حسب ربط العميل بالمندوب في هايبكس (كل مبيعات العميل الحالية والسابقة)
-  // بدون مندوب محدد: حسب MAN_NUM في فاتورة Oracle
-  let filterOracleRep = true;
-  const selectedRepCodes = new Set(oracleRepNos.map(String));
+  // نسبة المندوب دائماً حسب MAN_NUM في فاتورة Oracle (كل المندوبين = مندوب منفرد)
+  const filterOracleRep = true;
   const accToRep = new Map();
   const custAccs = [];
   const seenAcc = new Set();
@@ -3088,42 +3086,12 @@ const oracleRepItemsHandler = async (req, res) => {
     seenAcc.add(acc);
     custAccs.push(acc);
   };
-  const customerIdFilter = customerIds.length
-    ? new Set(customerIds.map((id) => Number(id)).filter((id) => id > 0))
-    : null;
-  if (oracleRepNos.length > 0) {
-    filterOracleRep = false;
-    const wantReps = new Set(oracleRepNos.map((n) => String(n)));
-    for (const c of customers || []) {
-      const cid = Number(c.id) || 0;
-      if (!cid) continue;
-      if (customerIdFilter && !customerIdFilter.has(cid)) continue;
-      const codes = custRepCodes.get(String(cid)) || new Set();
-      let linkedMan = 0;
-      for (const code of codes) {
-        const man = parseManNo(code);
-        if (man > 0 && wantReps.has(String(man))) {
-          linkedMan = man;
-          break;
-        }
-      }
-      if (!linkedMan) continue;
-      pushAcc(c, linkedMan);
-    }
-    scopeCustomerIds = (customers || [])
-      .filter((c) => {
-        const acc = custAccOf(c);
-        return acc && accToRep.has(acc);
-      })
-      .map((c) => Number(c.id) || 0)
-      .filter((id) => id > 0);
-  } else {
-    customerIds.forEach((id) => {
-      const picked = (customers || []).find((c) => Number(c.id) === id);
-      if (picked) pushAcc(picked, 0);
-    });
-    scopeCustomerIds = customerIds.slice();
-  }
+  // تصفية العملاء اختيارية فقط؛ اختيار المندوب يفلتر بـ MAN_NUM وليس بربط هايبكس
+  customerIds.forEach((id) => {
+    const picked = (customers || []).find((c) => Number(c.id) === id);
+    if (picked) pushAcc(picked, 0);
+  });
+  scopeCustomerIds = customerIds.slice();
   const catNames = [];
   categoryIds.forEach((id) => {
     if (id === 'none') {
@@ -3193,16 +3161,11 @@ const oracleRepItemsHandler = async (req, res) => {
   let repName = '';
 
   const mapOraRow = (r) => {
-    const accKey = String(r.customer_acc || '').replace(/\D+/g, '').replace(/^0+/, '');
-    let no = Number(r.rep_no) || 0;
-    if (filterOracleRep === false) {
-      const mapped = accToRep.get(accKey) || accToRep.get(String(r.customer_acc || '').trim()) || 0;
-      if (mapped > 0) no = mapped;
-    }
+    const no = Number(r.rep_no) || 0;
     const current = String(r.rep_name || '').trim();
     const fromList = no > 0 ? String(reps.find((x) => Number(x.id) === no)?.name_ar || '').trim() : '';
     const named = current && !/^مندوب\s+\d+$/.test(current) ? current : '';
-    // اسم المندوب من Oracle فقط
+    // اسم المندوب من Oracle (MAN_NUM)
     const rep_name = named || fromList || current || (no > 0 ? `مندوب ${no}` : '');
     return { ...r, rep_no: no, rep_name };
   };
@@ -3374,9 +3337,7 @@ const oracleRepItemsHandler = async (req, res) => {
     } else if (oraMode === 'all_oracle') {
       repName = 'جميع مندوبي Oracle';
     }
-    if (oracleRepNos.length && !custAccs.length) {
-      err = 'لا يوجد عملاء مربوطون بالمندوب المحدد في هايبكس، أو حساباتهم غير مربوطة بـ Oracle.';
-    } else if (customerIds.length && !custAccs.length) {
+    if (customerIds.length && !custAccs.length) {
       err = 'العملاء المحددون غير مربوطين بحساب في Oracle.';
     } else if (custAccs.length > 1500) {
       err = 'عدد العملاء المحددين كبير جداً. اختر مندوباً أو قلّل العملاء، أو اترك «كل العملاء».';
@@ -3385,12 +3346,13 @@ const oracleRepItemsHandler = async (req, res) => {
       from: range.from,
       to: range.to,
       store,
-      rep_no: filterOracleRep && oracleRepNos.length === 1 ? oracleRepNos[0] : null,
+      rep_no: oracleRepNos.length === 1 ? oracleRepNos[0] : null,
+      rep_nos: oracleRepNos.length > 1 ? oracleRepNos : [],
       cust_accs: custAccs,
       // لا ترسل تصفية فئة لأوراكل — نحتاج كل بنود الفاتورة لتوزيع VOU_DISC؛ التصفية للعرض فقط عبر catNames
       cat_names: [],
       year_months: period.yearMonths,
-      filter_oracle_rep: filterOracleRep,
+      filter_oracle_rep: true,
     });
     if (!data || data.ok === false) {
       let rawErr = String(data?.error || data?.message || 'تعذر الاتصال بـ Oracle.');
@@ -3451,13 +3413,7 @@ const oracleRepItemsHandler = async (req, res) => {
         returnRows = returnRows.filter(keepSize);
         netRows = netRows.filter(keepSize);
       }
-      if (oracleRepNos.length > 0 && !filterOracleRep) {
-        const allowReps = new Set(oracleRepNos.map(Number));
-        const keep = (r) => allowReps.has(Number(r.rep_no) || 0);
-        rows = rows.filter(keep);
-        returnRows = returnRows.filter(keep);
-        netRows = netRows.filter(keep);
-      } else if (oracleRepNos.length > 1) {
+      if (oracleRepNos.length > 1) {
         const allowReps = new Set(oracleRepNos.map(Number));
         const keep = (r) => allowReps.has(Number(r.rep_no) || 0);
         rows = rows.filter(keep);
