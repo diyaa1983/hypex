@@ -6,7 +6,7 @@
 const express = require('express');
 const auth = require('../auth');
 const ui = require('../lib/salesUi');
-const { esc, fmtAmt, isoToDmy, todayIso } = require('../lib/html');
+const { esc, fmtAmt, isoToDmy, todayIso, parseDateToIso } = require('../lib/html');
 const svc = require('./nativeService');
 const db = require('../db');
 
@@ -539,7 +539,7 @@ router.get('/accounting/reports/income', async (req, res) => {
 /* ═══════════════ Balance sheet ═══════════════ */
 router.get('/accounting/reports/balance-sheet', async (req, res) => {
   if (!can(req.session.user, 'report_balance_sheet')) return forbid(res);
-  const asOf = String(req.query.as_of || req.query.to || todayIso()).slice(0, 10);
+  const asOf = parseDateToIso(req.query.as_of || req.query.to, todayIso()).slice(0, 10);
   const run = String(req.query.run || '') === '1' || !!req.query.as_of;
   let result = '<p class="muted">اختر تاريخ القطع ثم اعرض.</p>';
   if (run) {
@@ -590,7 +590,8 @@ router.get('/accounting/reports/balance-sheet', async (req, res) => {
     <form class="si-search ar-filters" method="get" action="/accounting/reports/balance-sheet">
       <input type="hidden" name="run" value="1">
       <label>حتى تاريخ *
-        <input class="si-field si-field--mono" type="date" name="as_of" value="${esc(asOf)}" required>
+        <input class="si-field js-date-dmy" type="text" name="as_of" value="${esc(isoToDmy(asOf))}"
+               placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required>
       </label>
       <button class="si-btn si-btn--primary" type="submit">عرض التقرير</button>
     </form>`;
@@ -689,7 +690,7 @@ router.get('/accounting/reports/receivables', async (req, res) => {
 /* ═══════════════ Aging ═══════════════ */
 router.get('/accounting/reports/receivables-aging', async (req, res) => {
   if (!can(req.session.user, 'report_receivables_aging')) return forbid(res);
-  const asOf = String(req.query.as_of || todayIso()).slice(0, 10);
+  const asOf = parseDateToIso(req.query.as_of, todayIso()).slice(0, 10);
   const customerId = Number(req.query.customer_id || 0) || 0;
   const repId = Number(req.query.sales_rep_id || 0) || 0;
   const mode = String(req.query.mode || 'summary') === 'detail' ? 'detail' : 'summary';
@@ -827,7 +828,8 @@ router.get('/accounting/reports/receivables-aging', async (req, res) => {
       <input type="hidden" name="customer_id" id="ar-aging-cid" value="${customerId || 0}">
       <input type="hidden" name="sales_rep_id" id="ar-aging-rid" value="${repId || 0}">
       <label>حتى تاريخ *
-        <input class="si-field si-field--mono" type="date" name="as_of" value="${esc(asOf)}" required>
+        <input class="si-field js-date-dmy" type="text" name="as_of" value="${esc(isoToDmy(asOf))}"
+               placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required>
       </label>
       <label>المندوب
         <div class="ora-single" id="ar-aging-rep-pick" data-hidden="ar-aging-rid" data-empty="جميع المندوبين">
@@ -980,7 +982,7 @@ router.get('/accounting/reports/receivables-aging', async (req, res) => {
 /* ═══════════════ أعمار الذمم Oracle (منفصل عن المحلي) ═══════════════ */
 router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports/oracle_receivables_aging'], async (req, res) => {
   if (!can(req.session.user, 'report_oracle_receivables_aging')) return forbid(res);
-  const asOf = String(req.query.as_of || todayIso()).slice(0, 10);
+  const asOf = parseDateToIso(req.query.as_of, todayIso()).slice(0, 10);
   const customerId = Number(req.query.customer_id || 0) || 0;
   const repId = Number(req.query.sales_rep_id || 0) || 0;
   const mode = String(req.query.mode || 'summary') === 'detail' ? 'detail' : 'summary';
@@ -1352,7 +1354,8 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
       <input type="hidden" name="sales_rep_id" id="ora-aging-rid" value="${repId || 0}">
       <div class="ora-filter-cluster ora-filter-cluster--who">
         <label>حتى تاريخ *
-          <input class="si-field si-field--mono" type="date" name="as_of" value="${esc(asOf)}" required>
+          <input class="si-field js-date-dmy" type="text" name="as_of" value="${esc(isoToDmy(asOf))}"
+                 placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required>
         </label>
         <label>المندوب
           <div class="ora-multi" id="ora-aging-rep-pick" data-hidden="ora-aging-rid" data-empty="جميع المندوبين">
