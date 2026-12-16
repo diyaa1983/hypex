@@ -434,6 +434,39 @@ async function ensureOracleRepCatTotalsScreen() {
 }
 
 
+
+async function ensureOracleReceivablesAgingScreen() {
+  const code = 'report_oracle_receivables_aging';
+  const nameAr = 'أعمار الذمم Oracle';
+  let rows = await q(`SELECT id FROM sys_screen WHERE code = ? LIMIT 1`, [code]);
+  let screenId = Number(rows[0]?.id || 0);
+  if (!screenId) {
+    const maxRows = await q(`SELECT IFNULL(MAX(sort_order), 0) AS m FROM sys_screen`);
+    const nextOrder = Math.max(Number(maxRows[0]?.m || 0) + 10, 250);
+    await q(
+      `INSERT INTO sys_screen (code, name_ar, screen_type, sort_order) VALUES (?, ?, 'report', ?)`,
+      [code, nameAr, nextOrder]
+    );
+    rows = await q(`SELECT id FROM sys_screen WHERE code = ? LIMIT 1`, [code]);
+    screenId = Number(rows[0]?.id || 0);
+  }
+  if (!screenId) return false;
+  await q(
+    `INSERT IGNORE INTO sys_group_permission (group_id, screen_id, allowed)
+     SELECT gp.group_id, ?, 1
+     FROM sys_screen s_old
+     INNER JOIN sys_group_permission gp ON gp.screen_id = s_old.id AND gp.allowed = 1
+     WHERE s_old.code IN ('report_oracle_customer_statement', 'report_receivables_aging')`,
+    [screenId]
+  );
+  await q(
+    `INSERT IGNORE INTO sys_group_permission (group_id, screen_id, allowed)
+     SELECT g.id, ?, 1 FROM sys_group g WHERE g.code IN ('ADMINS', 'administrators', 'admin')`,
+    [screenId]
+  );
+  return true;
+}
+
 async function ensureOracleAllRepsScreen() {
   const code = 'report_oracle_all_reps';
   const nameAr = 'مبيعات جميع المندوبين Oracle';
@@ -680,6 +713,11 @@ async function listPermissionsMatrix(groupId = 0, opts = {}) {
     await ensureOracleRepCatTotalsScreen();
   } catch (e) {
     console.error('ensureOracleRepCatTotalsScreen', e.message || e);
+  }
+  try {
+    await ensureOracleReceivablesAgingScreen();
+  } catch (e) {
+    console.error('ensureOracleReceivablesAgingScreen', e.message || e);
   }
   try {
     await ensureOracleAllRepsScreen();

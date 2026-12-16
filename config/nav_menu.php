@@ -349,6 +349,7 @@ return [
                         ['r' => 'report_chart_of_accounts', 'label' => 'طباعة شجرة الحسابات', 'icon' => '🌳'],
                         ['r' => 'report_receivables', 'label' => 'كشف ذمم العملاء', 'icon' => '📒'],
                         ['r' => 'report_receivables_aging', 'label' => 'أعمار الذمم', 'icon' => '📊'],
+                        ['r' => 'report_oracle_receivables_aging', 'label' => 'أعمار الذمم Oracle', 'icon' => '📊'],
                         ['r' => 'report_incoming_checks', 'label' => 'تقرير الشيكات الواردة', 'icon' => '📒'],
                         ['r' => 'report_outgoing_checks', 'label' => 'تقرير الشيكات الصادرة', 'icon' => '📒'],
                         ['r' => 'report_supplier_payables', 'label' => 'كشف ذمم الموردين', 'icon' => '📒'],

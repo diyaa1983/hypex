@@ -30,6 +30,7 @@
     report_supplier_statement: true,
     report_receivables: true,
     report_receivables_aging: true,
+    report_oracle_receivables_aging: true,
     report_supplier_payables: true,
     item_stock_movements: true,
     report_inventory: true,
@@ -89,7 +90,8 @@
         page.getAttribute('data-receivables-mode') === 'summary' &&
         (page.getAttribute('data-report-route') === 'report_receivables' ||
           page.getAttribute('data-report-route') === 'report_supplier_payables' ||
-          page.getAttribute('data-report-route') === 'report_receivables_aging')
+          page.getAttribute('data-report-route') === 'report_receivables_aging' ||
+          page.getAttribute('data-report-route') === 'report_oracle_receivables_aging')
       ) {
         window.addEventListener('beforeprint', function () {
           fitReceivablesSummaryPartyNames(document);
@@ -247,14 +249,14 @@
     }
 
     function isReceivablesAgingReport() {
-      return (page.getAttribute('data-report-route') || '') === 'report_receivables_aging';
+      return (page.getAttribute('data-report-route') || '') === 'report_receivables_aging' || (page.getAttribute('data-report-route') || '') === 'report_oracle_receivables_aging';
     }
 
     function isReceivablesReportRoute(routeKey) {
       return (
         routeKey === 'report_receivables' ||
         routeKey === 'report_supplier_payables' ||
-        routeKey === 'report_receivables_aging'
+        routeKey === 'report_receivables_aging' || routeKey === 'report_oracle_receivables_aging'
       );
     }
 
@@ -1540,8 +1542,8 @@
       var summaryPrint =
         ((routeKey === 'report_receivables' || routeKey === 'report_supplier_payables') &&
           isReceivablesSummaryMode()) ||
-        (routeKey === 'report_receivables_aging' && isReceivablesSummaryMode());
-      var agingPrint = routeKey === 'report_receivables_aging';
+        ((routeKey === 'report_receivables_aging' || routeKey === 'report_oracle_receivables_aging') && isReceivablesSummaryMode());
+      var agingPrint = routeKey === 'report_receivables_aging' || routeKey === 'report_oracle_receivables_aging';
       var periodInvoicePrint =
         isPeriodInvoiceReportRoute() ||
         isSalesByRepReport() ||
@@ -1958,8 +1960,8 @@
               : 'ss-report';
       } else if (routeKey === 'report_tax_ar3') {
         prefix = 'tax-ar3';
-      } else if (routeKey === 'report_receivables_aging') {
-        prefix = 'receivables-aging';
+      } else if (routeKey === 'report_receivables_aging' || routeKey === 'report_oracle_receivables_aging') {
+        prefix = routeKey === 'report_oracle_receivables_aging' ? 'oracle-receivables-aging' : 'receivables-aging';
       } else if (routeKey === 'report_receivables' || routeKey === 'report_supplier_payables') {
         prefix = 'receivables-report';
       }
@@ -2375,7 +2377,7 @@
       if (routeKey === 'report_hr_employees') {
         return [10, 10, 12, 10];
       }
-      if (routeKey === 'report_receivables_aging') {
+      if (routeKey === 'report_receivables_aging' || routeKey === 'report_oracle_receivables_aging') {
         return orientation === 'landscape' ? [6, 5, 10, 5] : [6, 10, 10, 10];
       }
       if (isItemStockLedgerReport()) {
@@ -2403,7 +2405,7 @@
       if (routeKey === 'report_tax_ar3') {
         return 'اختر السنة الضريبية والموظف ثم اضغط «عرض الشهادة».';
       }
-      if (routeKey === 'report_receivables_aging') {
+      if (routeKey === 'report_receivables_aging' || routeKey === 'report_oracle_receivables_aging') {
         return 'اعرض التقرير أولاً باختيار الفلاتر ثم «عرض التقرير».';
       }
       if (routeKey === 'report_purchases') {

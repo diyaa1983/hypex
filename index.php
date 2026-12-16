@@ -104,6 +104,7 @@ $appBootMigrations = [
     'database/migrations/148_merge_purchases_to_6001.sql',
     'database/migrations/149_fin_voucher_pay_method_bank.sql',
     'database/migrations/150_report_receivables_aging.sql',
+    'database/migrations/308_report_oracle_receivables_aging.sql',
     'database/migrations/157_sys_audit_log.sql',
     'database/migrations/158_invoice_decimal_10_places.sql',
     'database/migrations/159_acc_journal_line_party.sql',

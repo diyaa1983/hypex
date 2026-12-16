@@ -853,6 +853,11 @@ return [
         'permission' => 'report_receivables_aging',
         'title' => 'أعمار الذمم',
     ],
+    'report_oracle_receivables_aging' => [
+        'file' => 'modules/reports/oracle_receivables_aging.php',
+        'permission' => 'report_oracle_receivables_aging',
+        'title' => 'أعمار الذمم Oracle',
+    ],
     'report_supplier_payables' => [
         'file' => 'modules/reports/supplier_payables.php',
         'permission' => 'report_supplier_payables',

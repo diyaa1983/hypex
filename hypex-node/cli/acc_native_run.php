@@ -271,6 +271,22 @@ try {
         cli_out(['ok' => true, 'as_of' => $asOf, 'filters' => $filters, 'built' => $built]);
     }
 
+
+    if ($action === 'oracle_receivables_aging') {
+        require_once app_path('includes/oracle_receivables_aging_report.php');
+        $asOf = p_iso($payload['as_of'] ?? $to, $to);
+        $filters = [
+            'as_of' => $asOf,
+            'customer_id' => (int) ($payload['customer_id'] ?? 0),
+            'sales_rep_id' => (int) ($payload['sales_rep_id'] ?? 0),
+            'mode' => in_array(($payload['mode'] ?? 'summary'), ['summary', 'detail'], true)
+                ? (string) $payload['mode']
+                : 'summary',
+        ];
+        $built = oracle_report_receivables_aging_build($pdo, $filters);
+        cli_out(['ok' => (bool) ($built['ok'] ?? true), 'as_of' => $asOf, 'filters' => $filters, 'built' => $built, 'message' => (string) ($built['message'] ?? '')]);
+    }
+
     if ($action === 'payables') {
         require_once app_path('includes/crm_party_statement.php');
         // كشف ذمم الموردين: أرصدة + اختياريًا حركات
