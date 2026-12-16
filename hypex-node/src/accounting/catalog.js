@@ -43,6 +43,7 @@ const accountingCatalog = [
       { r: 'report_chart_of_accounts', label: 'طباعة شجرة الحسابات', icon: '🌳', path: '/accounting/reports/chart', kind: 'report' },
       { r: 'report_receivables', label: 'كشف ذمم العملاء', icon: '📒', path: '/accounting/reports/receivables', kind: 'report' },
       { r: 'report_receivables_aging', label: 'أعمار الذمم', icon: '📊', path: '/accounting/reports/receivables-aging', kind: 'report' },
+      { r: 'report_oracle_receivables_aging', label: 'أعمار الذمم Oracle', icon: '📊', path: '/accounting/reports/oracle-receivables-aging', kind: 'report' },
       { r: 'report_incoming_checks', label: 'تقرير الشيكات الواردة', icon: '📒', path: '/accounting/reports/checks-in', kind: 'report' },
       { r: 'report_outgoing_checks', label: 'تقرير الشيكات الصادرة', icon: '📒', path: '/accounting/reports/checks-out', kind: 'report' },
       { r: 'report_supplier_payables', label: 'كشف ذمم الموردين', icon: '📒', path: '/accounting/reports/payables', kind: 'report' },

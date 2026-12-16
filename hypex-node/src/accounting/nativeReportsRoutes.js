@@ -767,6 +767,145 @@ router.get('/accounting/reports/receivables-aging', async (req, res) => {
   sendPage(res, req, 'أعمار الذمم', shell('أعمار الذمم', '', filters, result));
 });
 
+
+/* ═══════════════ أعمار الذمم Oracle (منفصل عن المحلي) ═══════════════ */
+router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports/oracle_receivables_aging'], async (req, res) => {
+  if (!can(req.session.user, 'report_oracle_receivables_aging')) return forbid(res);
+  const asOf = String(req.query.as_of || todayIso()).slice(0, 10);
+  const customerId = Number(req.query.customer_id || 0) || 0;
+  const repId = Number(req.query.sales_rep_id || 0) || 0;
+  const mode = String(req.query.mode || 'summary') === 'detail' ? 'detail' : 'summary';
+  const run = String(req.query.run || '') === '1';
+  const pick = await svc.run('pickers', uid(req), {});
+  let result = '<p class="muted">حدّد التاريخ ثم اعرض. المصدر: حركات Oracle (GLVODMF) للعملاء المرتبطين فقط — لا يمس أعمار الذمم المحلي.</p>';
+  if (run) {
+    const data = await svc.run('oracle_receivables_aging', uid(req), {
+      as_of: asOf,
+      customer_id: customerId,
+      sales_rep_id: repId,
+      mode,
+    });
+    if (!data.ok) {
+      result = `<p class="si-pill si-pill--lock">${esc(data.error || data.message || 'تعذر جلب التقرير')}</p>`;
+    } else {
+      const b = data.built || {};
+      const msg = String(b.message || data.message || '');
+      if (b.ok === false && msg) {
+        result = `<p class="si-pill si-pill--lock">${esc(msg)}</p>`;
+      } else if (mode === 'detail') {
+        const groups = b.detail_groups || [];
+        const labels = {
+          d0_30: '0 – 30 يوم',
+          d31_60: '31 – 60 يوم',
+          d61_90: '61 – 90 يوم',
+          d90_plus: 'أكثر من 90 يوم',
+        };
+        if (!groups.length) {
+          result = `<div class="si-surface sh-section"><p class="muted">${esc(msg || 'لا توجد ذمم مستحقة في Oracle.')}</p></div>`;
+        } else {
+          result = `<div class="si-surface sh-section">
+            <p class="muted">أعمار الذمم Oracle حتى ${dmy(asOf)} — عدد العملاء: ${Number(b.customer_count || groups.length)}</p>
+            ${groups
+              .map((g) => {
+                const lines = g.lines || [];
+                return `<section style="margin:0 0 1rem">
+                  <h3 style="margin:0 0 .4rem;font-size:1rem">${esc(g.customer_display || g.customer_name || '')}</h3>
+                  <div class="si-table-wrap"><table class="si-table">
+                    <thead><tr>
+                      <th>التاريخ</th><th>الرقم</th><th>البيان</th><th>العمر (يوم)</th><th>الفترة</th><th>المبلغ المستحق</th>
+                    </tr></thead>
+                    <tbody>${
+                      lines
+                        .map(
+                          (ln) => `<tr>
+                      <td>${esc(dmy(ln.date || ''))}</td>
+                      <td class="si-num" dir="ltr">${esc(ln.ref_no || '')}</td>
+                      <td>${esc(ln.description || '')}</td>
+                      <td class="si-num" dir="ltr">${Number(ln.days || 0)}</td>
+                      <td>${esc(ln.bucket_label || labels[ln.bucket] || '')}</td>
+                      <td class="si-num" dir="ltr">${money(ln.amount)}</td>
+                    </tr>`
+                        )
+                        .join('') || `<tr><td colspan="6" class="empty">لا بنود.</td></tr>`
+                    }</tbody>
+                    <tfoot><tr>
+                      <td colspan="5"><strong>ذمم العميل المستحقة</strong></td>
+                      <td class="si-num" dir="ltr"><strong>${money(g.total)}</strong></td>
+                    </tr></tfoot>
+                  </table></div>
+                </section>`;
+              })
+              .join('')}
+          </div>`;
+        }
+      } else {
+        const rows = b.summary_rows || [];
+        const totals = b.totals || {};
+        result = `<div class="si-surface sh-section">
+          <p class="muted">أعمار الذمم Oracle حتى ${dmy(asOf)} — FIFO من GLVODMF — عدد العملاء: ${Number(b.customer_count || rows.length)}${msg ? ' — ' + esc(msg) : ''}</p>
+          <div class="si-table-wrap"><table class="si-table ora-aging-table">
+            <thead><tr>
+              <th>#</th>
+              <th>اسم العميل</th>
+              <th>المندوب</th>
+              <th>0 – 30 يوم</th>
+              <th>31 – 60 يوم</th>
+              <th>61 – 90 يوم</th>
+              <th>أكثر من 90 يوم</th>
+              <th>الذمم المستحقة</th>
+            </tr></thead>
+            <tbody>${
+              rows
+                .map((r, i) => `<tr>
+                <td>${i + 1}</td>
+                <td>${esc(r.customer_name || '')}</td>
+                <td>${esc(r.sales_rep_name || 'غير معروف')}</td>
+                <td class="si-num" dir="ltr">${money(r.d0_30)}</td>
+                <td class="si-num" dir="ltr">${money(r.d31_60)}</td>
+                <td class="si-num" dir="ltr">${money(r.d61_90)}</td>
+                <td class="si-num" dir="ltr">${money(r.d90_plus)}</td>
+                <td class="si-num" dir="ltr"><strong>${money(r.total)}</strong></td>
+              </tr>`)
+                .join('') || `<tr><td colspan="8" class="empty">لا ذمم مستحقة في Oracle.</td></tr>`
+            }</tbody>
+            ${
+              rows.length
+                ? `<tfoot><tr>
+              <td colspan="3"><strong>الإجمالي</strong></td>
+              <td class="si-num" dir="ltr"><strong>${money(totals.d0_30)}</strong></td>
+              <td class="si-num" dir="ltr"><strong>${money(totals.d31_60)}</strong></td>
+              <td class="si-num" dir="ltr"><strong>${money(totals.d61_90)}</strong></td>
+              <td class="si-num" dir="ltr"><strong>${money(totals.d90_plus)}</strong></td>
+              <td class="si-num" dir="ltr"><strong>${money(totals.balance_due || totals.total)}</strong></td>
+            </tr></tfoot>`
+                : ''
+            }
+          </table></div>
+        </div>`;
+      }
+    }
+  }
+  const filters = `
+    <form class="si-search ar-filters" method="get" action="/accounting/reports/oracle-receivables-aging">
+      <input type="hidden" name="run" value="1">
+      <label>حتى تاريخ *
+        <input class="si-field si-field--mono" type="date" name="as_of" value="${esc(asOf)}" required>
+      </label>
+      <label>المندوب
+        <select class="si-field" name="sales_rep_id">${optList(pick.reps, repId, 'جميع المندوبين')}</select>
+      </label>
+      <label>العميل
+        <select class="si-field" name="customer_id">${optList(pick.customers, customerId, 'جميع العملاء')}</select>
+      </label>
+      <div class="ar-mode">
+        <label><input type="radio" name="mode" value="summary" ${mode === 'summary' ? 'checked' : ''}> إجمالي</label>
+        <label><input type="radio" name="mode" value="detail" ${mode === 'detail' ? 'checked' : ''}> تفصيلي</label>
+      </div>
+      <button class="si-btn si-btn--primary" type="submit">عرض التقرير</button>
+    </form>`;
+  sendPage(res, req, 'أعمار الذمم Oracle', shell('أعمار الذمم Oracle', 'قراءة من Oracle فقط — التقارير الأخرى دون تغيير', filters, result));
+});
+
 /* ═══════════════ Payables ═══════════════ */
 router.get('/accounting/reports/payables', async (req, res) => {
   if (!can(req.session.user, 'report_supplier_payables')) return forbid(res);
