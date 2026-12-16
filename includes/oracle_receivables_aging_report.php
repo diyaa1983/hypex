@@ -26,6 +26,43 @@ function oracle_receivables_aging_account_of(array $party): string
 /**
  * @return list<array<string,mixed>>
  */
+
+/**
+ * تحويل MAN_NUM (Oracle) إلى معرفات مندوبي هايبكس عبر رمز البطاقة.
+ * خاص بتقرير أعمار الذمم Oracle فقط.
+ *
+ * @return list<int>
+ */
+function oracle_receivables_aging_hypex_rep_ids_for_man(PDO $pdo, int $manNum): array
+{
+    if ($manNum < 1) {
+        return [];
+    }
+    $want = (string) $manNum;
+    $ids = [];
+    try {
+        $rows = $pdo->query('SELECT id, code FROM crm_sales_rep WHERE is_active = 1')->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    } catch (Throwable $e) {
+        try {
+            $rows = $pdo->query('SELECT id, code FROM crm_sales_rep')->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (Throwable $e2) {
+            return [];
+        }
+    }
+    foreach ($rows as $r) {
+        $code = trim((string) ($r['code'] ?? ''));
+        $digits = preg_replace('/\D+/', '', $code) ?? '';
+        if ($code === $want || $digits === $want || ((int) $digits === $manNum && $digits !== '')) {
+            $id = (int) ($r['id'] ?? 0);
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+    }
+
+    return array_values($ids);
+}
+
 function oracle_receivables_aging_list_customers(PDO $pdo, int $customerId, int $salesRepId): array
 {
     try {
@@ -49,7 +86,9 @@ function oracle_receivables_aging_list_customers(PDO $pdo, int $customerId, int 
         $params[] = $customerId;
     }
     if ($salesRepId > 0) {
-        // sales_rep_id هنا = MAN_NUM من Oracle (مثل باقي تقارير Oracle)
+        // sales_rep_id = MAN_NUM من قائمة Oracle.
+        // نفلتر بربط العميل الحالي في هايبكس (مندوب أساسي أو متعدد)،
+        // ثم نحسب كل ذمم حساب Oracle للعميل (حتى لو نشأت مع مندوب سابق).
         $repIds = oracle_receivables_aging_hypex_rep_ids_for_man($pdo, $salesRepId);
         if ($repIds === []) {
             return [];
@@ -215,6 +254,18 @@ function oracle_receivables_aging_buckets_from_movements(array $movements, strin
     $openItems = [];
     $balance = 0.0;
 
+    // ترتيب زمني صريح قبل FIFO (تاريخ ثم رقم المستند)
+    usort($movements, static function (array $a, array $b): int {
+        $da = (string) ($a['date'] ?? '');
+        $db = (string) ($b['date'] ?? '');
+        if ($da !== $db) {
+            return strcmp($da, $db);
+        }
+
+        return strcmp((string) ($a['ref_no'] ?? ''), (string) ($b['ref_no'] ?? ''));
+    });
+
+    // نفس منطق الأعمار المحلي: كل المدين ثم كل الدائن FIFO من تاريخ الحركة حتى as_of
     foreach ($movements as $row) {
         $debit = (float) ($row['debit'] ?? 0);
         if ($debit > $eps) {

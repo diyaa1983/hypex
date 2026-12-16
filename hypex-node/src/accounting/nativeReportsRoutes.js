@@ -991,15 +991,17 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
   let oraCustomers = [];
   try {
     oraCustomers = await db.query(
-      `SELECT id, code, name_ar,
-              COALESCE(NULLIF(TRIM(oracle_key), ''), code) AS acc_no
-       FROM crm_customer
-       WHERE is_active = 1
+      `SELECT c.id, c.code, c.name_ar,
+              COALESCE(NULLIF(TRIM(c.oracle_key), ''), c.code) AS acc_no,
+              IFNULL(r.code, '') AS primary_rep_code
+       FROM crm_customer c
+       LEFT JOIN crm_sales_rep r ON r.id = c.sales_rep_id
+       WHERE c.is_active = 1
          AND (
-           (oracle_key IS NOT NULL AND TRIM(oracle_key) <> '')
-           OR code LIKE '112%'
+           (c.oracle_key IS NOT NULL AND TRIM(c.oracle_key) <> '')
+           OR c.code LIKE '112%'
          )
-       ORDER BY name_ar
+       ORDER BY c.name_ar
        LIMIT 8000`
     );
   } catch {
@@ -1008,6 +1010,29 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
   oraCustomers = (Array.isArray(oraCustomers) ? oraCustomers : []).slice().sort((a, b) =>
     String(a.name_ar || '').localeCompare(String(b.name_ar || ''), 'ar')
   );
+  // ربط العملاء الحالي بالمندوبين (أساسي + متعدد) — لتصفية القائمة فقط في هذا التقرير
+  const custRepMans = new Map();
+  const addMan = (cid, code) => {
+    const man = Number(String(code || '').replace(/\D+/g, '')) || 0;
+    if (!cid || man < 1) return;
+    if (!custRepMans.has(cid)) custRepMans.set(cid, new Set());
+    custRepMans.get(cid).add(man);
+  };
+  for (const c of oraCustomers) {
+    addMan(Number(c.id) || 0, c.primary_rep_code);
+  }
+  try {
+    const linkRows = await db.query(
+      `SELECT csr.customer_id, r.code
+       FROM crm_customer_sales_rep csr
+       INNER JOIN crm_sales_rep r ON r.id = csr.sales_rep_id`
+    );
+    for (const row of linkRows || []) {
+      addMan(Number(row.customer_id) || 0, row.code);
+    }
+  } catch {
+    /* optional */
+  }
   // قائمة المندوب مثل باقي تقارير Oracle: ACCINV.MANINFO / MAN_NUM مرتّبة بالاسم
   let reps = [];
   try {
@@ -1053,12 +1078,17 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
       || 'جميع المندوبين')
     : 'جميع المندوبين';
   const custCatalogJson = JSON.stringify(
-    oraCustomers.map((c) => ({
-      id: Number(c.id) || 0,
-      code: String(c.code || ''),
-      name: String(c.name_ar || ''),
-      acc: String(c.acc_no || c.code || '').replace(/\D+/g, ''),
-    }))
+    oraCustomers.map((c) => {
+      const cid = Number(c.id) || 0;
+      const mans = custRepMans.has(cid) ? Array.from(custRepMans.get(cid)) : [];
+      return {
+        id: cid,
+        code: String(c.code || ''),
+        name: String(c.name_ar || ''),
+        acc: String(c.acc_no || c.code || '').replace(/\D+/g, ''),
+        reps: mans,
+      };
+    })
   ).replace(/</g, '\\u003c');
   const repCatalogJson = JSON.stringify(
     reps.map((r) => ({
@@ -1403,15 +1433,16 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
         function norm(s) { return String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim(); }
         function digits(s) { return String(s || '').replace(/\\D+/g, ''); }
         function bindOraSingle(root, catalog) {
-          if (!root) return;
+          if (!root) return null;
           var btn = root.querySelector('[data-ora-multi-btn]');
           var panel = root.querySelector('[data-ora-multi-panel]');
           var q = root.querySelector('[data-ora-multi-q]');
           var list = root.querySelector('[data-ora-multi-list]');
           var hidden = document.getElementById(root.getAttribute('data-hidden') || '');
           var emptyLabel = root.getAttribute('data-empty') || 'الكل';
-          if (!btn || !panel || !q || !list || !hidden) return;
-          var items = Array.isArray(catalog) ? catalog : [];
+          if (!btn || !panel || !q || !list || !hidden) return null;
+          var items = Array.isArray(catalog) ? catalog.slice() : [];
+          var changeCbs = [];
           function labelOf(it) {
             if (!it) return emptyLabel;
             return String(it.name || '') || String(it.code || it.acc || '') || emptyLabel;
@@ -1438,10 +1469,14 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
             panel.style.zIndex = '100600';
           }
           function close() { panel.hidden = true; }
+          function notify() {
+            changeCbs.forEach(function (fn) { try { fn(); } catch (e) {} });
+          }
           function pick(it) {
             if (!it) { hidden.value = '0'; btn.textContent = emptyLabel; }
             else { hidden.value = String(it.id || 0); btn.textContent = labelOf(it); }
             close();
+            notify();
           }
           function render() {
             var needle = norm(q.value);
@@ -1518,9 +1553,42 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
           });
           window.addEventListener('resize', function () { if (!panel.hidden) place(); });
           window.addEventListener('scroll', function () { if (!panel.hidden) place(); }, true);
+          return {
+            pick: pick,
+            setCatalog: function (next) {
+              items = Array.isArray(next) ? next.slice() : [];
+              if (!panel.hidden) render();
+            },
+            onChange: function (fn) {
+              if (typeof fn === 'function') changeCbs.push(fn);
+            }
+          };
         }
-        bindOraSingle(document.getElementById('ora-aging-cust-pick'), parseCat('ora-aging-cust-catalog'));
-        bindOraSingle(document.getElementById('ora-aging-rep-pick'), parseCat('ora-aging-rep-catalog'));
+        var custApi = bindOraSingle(document.getElementById('ora-aging-cust-pick'), parseCat('ora-aging-cust-catalog'));
+        var repApi = bindOraSingle(document.getElementById('ora-aging-rep-pick'), parseCat('ora-aging-rep-catalog'));
+        var ridEl = document.getElementById('ora-aging-rid');
+        var cidEl = document.getElementById('ora-aging-cid');
+        function filterCustByRep() {
+          if (!custApi || !ridEl) return;
+          var man = Number(ridEl.value || 0) || 0;
+          var all = parseCat('ora-aging-cust-catalog');
+          var next = !man
+            ? all
+            : all.filter(function (c) {
+                var reps = Array.isArray(c.reps) ? c.reps : [];
+                return reps.indexOf(man) !== -1 || reps.indexOf(String(man)) !== -1 ||
+                       reps.some(function (x) { return Number(x) === man; });
+              });
+          custApi.setCatalog(next);
+          var cur = Number(cidEl && cidEl.value || 0) || 0;
+          if (cur > 0 && !next.some(function (c) { return Number(c.id) === cur; })) {
+            custApi.pick(null);
+          }
+        }
+        if (repApi && repApi.onChange) {
+          repApi.onChange(filterCustByRep);
+        }
+        filterCustByRep();
       })();
     </script>`;
   sendPage(res, req, 'أعمار الذمم Oracle', shell('أعمار الذمم Oracle', 'قراءة من Oracle فقط — التقارير الأخرى دون تغيير', filters, result));
