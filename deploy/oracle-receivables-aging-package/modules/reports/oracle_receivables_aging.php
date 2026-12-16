@@ -128,6 +128,15 @@ $invCssPath = app_path('assets/css/sales-invoice.css');
 $invCssUrl = app_url('assets/css/sales-invoice.css') . (is_file($invCssPath) ? '?v=' . (string) filemtime($invCssPath) : '');
 $exportJsPath = app_path('assets/js/report-sales-export.js');
 $exportJsUrl = app_url('assets/js/report-sales-export.js') . (is_file($exportJsPath) ? '?v=' . (string) filemtime($exportJsPath) : '');
+$repJsPath = app_path('assets/js/report-rep-picker.js');
+$repJsUrl = app_url('assets/js/report-rep-picker.js') . (is_file($repJsPath) ? '?v=' . (string) filemtime($repJsPath) : '');
+$repsJson = json_encode(array_map(static function (array $r): array {
+    return [
+        'id' => (int) ($r['id'] ?? 0),
+        'code' => (string) ($r['code'] ?? ''),
+        'name_ar' => (string) ($r['name_ar'] ?? ''),
+    ];
+}, $reps), JSON_UNESCAPED_UNICODE);
 $html2pdfPath = app_path('assets/js/html2pdf.bundle.min.js');
 $html2pdfUrl = app_url('assets/js/html2pdf.bundle.min.js')
     . (is_file($html2pdfPath) ? '?v=' . (string) filemtime($html2pdfPath) : '');
@@ -147,6 +156,7 @@ $totalTdStyle = 'background-color:#e2e8f0;-webkit-print-color-adjust:exact;print
 <link rel="stylesheet" href="<?= esc($invCssUrl) ?>">
 <?php customer_picker_enqueue_assets(); ?>
 <?php customer_picker_json_script($customers, 'report-oracle-receivables-aging-customers-json'); ?>
+<script type="application/json" id="report-oracle-aging-reps-json"><?= $repsJson ?></script>
 
 <div class="card report-sales-page report-receivables-page report-receivables-aging-page report-oracle-receivables-aging-page"<?= $pageDataAttrs ?>>
 
@@ -170,14 +180,13 @@ $totalTdStyle = 'background-color:#e2e8f0;-webkit-print-color-adjust:exact;print
             ]) ?>
             <label class="field" style="flex:1 1 14rem;">
                 <span class="field-label">المندوب</span>
-                <select class="input" name="sales_rep_id">
-                    <option value="0" <?= $salesRepId === 0 ? 'selected' : '' ?>>جميع المندوبين</option>
-                    <?php foreach ($reps as $r): ?>
-                        <option value="<?= (int) $r['id'] ?>" <?= (int) $r['id'] === $salesRepId ? 'selected' : '' ?>>
-                            <?= esc((string) ($r['name_ar'] ?? '')) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+                <div class="report-cust-pick" id="report-oracle-aging-rep-pick">
+                    <input type="hidden" name="sales_rep_id" data-rep-id value="<?= $salesRepId > 0 ? (int) $salesRepId : '0' ?>">
+                    <input type="text" class="input report-cust-pick-inp" data-rep-search
+                           placeholder="جميع المندوبين — ابحث بالاسم أو الرمز…" autocomplete="off" spellcheck="false"
+                           aria-label="بحث عن مندوب">
+                    <div class="report-cust-pick-list" data-rep-list hidden></div>
+                </div>
             </label>
             <label class="field">
                 <span class="field-label">حتى تاريخ *</span>
@@ -376,4 +385,16 @@ $totalTdStyle = 'background-color:#e2e8f0;-webkit-print-color-adjust:exact;print
 <div id="sales-inv-export-host" class="sales-inv-export-host" aria-hidden="true"></div>
 
 <script src="<?= esc($html2pdfUrl) ?>"></script>
+<script src="<?= esc($repJsUrl) ?>"></script>
 <script src="<?= esc($exportJsUrl) ?>" defer></script>
+<script>
+(function () {
+  var el = document.getElementById('report-oracle-aging-reps-json');
+  var root = document.getElementById('report-oracle-aging-rep-pick');
+  if (!el || !root || !window.ReportRepPicker) return;
+  var reps = [];
+  try { reps = JSON.parse(el.textContent || '[]'); } catch (e) { reps = []; }
+  var initialId = parseInt((root.querySelector('[data-rep-id]') || {}).value || '0', 10) || 0;
+  window.ReportRepPicker.init(root, reps, { initialId: initialId });
+})();
+</script>

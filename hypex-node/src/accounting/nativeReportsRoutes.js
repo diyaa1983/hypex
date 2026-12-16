@@ -777,6 +777,50 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
   const mode = String(req.query.mode || 'summary') === 'detail' ? 'detail' : 'summary';
   const run = String(req.query.run || '') === '1';
   const pick = await svc.run('pickers', uid(req), {});
+  let oraCustomers = [];
+  try {
+    oraCustomers = await db.query(
+      `SELECT id, code, name_ar,
+              COALESCE(NULLIF(TRIM(oracle_key), ''), code) AS acc_no
+       FROM crm_customer
+       WHERE is_active = 1
+         AND (
+           (oracle_key IS NOT NULL AND TRIM(oracle_key) <> '')
+           OR code LIKE '112%'
+         )
+       ORDER BY name_ar
+       LIMIT 8000`
+    );
+  } catch {
+    oraCustomers = Array.isArray(pick.customers) ? pick.customers : [];
+  }
+  const reps = Array.isArray(pick.reps) ? pick.reps : [];
+  const selectedCust =
+    customerId > 0
+      ? oraCustomers.find((c) => Number(c.id) === customerId) || null
+      : null;
+  const selectedRep = repId > 0 ? reps.find((r) => Number(r.id) === repId) || null : null;
+  const custSearchLabel = selectedCust
+    ? `${selectedCust.code || selectedCust.acc_no || ''} — ${selectedCust.name_ar || ''}`
+    : '';
+  const repSearchLabel = selectedRep
+    ? `${selectedRep.code ? selectedRep.code + ' — ' : ''}${selectedRep.name_ar || selectedRep.name || ''}`
+    : '';
+  const custCatalogJson = JSON.stringify(
+    oraCustomers.map((c) => ({
+      id: Number(c.id) || 0,
+      code: String(c.code || ''),
+      name: String(c.name_ar || ''),
+      acc: String(c.acc_no || c.code || '').replace(/\D+/g, ''),
+    }))
+  ).replace(/</g, '\\u003c');
+  const repCatalogJson = JSON.stringify(
+    reps.map((r) => ({
+      id: Number(r.id) || 0,
+      code: String(r.code || ''),
+      name: String(r.name_ar || r.name || ''),
+    }))
+  ).replace(/</g, '\\u003c');
   let result = '<p class="muted">حدّد التاريخ ثم اعرض. المصدر: حركات Oracle (GLVODMF) للعملاء المرتبطين فقط — لا يمس أعمار الذمم المحلي.</p>';
   if (run) {
     const data = await svc.run('oracle_receivables_aging', uid(req), {
@@ -886,23 +930,145 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
     }
   }
   const filters = `
-    <form class="si-search ar-filters" method="get" action="/accounting/reports/oracle-receivables-aging">
+    <form class="ora-filters no-print" method="get" action="/accounting/reports/oracle-receivables-aging" id="ora-aging-form" autocomplete="off">
       <input type="hidden" name="run" value="1">
-      <label>حتى تاريخ *
-        <input class="si-field si-field--mono" type="date" name="as_of" value="${esc(asOf)}" required>
-      </label>
-      <label>المندوب
-        <select class="si-field" name="sales_rep_id">${optList(pick.reps, repId, 'جميع المندوبين')}</select>
-      </label>
-      <label>العميل
-        <select class="si-field" name="customer_id">${optList(pick.customers, customerId, 'جميع العملاء')}</select>
-      </label>
-      <div class="ar-mode">
-        <label><input type="radio" name="mode" value="summary" ${mode === 'summary' ? 'checked' : ''}> إجمالي</label>
-        <label><input type="radio" name="mode" value="detail" ${mode === 'detail' ? 'checked' : ''}> تفصيلي</label>
+      <input type="hidden" name="customer_id" id="ora-aging-cid" value="${customerId || 0}">
+      <input type="hidden" name="sales_rep_id" id="ora-aging-rid" value="${repId || 0}">
+      <div class="ora-filters__grid">
+        <label class="ora-field">
+          <span>حتى تاريخ *</span>
+          <input class="si-field si-field--mono" type="date" name="as_of" value="${esc(asOf)}" required>
+        </label>
+        <label class="ora-field ora-field--search">
+          <span>المندوب <em>(بحث بالاسم أو الرمز)</em></span>
+          <div class="ora-search-wrap">
+            <input type="search" class="si-field ora-search-input" id="ora-aging-rep-search"
+                   value="${esc(repSearchLabel)}"
+                   placeholder="جميع المندوبين — ابحث بالاسم أو الرمز…"
+                   autocomplete="off" spellcheck="false">
+            <div class="si-suggest ora-suggest" id="ora-aging-rep-suggest" hidden></div>
+          </div>
+        </label>
+        <label class="ora-field ora-field--search">
+          <span>العميل <em>(بحث بالاسم أو الرقم)</em></span>
+          <div class="ora-search-wrap">
+            <input type="search" class="si-field ora-search-input" id="ora-aging-cust-search"
+                   value="${esc(custSearchLabel)}"
+                   placeholder="جميع العملاء — ابحث بالاسم أو الرقم…"
+                   autocomplete="off" spellcheck="false">
+            <div class="si-suggest ora-suggest" id="ora-aging-cust-suggest" hidden></div>
+          </div>
+        </label>
+        <div class="ora-field ar-mode" style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+          <label><input type="radio" name="mode" value="summary" ${mode === 'summary' ? 'checked' : ''}> إجمالي</label>
+          <label><input type="radio" name="mode" value="detail" ${mode === 'detail' ? 'checked' : ''}> تفصيلي</label>
+        </div>
+        <div class="ora-field ora-field--actions">
+          <button class="si-btn si-btn--primary" type="submit">عرض التقرير</button>
+        </div>
       </div>
-      <button class="si-btn si-btn--primary" type="submit">عرض التقرير</button>
-    </form>`;
+    </form>
+    <script type="application/json" id="ora-aging-cust-catalog">${custCatalogJson}</script>
+    <script type="application/json" id="ora-aging-rep-catalog">${repCatalogJson}</script>
+    <script>
+      (function () {
+        function parseCat(id) {
+          try { return JSON.parse(document.getElementById(id).textContent || '[]'); }
+          catch (e) { return []; }
+        }
+        function norm(s) { return String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim(); }
+        function digits(s) { return String(s || '').replace(/\\D+/g, ''); }
+        function bindSmart(opts) {
+          var catalog = opts.catalog || [];
+          var search = document.getElementById(opts.searchId);
+          var suggest = document.getElementById(opts.suggestId);
+          var hidden = document.getElementById(opts.hiddenId);
+          if (!search || !suggest || !hidden) return;
+          var allLabel = opts.allLabel || 'الكل';
+          function labelOf(it) {
+            if (!it) return '';
+            var code = it.code || it.acc || '';
+            return (code ? code + ' — ' : '') + (it.name || '');
+          }
+          function pick(it) {
+            if (!it) {
+              hidden.value = '0';
+              search.value = '';
+            } else {
+              hidden.value = String(it.id || 0);
+              search.value = labelOf(it);
+            }
+            suggest.hidden = true;
+            suggest.innerHTML = '';
+          }
+          function render(list) {
+            var html = '<button type="button" class="ora-suggest-item" data-id="0"><span class="ora-suggest-name">' + allLabel + '</span></button>';
+            html += list.map(function (c) {
+              return '<button type="button" class="ora-suggest-item" data-id="' + c.id + '">' +
+                '<span class="ora-suggest-acc" dir="ltr">' + String(c.code || c.acc || '') + '</span>' +
+                '<span class="ora-suggest-name">' + String(c.name || '') + '</span></button>';
+            }).join('');
+            suggest.innerHTML = html || '<div class="ora-suggest-empty">لا نتائج</div>';
+            suggest.hidden = false;
+            suggest.querySelectorAll('.ora-suggest-item').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var id = Number(btn.getAttribute('data-id') || 0);
+                if (id < 1) { pick(null); return; }
+                var hit = catalog.find(function (x) { return Number(x.id) === id; });
+                if (hit) pick(hit);
+              });
+            });
+          }
+          function filter(q) {
+            q = norm(q);
+            var qd = digits(q);
+            if (!q) return catalog.slice(0, 40);
+            return catalog.filter(function (c) {
+              var name = norm(c.name);
+              var code = norm(c.code);
+              var a = digits(c.acc || c.code);
+              if (name.indexOf(q) !== -1 || code.indexOf(q) !== -1) return true;
+              if (qd && a.indexOf(qd) !== -1) return true;
+              return false;
+            }).slice(0, 40);
+          }
+          var t = null;
+          function openList(q) { render(filter(q || '')); }
+          search.addEventListener('input', function () {
+            hidden.value = '0';
+            clearTimeout(t);
+            t = setTimeout(function () { openList(search.value); }, 120);
+          });
+          search.addEventListener('focus', function () { openList(search.value); });
+          search.addEventListener('click', function () { if (suggest.hidden) openList(search.value); });
+          search.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { suggest.hidden = true; }
+            if (e.key === 'Enter') {
+              var first = suggest.querySelector('.ora-suggest-item[data-id]:not([data-id="0"])') ||
+                          suggest.querySelector('.ora-suggest-item');
+              if (first && !suggest.hidden) { e.preventDefault(); first.click(); }
+            }
+          });
+          document.addEventListener('click', function (e) {
+            if (!suggest.contains(e.target) && e.target !== search) suggest.hidden = true;
+          });
+        }
+        bindSmart({
+          catalog: parseCat('ora-aging-cust-catalog'),
+          searchId: 'ora-aging-cust-search',
+          suggestId: 'ora-aging-cust-suggest',
+          hiddenId: 'ora-aging-cid',
+          allLabel: 'جميع العملاء'
+        });
+        bindSmart({
+          catalog: parseCat('ora-aging-rep-catalog'),
+          searchId: 'ora-aging-rep-search',
+          suggestId: 'ora-aging-rep-suggest',
+          hiddenId: 'ora-aging-rid',
+          allLabel: 'جميع المندوبين'
+        });
+      })();
+    </script>`;
   sendPage(res, req, 'أعمار الذمم Oracle', shell('أعمار الذمم Oracle', 'قراءة من Oracle فقط — التقارير الأخرى دون تغيير', filters, result));
 });
 
