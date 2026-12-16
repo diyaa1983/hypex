@@ -5790,6 +5790,12 @@ const oracleRepItemsHandler = async (req, res) => {
           border-collapse: separate !important;
           border-spacing: 0;
         }
+        body.co-ora-body .si-report-page.ora-rep-items-chrome .ora-portrait-table.si-table,
+        body.co-ora-body .si-report-page.ora-rep-items-chrome table.ora-portrait-table,
+        .si-report-page.ora-rep-items-chrome .ora-portrait-table {
+          border-collapse: separate !important;
+          border-spacing: 0 !important;
+        }
         .si-report-page.ora-rep-items-chrome .ora-portrait-table thead th,
         .si-report-page.ora-rep-items-chrome .ora-portrait-table th.ora-vhead,
         body.co-ora-body .si-report-page.ora-rep-items-chrome .ora-portrait-table thead th {
@@ -5800,12 +5806,12 @@ const oracleRepItemsHandler = async (req, res) => {
           text-align: center;
           font-size: .82rem;
           padding: .55rem .45rem;
-          position: static !important;
-          top: auto !important;
+          position: sticky !important;
+          top: 0 !important;
           background: #1e3a5f !important;
           color: #fff !important;
           box-shadow: 0 2px 0 #64748b;
-          z-index: 1 !important;
+          z-index: 40 !important;
         }
         .ora-portrait-table th.ora-vhead.js-sort-th {
           cursor: pointer;
@@ -6546,15 +6552,23 @@ const oracleRepItemsHandler = async (req, res) => {
           min-width: 3.2rem !important;
           width: 3.4rem;
         }
-        /* الترويسة العائمة عبر JS — أوقف sticky الرأسي على th الأصلية لتفادي صف ناقص */
-        .si-report-page.ora-rep-items-chrome .ora-portrait-table thead th,
-        .si-report-page.ora-rep-items-chrome table.ora-year-compare thead th,
-        body.co-ora-body .si-report-page.ora-rep-items-chrome .ora-portrait-table thead th {
-          position: static !important;
-          top: auto !important;
+        /* ترويسة sticky أصلية — محاذاة أعمدة مضمونة (بدون استنساخ جدول) */
+        table.ora-year-compare thead tr.ora-ygroup-row th {
+          position: sticky !important;
+          top: 0 !important;
+          z-index: 42 !important;
+          background: #1e3a5f !important;
+          color: #fff !important;
+        }
+        table.ora-year-compare thead tr.ora-ysub-row th {
+          position: sticky !important;
+          top: var(--ora-ygroup-h, 1.55rem) !important;
+          z-index: 41 !important;
+          background: #1e3a5f !important;
+          color: #fff !important;
         }
         .ora-float-thead {
-          display: none;
+          display: none !important;
           position: absolute;
           top: 0;
           left: 0;
@@ -6593,12 +6607,8 @@ const oracleRepItemsHandler = async (req, res) => {
           box-sizing: border-box !important;
           overflow: hidden;
         }
-        /* صفّا الترويسة — اللون فقط (التثبيت عبر .ora-float-thead) */
-        table.ora-year-compare thead tr.ora-ygroup-row th {
-          z-index: 1;
-        }
+        /* صفّا الترويسة — التثبيت sticky أعلاه؛ لا تخفض z-index هنا */
         table.ora-year-compare thead tr.ora-ysub-row th {
-          z-index: 1;
           box-shadow: none;
         }
         table.ora-year-compare thead tr.ora-ygroup-row th[data-sort="customer"],
@@ -7342,6 +7352,8 @@ const oracleRepItemsHandler = async (req, res) => {
         result.addEventListener('wheel', onWheel, { passive: false, capture: true });
       })();
       (function bindOraFloatThead() {
+        /* أُوقف: الاستنساخ يزيح خطوط الأعمدة؛ التثبيت عبر sticky على th الأصلية */
+        return;
         var page = document.querySelector('.si-report-page.ora-rep-items-chrome');
         if (page && page.getAttribute('data-ora-standalone') === 'cat-totals') return;
         var result = document.querySelector('.si-print-area.report-sales-result');
@@ -9039,7 +9051,6 @@ const oracleRepItemsHandler = async (req, res) => {
       }
       function pinOraYearTheadRows(table) {
         if (!table) return;
-        // التثبيت الرأسي عبر bindOraFloatThead — هنا نضمن لون الترويسة فقط
         var head = table.querySelector('thead');
         if (head) {
           head.querySelectorAll('th').forEach(function (th) {
@@ -9047,7 +9058,11 @@ const oracleRepItemsHandler = async (req, res) => {
             th.style.color = '#fff';
           });
         }
-        if (typeof window.__oraFloatTheadUpdate === 'function') window.__oraFloatTheadUpdate();
+        var group = table.querySelector('thead tr.ora-ygroup-row');
+        if (group) {
+          var gh = Math.ceil(group.getBoundingClientRect().height || group.offsetHeight || 0);
+          if (gh > 0) table.style.setProperty('--ora-ygroup-h', gh + 'px');
+        }
       }
       function pinOraYearNetSticky(table, zoomVal) {
         if (!table || !table.classList.contains('ora-year-compare')) return;
