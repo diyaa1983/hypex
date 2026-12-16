@@ -3440,6 +3440,7 @@ const oracleRepItemsHandler = async (req, res) => {
       netRows = netRows.map(applyExcelCat);
       // لا نفلتر الفئات قبل البناء: نحتاج كل بنود الفاتورة لتوزيع خصم VOU_DISC حسب الفئة
       if (sizeNames.length) {
+        // فلتر الحجم من بطاقة المادة فقط (inv_item.size_id → inv_item_size.name_ar)
         const allowExactSz = new Set(sizeNames.map((n) => String(n).trim()).filter(Boolean));
         const allowLowerSz = new Set([...allowExactSz].map((n) => n.toLowerCase()));
         const keepSize = (r) => {
