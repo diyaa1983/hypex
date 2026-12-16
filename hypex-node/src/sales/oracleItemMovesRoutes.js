@@ -642,106 +642,43 @@ const handler = async (req, res) => {
     }
     reps.sort((a, b) => String(a.name_ar).localeCompare(String(b.name_ar), 'ar'));
 
-    // مندوب محدد أو كل المناديب: مبيعات عملاء المندوب في هايبكس (CUST_ACC)
-    // حتى لا تختفي مبيعات عملاء مربوطين عندما يكون MAN_NUM في Oracle فارغاً/مختلفاً
-    const addRepCodeKeys = (set, code) => {
-      const raw = String(code || '').trim();
-      if (!raw) return;
-      set.add(raw);
-      const man = parseManNo(raw);
-      if (man > 0) set.add(String(man));
-    };
-    let customers = [];
-    try {
-      customers = await db.query(
-        `SELECT c.id, c.name_ar, c.code, IFNULL(c.oracle_key, '') AS oracle_key,
-                IFNULL(r.code, '') AS primary_rep_code
-         FROM crm_customer c
-         LEFT JOIN crm_sales_rep r ON r.id = c.sales_rep_id
-         WHERE c.is_active = 1
-         ORDER BY c.name_ar
-         LIMIT 4000`
-      );
-    } catch (eCust) {
-      customers = [];
-    }
-    const custRepCodes = new Map();
-    try {
-      const linkRows = await db.query(
-        `SELECT csr.customer_id, r.code
-         FROM crm_customer_sales_rep csr
-         INNER JOIN crm_sales_rep r ON r.id = csr.sales_rep_id`
-      );
-      for (const row of linkRows || []) {
-        const cid = String(Number(row.customer_id) || 0);
-        const code = String(row.code || '').trim();
-        if (!cid || cid === '0' || !code) continue;
-        if (!custRepCodes.has(cid)) custRepCodes.set(cid, new Set());
-        addRepCodeKeys(custRepCodes.get(cid), code);
-      }
-    } catch (eLink) {
-      /* optional table */
-    }
-    for (const c of customers || []) {
-      const cid = String(Number(c.id) || 0);
-      if (!custRepCodes.has(cid)) custRepCodes.set(cid, new Set());
-      addRepCodeKeys(custRepCodes.get(cid), c.primary_rep_code);
-    }
+    // نسبة المندوب دائماً حسب MAN_NUM في فاتورة Oracle (مثل مجاميع الفئات)
+    // حتى تتطابق مجاميع كل مندوب عند «كل المناديب» مع اختياره منفرداً
     const custAccOf = (picked) => {
       const raw = String(picked?.oracle_key || '').trim() || String(picked?.code || '').trim();
       return String(raw).replace(/\D+/g, '').replace(/^0+/, '');
     };
-    let filterOracleRep = true;
-    const accToRep = new Map();
+    const filterOracleRep = true;
     const custAccs = [];
     const seenAcc = new Set();
-    const pushAcc = (picked, linkedRepNo = 0) => {
-      const acc = custAccOf(picked);
-      if (!acc) return;
-      if (linkedRepNo > 0) {
-        const prev = Number(accToRep.get(acc) || 0) || 0;
-        if (!prev) accToRep.set(acc, linkedRepNo);
+    // تصفية العملاء اختيارية فقط إن وُجدت في الفلاتر
+    const customerIds = asList(params.customer_id).map((id) => Number(id)).filter((id) => id > 0);
+    if (customerIds.length) {
+      let customers = [];
+      try {
+        customers = await db.query(
+          `SELECT c.id, c.name_ar, c.code, IFNULL(c.oracle_key, '') AS oracle_key
+           FROM crm_customer c
+           WHERE c.is_active = 1
+           ORDER BY c.name_ar
+           LIMIT 4000`
+        );
+      } catch (eCust) {
+        customers = [];
       }
-      if (seenAcc.has(acc)) return;
-      seenAcc.add(acc);
-      custAccs.push(acc);
-    };
-    // قائمة المندوبين المستهدفين: المحددون، أو كل مناديب القائمة عند «كل المناديب»
-    const targetRepNos =
-      oracleRepNos.length > 0
-        ? oracleRepNos.slice()
-        : reps.map((r) => Number(r.id) || 0).filter((n) => n > 0);
-    if (targetRepNos.length > 0) {
-      filterOracleRep = false;
-      const wantReps = new Set(targetRepNos.map((n) => String(n)));
+      const want = new Set(customerIds);
       for (const c of customers || []) {
         const cid = Number(c.id) || 0;
-        if (!cid) continue;
-        const codes = custRepCodes.get(String(cid)) || new Set();
-        let linkedMan = 0;
-        for (const code of codes) {
-          const man = parseManNo(code);
-          if (man > 0 && wantReps.has(String(man))) {
-            linkedMan = man;
-            break;
-          }
-        }
-        if (!linkedMan) continue;
-        pushAcc(c, linkedMan);
+        if (!want.has(cid)) continue;
+        const acc = custAccOf(c);
+        if (!acc || seenAcc.has(acc)) continue;
+        seenAcc.add(acc);
+        custAccs.push(acc);
       }
-    }
-    // إن لم يوجد ربط هايبكس إطلاقاً — ارجع لـ MAN_NUM في Oracle
-    if (!custAccs.length) {
-      filterOracleRep = true;
     }
 
     const mapOraRow = (r) => {
-      const accKey = String(r.customer_acc || '').replace(/\D+/g, '').replace(/^0+/, '');
-      let no = Number(r.rep_no) || 0;
-      if (filterOracleRep === false) {
-        const mapped = accToRep.get(accKey) || accToRep.get(String(r.customer_acc || '').trim()) || 0;
-        if (mapped > 0) no = mapped;
-      }
+      const no = Number(r.rep_no) || 0;
       const current = String(r.rep_name || '').trim();
       const fromList = no > 0 ? String(reps.find((x) => Number(x.id) === no)?.name_ar || '').trim() : '';
       const named = current && !/^مندوب\s+\d+$/.test(current) ? current : '';
@@ -834,8 +771,8 @@ const handler = async (req, res) => {
     const foot = { sales: 0, returns: 0, bonus: 0, amount: 0, disc: 0, net: 0, sales_amount: 0, returns_amount: 0, bonus_amount: 0 };
 
     if (run) {
-      if (oracleRepNos.length && !custAccs.length) {
-        err = 'لا يوجد عملاء مربوطون بالمندوب المحدد في هايبكس، أو حساباتهم غير مربوطة بـ Oracle.';
+      if (customerIds.length && !custAccs.length) {
+        err = 'العملاء المحددون غير مربوطين بحساب في Oracle.';
       }
       const ACC_CHUNK = 800;
       const fetchItemSalesChunks = async () => {
@@ -845,13 +782,14 @@ const handler = async (req, res) => {
           store,
           cat_names: [],
           year_months: period.yearMonths,
+          filter_oracle_rep: true,
+          rep_no: oracleRepNos.length === 1 ? oracleRepNos[0] : null,
+          rep_nos: oracleRepNos.length > 1 ? oracleRepNos : [],
         };
-        if (filterOracleRep || !custAccs.length) {
+        if (!custAccs.length) {
           return accNative.run('oracle_rep_item_sales', uid, {
             ...base,
-            rep_no: filterOracleRep && oracleRepNos.length === 1 ? oracleRepNos[0] : null,
             cust_accs: [],
-            filter_oracle_rep: true,
           });
         }
         const chunks = [];
@@ -867,9 +805,7 @@ const handler = async (req, res) => {
         for (const chunk of chunks) {
           const part = await accNative.run('oracle_rep_item_sales', uid, {
             ...base,
-            rep_no: null,
             cust_accs: chunk,
-            filter_oracle_rep: false,
           });
           if (!part || part.ok === false) return part;
           merged.rows.push(...(Array.isArray(part.rows) ? part.rows : []));
@@ -901,8 +837,8 @@ const handler = async (req, res) => {
         net = await enrichCatFromLocal(net);
         // خصم الفاتورة على كل بنود الفاتورة قبل تصفية الفئة (مثل مجاميع الفئات)
         allocateLineDiscounts(net, data.invoice_discounts);
-        // صفوف المندوب بعد mapOraRow (ربط CUST_ACC) — المحددون فقط
-        if (oracleRepNos.length > 0 && filterOracleRep === false) {
+        // تصفية المندوبين المحددين حسب MAN_NUM
+        if (oracleRepNos.length > 0) {
           const allowReps = new Set(oracleRepNos.map(Number));
           net = net.filter((r) => allowReps.has(Number(r.rep_no) || 0));
         }
@@ -1144,10 +1080,8 @@ const handler = async (req, res) => {
     const repNote = oracleRepNos.length
       ? ` · مندوب: ${oracleRepNos
           .map((n) => reps.find((r) => Number(r.id) === n)?.name_ar || n)
-          .join('، ')} · ربط هايبكس (${custAccs.length} عميل)`
-      : custAccs.length
-        ? ` · كل المناديب · ربط هايبكس (${custAccs.length} عميل)`
-        : '';
+          .join('، ')} · MAN_NUM`
+      : ' · كل المناديب · MAN_NUM';
     const compareNote = yearCompare
       ? ` · مقارنة سنوات: ${compareYears.join(' و ')}${monthNote}${dayNote}`
       : compareYears.length === 1
