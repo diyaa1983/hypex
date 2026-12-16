@@ -5253,7 +5253,7 @@ const oracleRepItemsHandler = async (req, res) => {
     }))
   ).replace(/</g, '\\u003c');
   const body = `
-    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome" data-report-route="${REPORT_ROUTE}" data-hx-print-landscape="1"${standaloneKind ? ` data-ora-standalone="${standaloneKind}"` : ''}>
+    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome${isCatTotalsStandalone ? ' ora-cat-page-scroll' : ''}" data-report-route="${REPORT_ROUTE}" data-hx-print-landscape="1"${standaloneKind ? ` data-ora-standalone="${standaloneKind}"` : ''}>
       <div class="ora-report-sticky-chrome">
       ${ui.hero({
         mark: isCatTotalsStandalone ? '∑' : isAllRepsStandalone ? '👥' : isInvoicesStandalone ? '🧾' : '📦',
@@ -5465,35 +5465,36 @@ const oracleRepItemsHandler = async (req, res) => {
           touch-action: pan-x pan-y;
         }
         /* مجاميع الفئات: تمرير الصفحة كاملة مثل كشف حركات مادة — الفلاتر لا تبقى ثابتة */
-        html:has(.si-report-page[data-ora-standalone="cat-totals"]),
-        body:has(.si-report-page[data-ora-standalone="cat-totals"]),
-        body.app-body:has(.si-report-page[data-ora-standalone="cat-totals"]),
-        body.app-body--embed:has(.si-report-page[data-ora-standalone="cat-totals"]),
-        body.co-ora-body:has(.si-report-page[data-ora-standalone="cat-totals"]) {
+        html:has(.si-report-page.ora-cat-page-scroll),
+        body:has(.si-report-page.ora-cat-page-scroll),
+        body.app-body:has(.si-report-page.ora-cat-page-scroll),
+        body.app-body--embed:has(.si-report-page.ora-cat-page-scroll),
+        body.co-ora-body:has(.si-report-page.ora-cat-page-scroll) {
           height: auto !important;
           max-height: none !important;
           overflow-x: hidden !important;
           overflow-y: auto !important;
         }
-        body:has(.si-report-page[data-ora-standalone="cat-totals"]) .app-shell,
-        body.app-body--embed:has(.si-report-page[data-ora-standalone="cat-totals"]) .app-shell,
-        body:has(.si-report-page[data-ora-standalone="cat-totals"]) .hx-ora-screen,
-        body:has(.si-report-page[data-ora-standalone="cat-totals"]) .hx-ora-screen-body,
-        body:has(.si-report-page[data-ora-standalone="cat-totals"]) .hx-print-content[data-hx-print-shell],
-        body.app-body--embed:has(.si-report-page[data-ora-standalone="cat-totals"]) .hx-ora-screen,
-        body.app-body--embed:has(.si-report-page[data-ora-standalone="cat-totals"]) .hx-ora-screen-body {
+        body:has(.si-report-page.ora-cat-page-scroll) .app-shell,
+        body.app-body--embed:has(.si-report-page.ora-cat-page-scroll) .app-shell,
+        body:has(.si-report-page.ora-cat-page-scroll) .hx-ora-screen,
+        body:has(.si-report-page.ora-cat-page-scroll) .hx-ora-screen-body,
+        body:has(.si-report-page.ora-cat-page-scroll) .hx-print-content[data-hx-print-shell],
+        body.app-body--embed:has(.si-report-page.ora-cat-page-scroll) .hx-ora-screen,
+        body.app-body--embed:has(.si-report-page.ora-cat-page-scroll) .hx-ora-screen-body {
           height: auto !important;
           max-height: none !important;
+          min-height: 0 !important;
           overflow: visible !important;
           display: block !important;
         }
-        body:has(.si-report-page[data-ora-standalone="cat-totals"]) .main.si-main,
-        body:has(.si-report-page[data-ora-standalone="cat-totals"]) main.main,
-        body:has(.si-report-page[data-ora-standalone="cat-totals"]) .app-embed-main,
-        body.app-body--embed:has(.si-report-page[data-ora-standalone="cat-totals"]) .main.si-main,
-        body.app-body--embed:has(.si-report-page[data-ora-standalone="cat-totals"]) main.main,
-        body.app-body--embed:has(.si-report-page[data-ora-standalone="cat-totals"]) .app-embed-main,
-        body.co-ora-body:has(.si-report-page[data-ora-standalone="cat-totals"]) .main.si-main {
+        body:has(.si-report-page.ora-cat-page-scroll) .main.si-main,
+        body:has(.si-report-page.ora-cat-page-scroll) main.main,
+        body:has(.si-report-page.ora-cat-page-scroll) .app-embed-main,
+        body.app-body--embed:has(.si-report-page.ora-cat-page-scroll) .main.si-main,
+        body.app-body--embed:has(.si-report-page.ora-cat-page-scroll) main.main,
+        body.app-body--embed:has(.si-report-page.ora-cat-page-scroll) .app-embed-main,
+        body.co-ora-body:has(.si-report-page.ora-cat-page-scroll) .main.si-main {
           height: auto !important;
           max-height: none !important;
           min-height: 0 !important;
@@ -5502,8 +5503,13 @@ const oracleRepItemsHandler = async (req, res) => {
           display: block !important;
           flex: none !important;
         }
-        .si-report-page[data-ora-standalone="cat-totals"].ora-rep-items-chrome,
-        .si-report-page.ora-rep-items-chrome[data-ora-standalone="cat-totals"] {
+        body:has(.si-report-page.ora-cat-page-scroll) .hx-ora-screen-title {
+          position: sticky !important;
+          top: 0 !important;
+          z-index: 35 !important;
+        }
+        .si-report-page.ora-cat-page-scroll.ora-rep-items-chrome,
+        .si-report-page.ora-rep-items-chrome.ora-cat-page-scroll {
           height: auto !important;
           max-height: none !important;
           min-height: 0 !important;
@@ -5511,12 +5517,18 @@ const oracleRepItemsHandler = async (req, res) => {
           display: block !important;
           flex: none !important;
         }
-        .si-report-page[data-ora-standalone="cat-totals"] .ora-report-sticky-chrome {
+        .si-report-page.ora-cat-page-scroll .ora-report-sticky-chrome {
           position: relative !important;
           top: auto !important;
+          left: auto !important;
+          right: auto !important;
+          width: auto !important;
           flex: none !important;
+          z-index: 12 !important;
+          background: transparent !important;
+          box-shadow: none !important;
         }
-        .si-report-page[data-ora-standalone="cat-totals"] .si-print-area.report-sales-result {
+        .si-report-page.ora-cat-page-scroll .si-print-area.report-sales-result {
           flex: none !important;
           min-height: 0 !important;
           height: auto !important;
@@ -5524,6 +5536,10 @@ const oracleRepItemsHandler = async (req, res) => {
           overflow: visible !important;
           overflow-x: auto !important;
           overflow-y: visible !important;
+        }
+        .si-report-page.ora-cat-page-scroll .ora-report-chrome-spacer {
+          display: none !important;
+          height: 0 !important;
         }
         .si-report-page.ora-rep-items-chrome .ora-report-sticky-note {
           margin: 0 0 .35rem;
@@ -7043,6 +7059,8 @@ const oracleRepItemsHandler = async (req, res) => {
       (function pinOraReportChrome() {
         var page = document.querySelector('.si-report-page.ora-rep-items-chrome');
         if (!page) return;
+        // مجاميع الفئات: تمرير الصفحة كاملة مثل كشف حركات مادة — لا تثبّت الفلاتر
+        if (page.getAttribute('data-ora-standalone') === 'cat-totals') return;
         var chrome = page.querySelector('.ora-report-sticky-chrome');
         var result = page.querySelector('.si-print-area.report-sales-result');
         if (!chrome || !result) return;
@@ -7131,6 +7149,8 @@ const oracleRepItemsHandler = async (req, res) => {
         window.addEventListener('afterprint', pin);
       })();
       (function bindOraResultWheel() {
+        var page = document.querySelector('.si-report-page.ora-rep-items-chrome');
+        if (page && page.getAttribute('data-ora-standalone') === 'cat-totals') return;
         var result = document.querySelector('.si-print-area.report-sales-result');
         if (!result) return;
         function onWheel(ev) {
@@ -7161,6 +7181,8 @@ const oracleRepItemsHandler = async (req, res) => {
         result.addEventListener('wheel', onWheel, { passive: false, capture: true });
       })();
       (function bindOraFloatThead() {
+        var page = document.querySelector('.si-report-page.ora-rep-items-chrome');
+        if (page && page.getAttribute('data-ora-standalone') === 'cat-totals') return;
         var result = document.querySelector('.si-print-area.report-sales-result');
         if (!result) return;
         var bar = document.createElement('div');

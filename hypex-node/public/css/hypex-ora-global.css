@@ -1089,6 +1089,23 @@ body.app-body--embed:has(#co-ora-root) .app-embed-main {
 
 
 
+/* مجاميع الفئات: تمرير الصفحة مثل كشف حركات مادة — الفلاتر غير ثابتة */
+body.co-ora-body .si-report-page.ora-cat-page-scroll .ora-report-sticky-chrome,
+body.co-ora-body .report-sales-page.ora-cat-page-scroll .ora-report-sticky-chrome,
+body .si-report-page[data-report-route="report_oracle_rep_cat_totals"] .ora-report-sticky-chrome {
+  position: relative !important;
+  top: auto !important;
+}
+body:has(.si-report-page.ora-cat-page-scroll) .main.si-main,
+body:has(.si-report-page.ora-cat-page-scroll) main.main,
+body:has(.si-report-page.ora-cat-page-scroll) .app-embed-main,
+body.app-body--embed:has(.si-report-page.ora-cat-page-scroll) .main.si-main,
+body.app-body--embed:has(.si-report-page.ora-cat-page-scroll) .app-embed-main {
+  overflow-y: auto !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
 /* قوائم فلاتر التقارير فوق sticky/overflow */
 .hx-smart-cust-panel.hx-filter-panel--float,
 .ora-multi-panel.hx-filter-panel--float,
