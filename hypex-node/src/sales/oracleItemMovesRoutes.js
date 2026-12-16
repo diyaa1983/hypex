@@ -642,8 +642,7 @@ const handler = async (req, res) => {
     }
     reps.sort((a, b) => String(a.name_ar).localeCompare(String(b.name_ar), 'ar'));
 
-    // نسبة المندوب دائماً حسب MAN_NUM في فاتورة Oracle (مثل مجاميع الفئات)
-    // حتى تتطابق مجاميع كل مندوب عند «كل المناديب» مع اختياره منفرداً
+    // كشف حركات مادة: نسبة المندوب حسب MAN_NUM في فاتورة Oracle (مستقل عن مجاميع الفئات)
     const custAccOf = (picked) => {
       const raw = String(picked?.oracle_key || '').trim() || String(picked?.code || '').trim();
       return String(raw).replace(/\D+/g, '').replace(/^0+/, '');
