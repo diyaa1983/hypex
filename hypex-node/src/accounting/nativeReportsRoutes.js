@@ -801,10 +801,18 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
       : null;
   const selectedRep = repId > 0 ? reps.find((r) => Number(r.id) === repId) || null : null;
   const custSearchLabel = selectedCust
-    ? `${selectedCust.code || selectedCust.acc_no || ''} — ${selectedCust.name_ar || ''}`
+    ? (() => {
+        const code = String(selectedCust.code || selectedCust.acc_no || '');
+        const name = String(selectedCust.name_ar || '');
+        return name && code ? name + ' (' + code + ')' : name || code;
+      })()
     : '';
   const repSearchLabel = selectedRep
-    ? `${selectedRep.code ? selectedRep.code + ' — ' : ''}${selectedRep.name_ar || selectedRep.name || ''}`
+    ? (() => {
+        const code = String(selectedRep.code || '');
+        const name = String(selectedRep.name_ar || selectedRep.name || '');
+        return name && code ? name + ' (' + code + ')' : name || code;
+      })()
     : '';
   const custCatalogJson = JSON.stringify(
     oraCustomers.map((c) => ({
@@ -930,6 +938,20 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
     }
   }
   const filters = `
+    <style>
+      #ora-aging-form .ora-suggest-item--line {
+        display: block;
+        flex-direction: row;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: right;
+        font-size: .9rem;
+        font-weight: 600;
+        color: #1e293b;
+        padding: .4rem .65rem;
+      }
+    </style>
     <form class="ora-filters no-print" method="get" action="/accounting/reports/oracle-receivables-aging" id="ora-aging-form" autocomplete="off">
       <input type="hidden" name="run" value="1">
       <input type="hidden" name="customer_id" id="ora-aging-cid" value="${customerId || 0}">
@@ -988,7 +1010,9 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
           function labelOf(it) {
             if (!it) return '';
             var code = it.code || it.acc || '';
-            return (code ? code + ' — ' : '') + (it.name || '');
+            var name = it.name || '';
+            if (name && code) return name + ' (' + code + ')';
+            return name || code;
           }
           function pick(it) {
             if (!it) {
@@ -1002,11 +1026,12 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
             suggest.innerHTML = '';
           }
           function render(list) {
-            var html = '<button type="button" class="ora-suggest-item" data-id="0"><span class="ora-suggest-name">' + allLabel + '</span></button>';
+            var html = '<button type="button" class="ora-suggest-item ora-suggest-item--line" data-id="0">' + allLabel + '</button>';
             html += list.map(function (c) {
-              return '<button type="button" class="ora-suggest-item" data-id="' + c.id + '">' +
-                '<span class="ora-suggest-acc" dir="ltr">' + String(c.code || c.acc || '') + '</span>' +
-                '<span class="ora-suggest-name">' + String(c.name || '') + '</span></button>';
+              var code = String(c.code || c.acc || '');
+              var name = String(c.name || '');
+              var lab = name && code ? (name + ' (' + code + ')') : (name || code);
+              return '<button type="button" class="ora-suggest-item ora-suggest-item--line" data-id="' + c.id + '">' + lab + '</button>';
             }).join('');
             suggest.innerHTML = html || '<div class="ora-suggest-empty">لا نتائج</div>';
             suggest.hidden = false;
