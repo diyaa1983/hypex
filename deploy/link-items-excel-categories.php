@@ -1,4 +1,4 @@
-?php
+<?php
 /**
  * تشغيل مرة واحدة على السيرفر فقط:
  * ربط inv_item.category_id بفئات النظام (Bleach / Deterganet / Dishwashing / Hand Wash / Others)

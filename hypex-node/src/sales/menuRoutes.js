@@ -6569,13 +6569,18 @@ const oracleRepItemsHandler = async (req, res) => {
           min-width: 100%;
           will-change: transform;
         }
+        /* نفس نموذج الحدود/العرض كجدول المصدر حتى لا تنزاح خطوط الأعمدة */
+        body.co-ora-body .ora-float-thead-table.si-table,
+        .ora-float-thead-table.si-table,
         .ora-float-thead-table {
           border-collapse: separate !important;
-          border-spacing: 0;
+          border-spacing: 0 !important;
+          table-layout: fixed !important;
           background: #1e3a5f !important;
           color: #fff !important;
           margin: 0;
         }
+        body.co-ora-body .ora-float-thead-table.si-table thead th,
         .ora-float-thead-table thead th {
           background: #1e3a5f !important;
           background-color: #1e3a5f !important;
@@ -6585,6 +6590,8 @@ const oracleRepItemsHandler = async (req, res) => {
           left: auto !important;
           right: auto !important;
           box-shadow: none !important;
+          box-sizing: border-box !important;
+          overflow: hidden;
         }
         /* صفّا الترويسة — اللون فقط (التثبيت عبر .ora-float-thead) */
         table.ora-year-compare thead tr.ora-ygroup-row th {
@@ -7361,28 +7368,95 @@ const oracleRepItemsHandler = async (req, res) => {
           th.style.borderColor = '#334155';
         }
 
+        function findMeasureRow(table) {
+          var body = table.tBodies && table.tBodies[0];
+          var fallback = null;
+          if (body) {
+            for (var r = 0; r < body.rows.length; r += 1) {
+              var tr = body.rows[r];
+              if (!tr || !tr.cells || !tr.cells.length) continue;
+              if (tr.classList.contains('ora-pick-sum')) continue;
+              if (tr.classList.contains('ora-sum-row')) return tr;
+              if (!fallback) fallback = tr;
+            }
+          }
+          if (fallback) return fallback;
+          var head = table.tHead;
+          if (head && head.rows.length) return head.rows[head.rows.length - 1];
+          return null;
+        }
+
+        /** عرض عمود فعلي (left→left) حتى لا يتضاعف حدّ border-collapse */
+        function measureLeafWidths(table) {
+          var row = findMeasureRow(table);
+          if (!row || !row.cells.length) return [];
+          var cells = row.cells;
+          var tableRight = table.getBoundingClientRect().right;
+          var out = [];
+          var j;
+          for (j = 0; j < cells.length; j += 1) {
+            var left = cells[j].getBoundingClientRect().left;
+            var right = j + 1 < cells.length
+              ? cells[j + 1].getBoundingClientRect().left
+              : tableRight;
+            var w = right - left;
+            if (!(w > 0)) w = cells[j].getBoundingClientRect().width || cells[j].offsetWidth || 40;
+            out.push(w);
+          }
+          return out;
+        }
+
         function syncWidths(src) {
           var srcHead = src.querySelector('thead');
           var destHead = ftable.querySelector('thead');
           if (!srcHead || !destHead) return;
+          var leaf = measureLeafWidths(src);
+          if (!leaf.length) return;
           var srcRows = srcHead.rows;
           var destRows = destHead.rows;
           var i;
           var j;
+          var k;
           for (i = 0; i < srcRows.length && i < destRows.length; i += 1) {
             var sCells = srcRows[i].cells;
             var dCells = destRows[i].cells;
+            var col = 0;
             for (j = 0; j < sCells.length && j < dCells.length; j += 1) {
-              var w = Math.ceil(sCells[j].getBoundingClientRect().width);
-              if (w < 1) w = sCells[j].offsetWidth || 40;
+              var span = Math.max(1, sCells[j].colSpan || 1);
+              var w = 0;
+              for (k = 0; k < span && col + k < leaf.length; k += 1) w += leaf[col + k];
+              col += span;
+              if (!(w > 0)) {
+                w = sCells[j].getBoundingClientRect().width || sCells[j].offsetWidth || 40;
+              }
               dCells[j].style.boxSizing = 'border-box';
               dCells[j].style.width = w + 'px';
               dCells[j].style.minWidth = w + 'px';
               dCells[j].style.maxWidth = w + 'px';
+              try {
+                var cs = window.getComputedStyle(sCells[j]);
+                dCells[j].style.paddingTop = cs.paddingTop;
+                dCells[j].style.paddingRight = cs.paddingRight;
+                dCells[j].style.paddingBottom = cs.paddingBottom;
+                dCells[j].style.paddingLeft = cs.paddingLeft;
+                dCells[j].style.fontSize = cs.fontSize;
+                dCells[j].style.borderLeftWidth = cs.borderLeftWidth;
+                dCells[j].style.borderRightWidth = cs.borderRightWidth;
+                dCells[j].style.borderTopWidth = cs.borderTopWidth;
+                dCells[j].style.borderBottomWidth = cs.borderBottomWidth;
+                dCells[j].style.borderStyle = cs.borderStyle || 'solid';
+              } catch (ePad) {}
               paintCloneTh(dCells[j]);
             }
           }
-          ftable.style.width = Math.ceil(src.getBoundingClientRect().width || src.offsetWidth || 0) + 'px';
+          var sum = 0;
+          for (i = 0; i < leaf.length; i += 1) sum += leaf[i];
+          ftable.style.tableLayout = 'fixed';
+          ftable.style.borderCollapse = 'separate';
+          ftable.style.borderSpacing = '0';
+          ftable.style.width = sum + 'px';
+          ftable.style.minWidth = sum + 'px';
+          ftable.style.maxWidth = sum + 'px';
         }
 
         function rebuild(src) {
