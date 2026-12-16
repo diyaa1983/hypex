@@ -1003,25 +1003,52 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
   } catch {
     oraCustomers = Array.isArray(pick.customers) ? pick.customers : [];
   }
-  const reps = Array.isArray(pick.reps) ? pick.reps : [];
+  oraCustomers = (Array.isArray(oraCustomers) ? oraCustomers : []).slice().sort((a, b) =>
+    String(a.name_ar || '').localeCompare(String(b.name_ar || ''), 'ar')
+  );
+  // قائمة المندوب مثل باقي تقارير Oracle: ACCINV.MANINFO / MAN_NUM مرتّبة بالاسم
+  let reps = [];
+  try {
+    const oraRepsPayload = await svc.run('oracle_list_rep_net_sales_reps', uid(req), {});
+    const oraRepRows = Array.isArray(oraRepsPayload?.rows) ? oraRepsPayload.rows : [];
+    const seen = new Set();
+    for (const r of oraRepRows) {
+      const manNo = Number(r.id) || Number(String(r.code || '').replace(/\D+/g, '')) || 0;
+      if (manNo < 1 || seen.has(manNo)) continue;
+      seen.add(manNo);
+      const nm = String(r.name_ar || '').trim() || `مندوب ${manNo}`;
+      reps.push({ id: manNo, code: String(manNo), name_ar: nm });
+    }
+  } catch {
+    reps = [];
+  }
+  if (!reps.length && Array.isArray(pick.reps)) {
+    // احتياط: مندوبو هايبكس إن تعذّر Oracle
+    for (const r of pick.reps) {
+      const manNo = Number(String(r.code || '').replace(/\D+/g, '')) || Number(r.id) || 0;
+      if (manNo < 1) continue;
+      reps.push({
+        id: manNo,
+        code: String(manNo),
+        name_ar: String(r.name_ar || r.name || `مندوب ${manNo}`),
+      });
+    }
+  }
+  reps.sort((a, b) => String(a.name_ar || '').localeCompare(String(b.name_ar || ''), 'ar'));
   const selectedCust =
     customerId > 0
       ? oraCustomers.find((c) => Number(c.id) === customerId) || null
       : null;
   const selectedRep = repId > 0 ? reps.find((r) => Number(r.id) === repId) || null : null;
   const custSearchLabel = selectedCust
-    ? (() => {
-        const code = String(selectedCust.code || selectedCust.acc_no || '');
-        const name = String(selectedCust.name_ar || '');
-        return name && code ? code + ' - ' + name : name || code;
-      })()
+    ? (String(selectedCust.name_ar || '').trim()
+      || String(selectedCust.code || selectedCust.acc_no || '').trim()
+      || 'جميع العملاء')
     : 'جميع العملاء';
   const repSearchLabel = selectedRep
-    ? (() => {
-        const code = String(selectedRep.code || '');
-        const name = String(selectedRep.name_ar || selectedRep.name || '');
-        return name && code ? code + ' - ' + name : name || code;
-      })()
+    ? (String(selectedRep.name_ar || selectedRep.name || '').trim()
+      || String(selectedRep.code || '').trim()
+      || 'جميع المندوبين')
     : 'جميع المندوبين';
   const custCatalogJson = JSON.stringify(
     oraCustomers.map((c) => ({
@@ -1148,97 +1175,216 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
   }
   const filters = `
     <style>
-      #ora-aging-form .ora-single,
-      #ar-aging-form .ora-single { position: relative; }
-      #ora-aging-form .ora-single-btn,
-      #ar-aging-form .ora-single-btn {
-        width: 100%; height: 2.4rem; text-align: right; cursor: pointer;
-        background: #fff !important; color: #0f172a;
-        font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 700; line-height: 1.4;
-        border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 .7rem; box-sizing: border-box;
+      #ora-aging-form.ora-filter-row {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: .5rem 1rem;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 0 .75rem !important;
+        padding: .65rem .75rem !important;
+        border: 1px solid #dbe3ef !important;
+        border-radius: 10px !important;
+        background: linear-gradient(180deg, #f7f9fc 0%, #eef2f7 100%) !important;
+        box-shadow: none !important;
+        overflow: visible;
       }
-      .ora-aging-single-panel {
-        position: fixed; z-index: 100600; display: flex; flex-direction: column; gap: .35rem;
-        max-height: min(22rem, 70vh); min-width: 18rem; box-sizing: border-box;
-        font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.45; color: #0f172a;
-        background: #fff !important; border: 1px solid #cbd5e1; border-radius: 10px;
-        box-shadow: 0 12px 32px rgba(15, 23, 42, .16); padding: .35rem;
-        opacity: 1 !important; pointer-events: auto !important;
+      #ora-aging-form .ora-filter-cluster {
+        display: grid;
+        gap: .2rem .45rem;
+        align-items: end;
+        min-width: 0;
       }
-      .ora-aging-single-panel[hidden] { display: none !important; }
-      .ora-aging-single-panel .ora-single-q {
-        width: 100%; box-sizing: border-box; background: #fff !important; border: 1px solid #cbd5e1;
-        border-radius: 6px; padding: .45rem .6rem; color: #0f172a;
-        font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 600;
+      #ora-aging-form .ora-filter-cluster--who {
+        flex: 1 1 auto;
+        grid-template-columns: minmax(8rem, 11rem) minmax(10rem, 14rem) minmax(10rem, 14rem);
       }
-      .ora-aging-single-panel .ora-single-q:focus { outline: none; border-color: #1e3a5f; background: #fff !important; }
-      .ora-aging-single-panel .ora-single-list { overflow: auto; max-height: 16rem; background: #fff !important; }
-      .ora-aging-single-panel .ora-single-item {
-        display: flex !important; flex-direction: row; justify-content: flex-start !important;
-        align-items: center; gap: .6rem; width: 100%; margin: 0; padding: .5rem .7rem;
-        direction: rtl; text-align: right; cursor: pointer; box-sizing: border-box;
-        font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 600;
-        line-height: 1.45; color: #0f172a; background: #fff !important; border: 0;
-        border-bottom: 1px solid #f1f5f9; border-radius: 0;
+      #ora-aging-form .ora-filter-cluster--when {
+        flex: 0 0 auto;
+        margin-inline-start: auto;
+        grid-template-columns: auto auto;
+        align-items: end;
       }
-      .ora-aging-single-panel .ora-single-item:hover { background: #eef2ff !important; }
-      .ora-aging-single-panel .ora-single-item.is-active { background: #e0e7ff !important; }
-      .ora-aging-single-panel .ora-single-name { flex: 1 1 auto; min-width: 0; text-align: right; }
-      .ora-aging-single-panel .ora-single-code {
-        flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #64748b;
+      #ora-aging-form .ora-filter-cluster > label {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: .12rem;
+        min-width: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: .8rem !important;
+        font-weight: 700 !important;
+        color: #5c6578 !important;
+        white-space: nowrap;
+        line-height: 1.2;
+      }
+      #ora-aging-form .ora-filter-actions {
+        display: flex;
+        align-items: end;
+        height: 2.2rem;
+        gap: .55rem;
+      }
+      #ora-aging-form .ora-filter-actions .si-btn {
+        min-height: 2.2rem;
+        height: 2.2rem;
+        padding: 0 .95rem;
+        white-space: nowrap;
+      }
+      #ora-aging-form .ora-mode-inline {
+        display: flex;
+        align-items: center;
+        gap: .65rem;
+        height: 2.2rem;
+        font-size: .85rem;
+        font-weight: 700;
+        color: #334155;
+        white-space: nowrap;
+      }
+      #ora-aging-form .ora-mode-inline label {
+        display: inline-flex;
+        align-items: center;
+        gap: .25rem;
+        font-size: .85rem !important;
+        font-weight: 700 !important;
+        color: #334155 !important;
+      }
+      #ora-aging-form .si-field,
+      #ora-aging-form .ora-multi-btn {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 2.2rem;
+        min-height: 2.2rem;
+        box-sizing: border-box;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        border: 1px solid #cbd5e1 !important;
+        background: #fff !important;
+        border-radius: 7px !important;
+        padding: 0 .55rem !important;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 13px !important;
+        font-weight: 700;
+        color: #0f172a;
+        text-align: right;
+        cursor: pointer;
+      }
+      #ora-aging-form .ora-multi { position: relative; min-width: 0; }
+      .ora-multi-panel[data-ora-aging-panel] {
+        position: fixed !important;
+        z-index: 100600 !important;
+        display: flex !important;
+        flex-direction: column;
+        gap: .35rem;
+        background: #fff !important;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, .18);
+        padding: .35rem;
+        max-height: min(22rem, 70vh);
+        min-width: 18rem;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 15px;
+        color: #0f172a;
+      }
+      .ora-multi-panel[data-ora-aging-panel][hidden] { display: none !important; }
+      .ora-multi-panel[data-ora-aging-panel] .ora-multi-actions {
+        display: flex; gap: .35rem; flex-wrap: wrap;
+      }
+      .ora-multi-panel[data-ora-aging-panel] .ora-multi-actions button {
+        flex: 1 1 auto;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        border-radius: 6px;
+        padding: .35rem .45rem;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1e3a5f;
+        cursor: pointer;
+      }
+      .ora-multi-panel[data-ora-aging-panel] .ora-multi-q {
+        width: 100%;
+        box-sizing: border-box;
+        background: #fff !important;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: .45rem .6rem;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .ora-multi-panel[data-ora-aging-panel] .ora-multi-list {
+        overflow: auto; max-height: 14rem; background: #fff;
+      }
+      .ora-multi-panel[data-ora-aging-panel] .ora-multi-item {
+        display: flex; align-items: center; gap: .6rem;
+        padding: .5rem .7rem; cursor: pointer; direction: rtl;
+        background: #fff; border-bottom: 1px solid #f1f5f9;
+        font-weight: 600;
+      }
+      .ora-multi-panel[data-ora-aging-panel] .ora-multi-item:hover { background: #eef2ff; }
+      .ora-multi-panel[data-ora-aging-panel] .ora-multi-item.is-active { background: #e0e7ff; }
+      .ora-multi-panel[data-ora-aging-panel] .ora-multi-name { flex: 1; text-align: right; min-width: 0; }
+      .ora-multi-panel[data-ora-aging-panel] .ora-multi-code {
+        font-size: 12px; font-weight: 700; color: #64748b;
         background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; padding: .1rem .45rem;
         direction: ltr;
       }
-      .ora-aging-single-panel .ora-single-empty {
+      .ora-multi-panel[data-ora-aging-panel] .ora-multi-empty {
         padding: .5rem .7rem; color: #64748b; font-weight: 600; text-align: right;
       }
-      .ora-aging-single-panel .ora-single-actions { display: flex; gap: .35rem; flex-wrap: wrap; }
-      .ora-aging-single-panel .ora-single-actions button {
-        flex: 1 1 auto; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px;
-        padding: .35rem .45rem; font-family: Arial, Helvetica, sans-serif; font-size: 12px;
-        font-weight: 700; color: #1e3a5f; cursor: pointer;
+      @media (max-width: 1100px) {
+        #ora-aging-form .ora-filter-cluster--who,
+        #ora-aging-form .ora-filter-cluster--when {
+          flex: 1 1 100%;
+          margin-inline-start: 0;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #ora-aging-form .ora-filter-actions { grid-column: 1 / -1; }
+        #ora-aging-form .ora-filter-actions .si-btn { width: 100%; }
       }
     </style>
-    <form class="ora-filters no-print" method="get" action="/accounting/reports/oracle-receivables-aging" id="ora-aging-form" autocomplete="off">
+    <form class="si-search report-sales-filters ora-filter-row no-print" method="get" action="/accounting/reports/oracle-receivables-aging" id="ora-aging-form" autocomplete="off">
       <input type="hidden" name="run" value="1">
       <input type="hidden" name="customer_id" id="ora-aging-cid" value="${customerId || 0}">
       <input type="hidden" name="sales_rep_id" id="ora-aging-rid" value="${repId || 0}">
-      <div class="ora-filters__grid">
-        <label class="ora-field">
-          <span>حتى تاريخ *</span>
+      <div class="ora-filter-cluster ora-filter-cluster--who">
+        <label>حتى تاريخ *
           <input class="si-field si-field--mono" type="date" name="as_of" value="${esc(asOf)}" required>
         </label>
-        <label class="ora-field">
-          <span>المندوب</span>
-          <div class="ora-single" id="ora-aging-rep-pick" data-hidden="ora-aging-rid" data-empty="جميع المندوبين">
-            <button type="button" class="ora-single-btn" data-ora-single-btn>${esc(repSearchLabel)}</button>
-            <div class="ora-single-panel ora-aging-single-panel" data-ora-single-panel hidden>
-              <div class="ora-single-actions">
+        <label>المندوب
+          <div class="ora-multi" id="ora-aging-rep-pick" data-hidden="ora-aging-rid" data-empty="جميع المندوبين">
+            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>${esc(repSearchLabel)}</button>
+            <div class="ora-multi-panel" data-ora-multi-panel data-ora-aging-panel hidden>
+              <div class="ora-multi-actions">
                 <button type="button" data-ora-none>جميع المندوبين</button>
               </div>
-              <input type="text" class="ora-single-q" data-ora-single-q placeholder="بحث بالاسم أو الرقم…" autocomplete="off">
-              <div class="ora-single-list" data-ora-single-list></div>
+              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث عن مندوب…" autocomplete="off">
+              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
           </div>
         </label>
-        <label class="ora-field">
-          <span>العميل</span>
-          <div class="ora-single" id="ora-aging-cust-pick" data-hidden="ora-aging-cid" data-empty="جميع العملاء">
-            <button type="button" class="ora-single-btn" data-ora-single-btn>${esc(custSearchLabel)}</button>
-            <div class="ora-single-panel ora-aging-single-panel" data-ora-single-panel hidden>
-              <div class="ora-single-actions">
+        <label>العميل
+          <div class="ora-multi" id="ora-aging-cust-pick" data-hidden="ora-aging-cid" data-empty="جميع العملاء">
+            <button type="button" class="si-field ora-multi-btn" data-ora-multi-btn>${esc(custSearchLabel)}</button>
+            <div class="ora-multi-panel" data-ora-multi-panel data-ora-aging-panel hidden>
+              <div class="ora-multi-actions">
                 <button type="button" data-ora-none>جميع العملاء</button>
               </div>
-              <input type="text" class="ora-single-q" data-ora-single-q placeholder="بحث بالاسم أو الرمز…" autocomplete="off">
-              <div class="ora-single-list" data-ora-single-list></div>
+              <input type="text" class="si-field ora-multi-q" data-ora-multi-q placeholder="بحث بالاسم أو الرمز…" autocomplete="off">
+              <div class="ora-multi-list" data-ora-multi-list></div>
             </div>
           </div>
         </label>
-        <div class="ora-field ar-mode" style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+      </div>
+      <div class="ora-filter-cluster ora-filter-cluster--when">
+        <div class="ora-mode-inline">
           <label><input type="radio" name="mode" value="summary" ${mode === 'summary' ? 'checked' : ''}> إجمالي</label>
           <label><input type="radio" name="mode" value="detail" ${mode === 'detail' ? 'checked' : ''}> تفصيلي</label>
         </div>
-        <div class="ora-field ora-field--actions">
+        <div class="ora-filter-actions">
           <button class="si-btn si-btn--primary" type="submit">عرض التقرير</button>
         </div>
       </div>
@@ -1253,12 +1399,12 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
         }
         function norm(s) { return String(s || '').toLowerCase().replace(/\\s+/g, ' ').trim(); }
         function digits(s) { return String(s || '').replace(/\\D+/g, ''); }
-        function bindSingle(root, catalog) {
+        function bindOraSingle(root, catalog) {
           if (!root) return;
-          var btn = root.querySelector('[data-ora-single-btn]');
-          var panel = root.querySelector('[data-ora-single-panel]');
-          var q = root.querySelector('[data-ora-single-q]');
-          var list = root.querySelector('[data-ora-single-list]');
+          var btn = root.querySelector('[data-ora-multi-btn]');
+          var panel = root.querySelector('[data-ora-multi-panel]');
+          var q = root.querySelector('[data-ora-multi-q]');
+          var list = root.querySelector('[data-ora-multi-list]');
           var hidden = document.getElementById(root.getAttribute('data-hidden') || '');
           var emptyLabel = root.getAttribute('data-empty') || 'الكل';
           if (!btn || !panel || !q || !list || !hidden) return;
@@ -1270,24 +1416,28 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
           function place() {
             var rect = btn.getBoundingClientRect();
             if (panel.parentElement !== document.body) document.body.appendChild(panel);
-            var width = Math.max(rect.width, 280);
-            var left = rect.left;
-            if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - width - 8);
+            var width = Math.max(rect.width, 300);
+            var maxW = Math.min(360, Math.max(240, window.innerWidth - 16));
+            if (width > maxW) width = maxW;
+            var left = rect.right - width;
+            if (left < 8) left = 8;
+            if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - width);
+            var top = rect.bottom + 4;
+            var maxH = Math.min(360, Math.max(180, window.innerHeight - top - 12));
+            if (top + 160 > window.innerHeight && rect.top > 180) {
+              top = Math.max(8, rect.top - maxH - 4);
+            }
             panel.style.position = 'fixed';
-            panel.style.top = Math.round(rect.bottom + 4) + 'px';
+            panel.style.top = Math.round(top) + 'px';
             panel.style.left = Math.round(left) + 'px';
             panel.style.width = Math.round(width) + 'px';
+            panel.style.maxHeight = Math.round(maxH) + 'px';
             panel.style.zIndex = '100600';
           }
           function close() { panel.hidden = true; }
           function pick(it) {
-            if (!it) {
-              hidden.value = '0';
-              btn.textContent = emptyLabel;
-            } else {
-              hidden.value = String(it.id || 0);
-              btn.textContent = labelOf(it);
-            }
+            if (!it) { hidden.value = '0'; btn.textContent = emptyLabel; }
+            else { hidden.value = String(it.id || 0); btn.textContent = labelOf(it); }
             close();
           }
           function render() {
@@ -1295,11 +1445,10 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
             var nd = digits(q.value);
             list.innerHTML = '';
             var shown = 0;
-            // all option
             var allRow = document.createElement('div');
-            allRow.className = 'ora-single-item' + (Number(hidden.value) === 0 ? ' is-active' : '');
+            allRow.className = 'ora-multi-item' + (Number(hidden.value) === 0 ? ' is-active' : '');
             var allName = document.createElement('span');
-            allName.className = 'ora-single-name';
+            allName.className = 'ora-multi-name';
             allName.textContent = emptyLabel;
             allRow.appendChild(allName);
             allRow.addEventListener('click', function () { pick(null); });
@@ -1313,14 +1462,14 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
               if (shown >= 200) return;
               shown += 1;
               var row = document.createElement('div');
-              row.className = 'ora-single-item' + (Number(hidden.value) === Number(it.id) ? ' is-active' : '');
+              row.className = 'ora-multi-item' + (Number(hidden.value) === Number(it.id) ? ' is-active' : '');
               var span = document.createElement('span');
-              span.className = 'ora-single-name';
+              span.className = 'ora-multi-name';
               span.textContent = name || code;
               row.appendChild(span);
               if (code) {
                 var codeEl = document.createElement('span');
-                codeEl.className = 'ora-single-code';
+                codeEl.className = 'ora-multi-code';
                 codeEl.textContent = code;
                 row.appendChild(codeEl);
               }
@@ -1329,43 +1478,46 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
             });
             if (!shown && needle) {
               var empty = document.createElement('div');
-              empty.className = 'ora-single-empty';
+              empty.className = 'ora-multi-empty';
               empty.textContent = 'لا نتائج';
               list.appendChild(empty);
             }
           }
           function open() {
+            document.querySelectorAll('[data-ora-aging-panel]').forEach(function (p) { p.hidden = true; });
             q.value = '';
             render();
             panel.hidden = false;
             place();
-            setTimeout(function () { q.focus(); }, 0);
+            try { q.focus(); } catch (e) {}
           }
           btn.addEventListener('click', function (ev) {
             ev.preventDefault();
+            ev.stopPropagation();
             if (panel.hidden) open(); else close();
           });
-          q.addEventListener('input', function () { render(); });
+          q.addEventListener('input', render);
           q.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') { close(); btn.focus(); }
             if (e.key === 'Enter') {
               e.preventDefault();
-              var first = list.querySelector('.ora-single-item:not(.is-active)') || list.querySelector('.ora-single-item');
+              var first = list.querySelector('.ora-multi-item:not(.is-active)') || list.querySelector('.ora-multi-item');
               if (first) first.click();
             }
           });
           var noneBtn = panel.querySelector('[data-ora-none]');
           if (noneBtn) noneBtn.addEventListener('click', function (ev) { ev.preventDefault(); pick(null); });
-          document.addEventListener('click', function (e) {
+          panel.addEventListener('click', function (ev) { ev.stopPropagation(); });
+          document.addEventListener('mousedown', function (e) {
             if (panel.hidden) return;
-            if (panel.contains(e.target) || root.contains(e.target) || e.target === btn) return;
+            if (panel.contains(e.target) || root.contains(e.target) || btn.contains(e.target)) return;
             close();
           });
           window.addEventListener('resize', function () { if (!panel.hidden) place(); });
           window.addEventListener('scroll', function () { if (!panel.hidden) place(); }, true);
         }
-        bindSingle(document.getElementById('ora-aging-cust-pick'), parseCat('ora-aging-cust-catalog'));
-        bindSingle(document.getElementById('ora-aging-rep-pick'), parseCat('ora-aging-rep-catalog'));
+        bindOraSingle(document.getElementById('ora-aging-cust-pick'), parseCat('ora-aging-cust-catalog'));
+        bindOraSingle(document.getElementById('ora-aging-rep-pick'), parseCat('ora-aging-rep-catalog'));
       })();
     </script>`;
   sendPage(res, req, 'أعمار الذمم Oracle', shell('أعمار الذمم Oracle', 'قراءة من Oracle فقط — التقارير الأخرى دون تغيير', filters, result));

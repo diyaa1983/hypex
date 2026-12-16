@@ -49,8 +49,25 @@ function oracle_receivables_aging_list_customers(PDO $pdo, int $customerId, int 
         $params[] = $customerId;
     }
     if ($salesRepId > 0) {
-        $sql .= ' AND c.sales_rep_id = ?';
-        $params[] = $salesRepId;
+        // sales_rep_id هنا = MAN_NUM من Oracle (مثل باقي تقارير Oracle)
+        $repIds = oracle_receivables_aging_hypex_rep_ids_for_man($pdo, $salesRepId);
+        if ($repIds === []) {
+            return [];
+        }
+        $ph = implode(',', array_fill(0, count($repIds), '?'));
+        $sql .= " AND (
+            c.sales_rep_id IN ($ph)
+            OR EXISTS (
+              SELECT 1 FROM crm_customer_sales_rep csr
+              WHERE csr.customer_id = c.id AND csr.sales_rep_id IN ($ph)
+            )
+        )";
+        foreach ($repIds as $rid) {
+            $params[] = $rid;
+        }
+        foreach ($repIds as $rid) {
+            $params[] = $rid;
+        }
     }
     $sql .= ' ORDER BY c.name_ar';
     $st = $pdo->prepare($sql);
