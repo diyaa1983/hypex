@@ -1121,7 +1121,7 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
           d90_plus: 'أكثر من 90 يوم',
         };
         if (!groups.length) {
-          result = `<div class="si-surface sh-section ora-aging-print"><p class="muted no-print">${esc(msg || 'لا توجد ذمم مستحقة في Oracle.')}</p></div>`;
+          result = `<div class="ora-aging-print"><p class="muted no-print">${esc(msg || 'لا توجد ذمم مستحقة في Oracle.')}</p></div>`;
         } else {
           const metaRep = selectedRep
             ? (String(selectedRep.name_ar || selectedRep.name || '').trim() || String(selectedRep.code || ''))
@@ -1130,53 +1130,104 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
             ? (String(selectedCust.name_ar || '').trim() || String(selectedCust.code || ''))
             : 'جميع العملاء';
           result = `<style>
-.ora-aging-print-head{margin:0 0 .65rem;padding:0 0 .45rem;border-bottom:1px solid #cbd5e1}
-.ora-aging-print-meta{margin:0;font:700 13px/1.55 Arial,Helvetica,sans-serif;color:#0f172a;display:flex;flex-wrap:wrap;gap:.25rem .55rem;align-items:center}
-.ora-aging-sep{color:#94a3b8;font-weight:600}
-.ora-aging-print .ora-aging-table{width:100%;border-collapse:collapse;font:700 12px/1.35 Arial,Helvetica,sans-serif;color:#0f172a}
-.ora-aging-print .ora-aging-table th,.ora-aging-print .ora-aging-table td{border:1px solid #94a3b8;padding:.35rem .4rem;vertical-align:middle}
-.ora-aging-print .ora-aging-table thead th{background:#e8eef8;text-align:center;font-size:11px}
-.ora-aging-print .ora-aging-table tfoot td{background:#f1f5f9;font-weight:800}
-@media print{
-.ora-aging-print{box-shadow:none!important;border:0!important;background:#fff!important;padding:0!important;margin:0!important}
-.ora-aging-print-head{border-bottom:1px solid #222!important;margin:0 0 8px!important;padding:0 0 6px!important}
-.ora-aging-print-meta{font-size:9.5pt!important;color:#000!important}
-.ora-aging-print .si-table-wrap{overflow:visible!important;border:0!important}
-.ora-aging-print .ora-aging-table,.ora-aging-print .si-table{width:100%!important;border-collapse:collapse!important;font:700 8.5pt/1.25 Arial,Helvetica,sans-serif!important;color:#000!important}
-.ora-aging-print .ora-aging-table th,.ora-aging-print .ora-aging-table td,.ora-aging-print .si-table th,.ora-aging-print .si-table td{border:1px solid #333!important;padding:3px 4px!important;background:#fff!important}
-.ora-aging-print .ora-aging-table thead th,.ora-aging-print .si-table thead th{background:#e8eef8!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;font-size:8pt!important}
-.ora-aging-print .ora-aging-table tfoot td,.ora-aging-print .si-table tfoot td{background:#f1f5f9!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;font-weight:800!important}
-.ora-aging-print section{break-inside:avoid;page-break-inside:avoid;margin:0 0 10px!important}
-.ora-aging-print section h3{font-size:10pt!important;margin:0 0 4px!important;color:#000!important}
+.ora-aging-print{margin:0;padding:0;background:transparent;box-shadow:none;border:0}
+.ora-aging-block{
+  margin:0 0 1.1rem;border:1px solid #94a3b8;border-radius:4px;overflow:hidden;background:#fff;
+  font-family:Arial,Helvetica,sans-serif;color:#0f172a;
 }
-</style><div class="si-surface sh-section ora-aging-print">
-            <div class="ora-aging-print-head">
-              <p class="ora-aging-print-meta">
-                <span>حتى تاريخ: <strong dir="ltr">${dmy(asOf)}</strong></span>
-                <span class="ora-aging-sep">|</span>
-                <span>العرض: <strong>تفصيلي</strong></span>
-                <span class="ora-aging-sep">|</span>
-                <span>المندوب: <strong>${esc(metaRep)}</strong></span>
-                <span class="ora-aging-sep">|</span>
-                <span>العميل: <strong>${esc(metaCust)}</strong></span>
-                <span class="ora-aging-sep">|</span>
-                <span>عدد العملاء: <strong>${Number(b.customer_count || groups.length)}</strong></span>
-              </p>
-            </div>
+.ora-aging-head{
+  background:linear-gradient(90deg,#dbe7f5 0%,#f8fafc 70%);
+  border-bottom:1px solid #94a3b8;border-right:4px solid #1a4480;
+  padding:.55rem .75rem;
+}
+.ora-aging-head .ora-aging-who{font-weight:800;font-size:1.02rem;color:#0f172a;margin:0 0 .2rem}
+.ora-aging-print-meta{margin:0;font:700 13px/1.5 Arial,Helvetica,sans-serif;color:#334155;display:flex;flex-wrap:wrap;gap:.2rem .55rem;align-items:center}
+.ora-aging-sep{color:#94a3b8;font-weight:600}
+.ora-aging-block .si-table-wrap{overflow:auto;border:0;margin:0;border-radius:0}
+.ora-aging-table{
+  width:100%;border-collapse:separate!important;border-spacing:0!important;
+  font:700 13px/1.35 Arial,Helvetica,sans-serif;color:#0f172a;table-layout:auto;
+}
+.ora-aging-table thead th,.ora-aging-table th.ora-vhead{
+  background:#1e3a5f!important;color:#fff!important;text-align:center;vertical-align:middle;
+  padding:.55rem .45rem;font-size:.82rem;white-space:nowrap;border:1px solid #64748b;
+  box-shadow:0 2px 0 #64748b;
+}
+.ora-aging-table td{
+  border:1px solid #94a3b8;padding:.4rem .45rem;vertical-align:middle;color:#000;background:#fff;
+}
+.ora-aging-table tbody tr:nth-child(odd) td{background:#fff!important}
+.ora-aging-table tbody tr:nth-child(even) td{background:#f8fafc!important}
+.ora-aging-table tbody tr:hover td{background:#ffffcc!important}
+.ora-aging-table tfoot td,.ora-aging-table tr.ora-aging-total td{
+  background:#eef2f7!important;font-weight:800;color:#000;border-color:#94a3b8;
+}
+.ora-aging-table td.si-num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+.ora-aging-table td.ora-aging-cust{text-align:right;font-weight:700}
+.ora-aging-cust-title{
+  margin:0;padding:.55rem .75rem;background:linear-gradient(90deg,#dbe7f5 0%,#f8fafc 70%);
+  border:1px solid #94a3b8;border-right:4px solid #1a4480;border-bottom:0;border-radius:4px 4px 0 0;
+  font-weight:800;font-size:1rem;color:#0f172a;
+}
+.ora-aging-detail-block{margin:0 0 1.1rem}
+.ora-aging-detail-block .si-table-wrap{border:1px solid #94a3b8;border-top:0;border-radius:0 0 4px 4px}
+@media print{
+  .ora-aging-print{box-shadow:none!important;border:0!important;background:#fff!important;padding:0!important;margin:0!important}
+  .ora-aging-block,.ora-aging-detail-block{break-inside:avoid;page-break-inside:avoid;margin:0 0 8px!important}
+  .ora-aging-head,.ora-aging-cust-title{
+    background:linear-gradient(90deg,#dbe7f5 0%,#f8fafc 70%)!important;
+    -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+    border:1px solid #64748b!important;border-right:4px solid #1a4480!important;
+  }
+  .ora-aging-print-meta{font-size:9pt!important;color:#000!important}
+  .ora-aging-block .si-table-wrap,.ora-aging-detail-block .si-table-wrap{overflow:visible!important;border-color:#64748b!important}
+  .ora-aging-table{width:100%!important;font:700 8.5pt/1.25 Arial,Helvetica,sans-serif!important}
+  .ora-aging-table thead th,.ora-aging-table th.ora-vhead{
+    background:#1e3a5f!important;color:#fff!important;
+    -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+    border:1px solid #334155!important;padding:3px 4px!important;font-size:8pt!important;
+  }
+  .ora-aging-table td{border:1px solid #64748b!important;padding:3px 4px!important;color:#000!important}
+  .ora-aging-table tbody tr:nth-child(odd) td{background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .ora-aging-table tbody tr:nth-child(even) td{background:#f8fafc!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .ora-aging-table tfoot td,.ora-aging-table tr.ora-aging-total td{
+    background:#eef2f7!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;font-weight:800!important
+  }
+}
+</style><div class="ora-aging-print">
+            <section class="ora-aging-block">
+              <header class="ora-aging-head">
+                <div class="ora-aging-who">أعمار الذمم Oracle — تفصيلي</div>
+                <p class="ora-aging-print-meta">
+                  <span>حتى تاريخ: <strong dir="ltr">${dmy(asOf)}</strong></span>
+                  <span class="ora-aging-sep">|</span>
+                  <span>المندوب: <strong>${esc(metaRep)}</strong></span>
+                  <span class="ora-aging-sep">|</span>
+                  <span>العميل: <strong>${esc(metaCust)}</strong></span>
+                  <span class="ora-aging-sep">|</span>
+                  <span>عدد العملاء: <strong>${Number(b.customer_count || groups.length)}</strong></span>
+                </p>
+              </header>
+            </section>
             ${groups
               .map((g) => {
                 const lines = g.lines || [];
-                return `<section style="margin:0 0 1rem">
-                  <h3 style="margin:0 0 .4rem;font-size:1rem">${esc(g.customer_display || g.customer_name || '')}</h3>
-                  <div class="si-table-wrap"><table class="si-table ora-aging-table">
+                return `<section class="ora-aging-detail-block">
+                  <h3 class="ora-aging-cust-title">${esc(g.customer_display || g.customer_name || '')}</h3>
+                  <div class="si-table-wrap"><table class="ora-aging-table">
                     <thead><tr>
-                      <th>التاريخ</th><th>الرقم</th><th>البيان</th><th>العمر (يوم)</th><th>الفترة</th><th>المبلغ المستحق</th>
+                      <th class="ora-vhead">التاريخ</th>
+                      <th class="ora-vhead">الرقم</th>
+                      <th class="ora-vhead">البيان</th>
+                      <th class="ora-vhead">العمر (يوم)</th>
+                      <th class="ora-vhead">الفترة</th>
+                      <th class="ora-vhead">المبلغ المستحق</th>
                     </tr></thead>
                     <tbody>${
                       lines
                         .map(
                           (ln) => `<tr>
-                      <td>${esc(dmy(ln.date || ''))}</td>
+                      <td dir="ltr">${esc(dmy(ln.date || ''))}</td>
                       <td class="si-num" dir="ltr">${esc(ln.ref_no || '')}</td>
                       <td>${esc(ln.description || '')}</td>
                       <td class="si-num" dir="ltr">${Number(ln.days || 0)}</td>
@@ -1186,7 +1237,7 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
                         )
                         .join('') || `<tr><td colspan="6" class="empty">لا بنود.</td></tr>`
                     }</tbody>
-                    <tfoot><tr>
+                    <tfoot><tr class="ora-aging-total">
                       <td colspan="5"><strong>ذمم العميل المستحقة</strong></td>
                       <td class="si-num" dir="ltr"><strong>${money(g.total)}</strong></td>
                     </tr></tfoot>
@@ -1206,81 +1257,128 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
           ? (String(selectedCust.name_ar || '').trim() || String(selectedCust.code || ''))
           : 'جميع العملاء';
         result = `<style>
-.ora-aging-print-head{margin:0 0 .65rem;padding:0 0 .45rem;border-bottom:1px solid #cbd5e1}
-.ora-aging-print-meta{margin:0;font:700 13px/1.55 Arial,Helvetica,sans-serif;color:#0f172a;display:flex;flex-wrap:wrap;gap:.25rem .55rem;align-items:center}
-.ora-aging-sep{color:#94a3b8;font-weight:600}
-.ora-aging-print .ora-aging-table{width:100%;border-collapse:collapse;font:700 12px/1.35 Arial,Helvetica,sans-serif;color:#0f172a}
-.ora-aging-print .ora-aging-table th,.ora-aging-print .ora-aging-table td{border:1px solid #94a3b8;padding:.35rem .4rem;vertical-align:middle}
-.ora-aging-print .ora-aging-table thead th{background:#e8eef8;text-align:center;font-size:11px}
-.ora-aging-print .ora-aging-table tfoot td{background:#f1f5f9;font-weight:800}
-@media print{
-.ora-aging-print{box-shadow:none!important;border:0!important;background:#fff!important;padding:0!important;margin:0!important}
-.ora-aging-print-head{border-bottom:1px solid #222!important;margin:0 0 8px!important;padding:0 0 6px!important}
-.ora-aging-print-meta{font-size:9.5pt!important;color:#000!important}
-.ora-aging-print .si-table-wrap{overflow:visible!important;border:0!important}
-.ora-aging-print .ora-aging-table,.ora-aging-print .si-table{width:100%!important;border-collapse:collapse!important;font:700 8.5pt/1.25 Arial,Helvetica,sans-serif!important;color:#000!important}
-.ora-aging-print .ora-aging-table th,.ora-aging-print .ora-aging-table td,.ora-aging-print .si-table th,.ora-aging-print .si-table td{border:1px solid #333!important;padding:3px 4px!important;background:#fff!important}
-.ora-aging-print .ora-aging-table thead th,.ora-aging-print .si-table thead th{background:#e8eef8!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;font-size:8pt!important}
-.ora-aging-print .ora-aging-table tfoot td,.ora-aging-print .si-table tfoot td{background:#f1f5f9!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;font-weight:800!important}
-.ora-aging-print section{break-inside:avoid;page-break-inside:avoid;margin:0 0 10px!important}
-.ora-aging-print section h3{font-size:10pt!important;margin:0 0 4px!important;color:#000!important}
+.ora-aging-print{margin:0;padding:0;background:transparent;box-shadow:none;border:0}
+.ora-aging-block{
+  margin:0 0 1.1rem;border:1px solid #94a3b8;border-radius:4px;overflow:hidden;background:#fff;
+  font-family:Arial,Helvetica,sans-serif;color:#0f172a;
 }
-</style><div class="si-surface sh-section ora-aging-print">
-          <div class="ora-aging-print-head">
-            <p class="ora-aging-print-meta">
-              <span>حتى تاريخ: <strong dir="ltr">${dmy(asOf)}</strong></span>
-              <span class="ora-aging-sep">|</span>
-              <span>العرض: <strong>إجمالي</strong></span>
-              <span class="ora-aging-sep">|</span>
-              <span>المندوب: <strong>${esc(metaRep)}</strong></span>
-              <span class="ora-aging-sep">|</span>
-              <span>العميل: <strong>${esc(metaCust)}</strong></span>
-              <span class="ora-aging-sep">|</span>
-              <span>عدد العملاء: <strong>${Number(b.customer_count || rows.length)}</strong></span>
-            </p>
-          </div>
-          <div class="si-table-wrap"><table class="si-table ora-aging-table">
-            <thead><tr>
-              <th>#</th>
-              <th>اسم العميل</th>
-              <th>المندوب</th>
-              <th>0 – 30 يوم</th>
-              <th>31 – 60 يوم</th>
-              <th>61 – 90 يوم</th>
-              <th>أكثر من 90 يوم</th>
-              <th>الذمم المستحقة</th>
-            </tr></thead>
-            <tbody>${
-              rows
-                .map((r, i) => `<tr>
-                <td>${i + 1}</td>
-                <td>${esc(r.customer_name || '')}</td>
-                <td>${esc(r.sales_rep_name || 'غير معروف')}</td>
-                <td class="si-num" dir="ltr">${money(r.d0_30)}</td>
-                <td class="si-num" dir="ltr">${money(r.d31_60)}</td>
-                <td class="si-num" dir="ltr">${money(r.d61_90)}</td>
-                <td class="si-num" dir="ltr">${money(r.d90_plus)}</td>
-                <td class="si-num" dir="ltr"><strong>${money(r.total)}</strong></td>
-              </tr>`)
-                .join('') || `<tr><td colspan="8" class="empty">لا ذمم مستحقة في Oracle.</td></tr>`
-            }</tbody>
-            ${
-              rows.length
-                ? `<tfoot><tr>
-              <td colspan="3"><strong>الإجمالي</strong></td>
-              <td class="si-num" dir="ltr"><strong>${money(totals.d0_30)}</strong></td>
-              <td class="si-num" dir="ltr"><strong>${money(totals.d31_60)}</strong></td>
-              <td class="si-num" dir="ltr"><strong>${money(totals.d61_90)}</strong></td>
-              <td class="si-num" dir="ltr"><strong>${money(totals.d90_plus)}</strong></td>
-              <td class="si-num" dir="ltr"><strong>${money(totals.balance_due || totals.total)}</strong></td>
-            </tr></tfoot>`
-                : ''
-            }
-          </table></div>
+.ora-aging-head{
+  background:linear-gradient(90deg,#dbe7f5 0%,#f8fafc 70%);
+  border-bottom:1px solid #94a3b8;border-right:4px solid #1a4480;
+  padding:.55rem .75rem;
+}
+.ora-aging-head .ora-aging-who{font-weight:800;font-size:1.02rem;color:#0f172a;margin:0 0 .2rem}
+.ora-aging-print-meta{margin:0;font:700 13px/1.5 Arial,Helvetica,sans-serif;color:#334155;display:flex;flex-wrap:wrap;gap:.2rem .55rem;align-items:center}
+.ora-aging-sep{color:#94a3b8;font-weight:600}
+.ora-aging-block .si-table-wrap{overflow:auto;border:0;margin:0;border-radius:0}
+.ora-aging-table{
+  width:100%;border-collapse:separate!important;border-spacing:0!important;
+  font:700 13px/1.35 Arial,Helvetica,sans-serif;color:#0f172a;table-layout:auto;
+}
+.ora-aging-table thead th,.ora-aging-table th.ora-vhead{
+  background:#1e3a5f!important;color:#fff!important;text-align:center;vertical-align:middle;
+  padding:.55rem .45rem;font-size:.82rem;white-space:nowrap;border:1px solid #64748b;
+  box-shadow:0 2px 0 #64748b;
+}
+.ora-aging-table td{
+  border:1px solid #94a3b8;padding:.4rem .45rem;vertical-align:middle;color:#000;background:#fff;
+}
+.ora-aging-table tbody tr:nth-child(odd) td{background:#fff!important}
+.ora-aging-table tbody tr:nth-child(even) td{background:#f8fafc!important}
+.ora-aging-table tbody tr:hover td{background:#ffffcc!important}
+.ora-aging-table tfoot td,.ora-aging-table tr.ora-aging-total td{
+  background:#eef2f7!important;font-weight:800;color:#000;border-color:#94a3b8;
+}
+.ora-aging-table td.si-num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+.ora-aging-table td.ora-aging-cust{text-align:right;font-weight:700}
+.ora-aging-cust-title{
+  margin:0;padding:.55rem .75rem;background:linear-gradient(90deg,#dbe7f5 0%,#f8fafc 70%);
+  border:1px solid #94a3b8;border-right:4px solid #1a4480;border-bottom:0;border-radius:4px 4px 0 0;
+  font-weight:800;font-size:1rem;color:#0f172a;
+}
+.ora-aging-detail-block{margin:0 0 1.1rem}
+.ora-aging-detail-block .si-table-wrap{border:1px solid #94a3b8;border-top:0;border-radius:0 0 4px 4px}
+@media print{
+  .ora-aging-print{box-shadow:none!important;border:0!important;background:#fff!important;padding:0!important;margin:0!important}
+  .ora-aging-block,.ora-aging-detail-block{break-inside:avoid;page-break-inside:avoid;margin:0 0 8px!important}
+  .ora-aging-head,.ora-aging-cust-title{
+    background:linear-gradient(90deg,#dbe7f5 0%,#f8fafc 70%)!important;
+    -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+    border:1px solid #64748b!important;border-right:4px solid #1a4480!important;
+  }
+  .ora-aging-print-meta{font-size:9pt!important;color:#000!important}
+  .ora-aging-block .si-table-wrap,.ora-aging-detail-block .si-table-wrap{overflow:visible!important;border-color:#64748b!important}
+  .ora-aging-table{width:100%!important;font:700 8.5pt/1.25 Arial,Helvetica,sans-serif!important}
+  .ora-aging-table thead th,.ora-aging-table th.ora-vhead{
+    background:#1e3a5f!important;color:#fff!important;
+    -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+    border:1px solid #334155!important;padding:3px 4px!important;font-size:8pt!important;
+  }
+  .ora-aging-table td{border:1px solid #64748b!important;padding:3px 4px!important;color:#000!important}
+  .ora-aging-table tbody tr:nth-child(odd) td{background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .ora-aging-table tbody tr:nth-child(even) td{background:#f8fafc!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .ora-aging-table tfoot td,.ora-aging-table tr.ora-aging-total td{
+    background:#eef2f7!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;font-weight:800!important
+  }
+}
+</style><div class="ora-aging-print">
+          <section class="ora-aging-block">
+            <header class="ora-aging-head">
+              <div class="ora-aging-who">أعمار الذمم Oracle — إجمالي</div>
+              <p class="ora-aging-print-meta">
+                <span>حتى تاريخ: <strong dir="ltr">${dmy(asOf)}</strong></span>
+                <span class="ora-aging-sep">|</span>
+                <span>المندوب: <strong>${esc(metaRep)}</strong></span>
+                <span class="ora-aging-sep">|</span>
+                <span>العميل: <strong>${esc(metaCust)}</strong></span>
+                <span class="ora-aging-sep">|</span>
+                <span>عدد العملاء: <strong>${Number(b.customer_count || rows.length)}</strong></span>
+              </p>
+            </header>
+            <div class="si-table-wrap"><table class="ora-aging-table">
+              <thead><tr>
+                <th class="ora-vhead">#</th>
+                <th class="ora-vhead">اسم العميل</th>
+                <th class="ora-vhead">المندوب</th>
+                <th class="ora-vhead">0 – 30 يوم</th>
+                <th class="ora-vhead">31 – 60 يوم</th>
+                <th class="ora-vhead">61 – 90 يوم</th>
+                <th class="ora-vhead">أكثر من 90 يوم</th>
+                <th class="ora-vhead">الذمم المستحقة</th>
+              </tr></thead>
+              <tbody>${
+                rows
+                  .map((r, i) => `<tr>
+                  <td class="si-num">${i + 1}</td>
+                  <td class="ora-aging-cust">${esc(r.customer_name || '')}</td>
+                  <td>${esc(r.sales_rep_name || 'غير معروف')}</td>
+                  <td class="si-num" dir="ltr">${money(r.d0_30)}</td>
+                  <td class="si-num" dir="ltr">${money(r.d31_60)}</td>
+                  <td class="si-num" dir="ltr">${money(r.d61_90)}</td>
+                  <td class="si-num" dir="ltr">${money(r.d90_plus)}</td>
+                  <td class="si-num" dir="ltr"><strong>${money(r.total)}</strong></td>
+                </tr>`)
+                  .join('') || `<tr><td colspan="8" class="empty">لا ذمم مستحقة في Oracle.</td></tr>`
+              }</tbody>
+              ${
+                rows.length
+                  ? `<tfoot><tr class="ora-aging-total">
+                <td colspan="3"><strong>المجموع</strong></td>
+                <td class="si-num" dir="ltr"><strong>${money(totals.d0_30)}</strong></td>
+                <td class="si-num" dir="ltr"><strong>${money(totals.d31_60)}</strong></td>
+                <td class="si-num" dir="ltr"><strong>${money(totals.d61_90)}</strong></td>
+                <td class="si-num" dir="ltr"><strong>${money(totals.d90_plus)}</strong></td>
+                <td class="si-num" dir="ltr"><strong>${money(totals.balance_due || totals.total)}</strong></td>
+              </tr></tfoot>`
+                  : ''
+              }
+            </table></div>
+          </section>
         </div>`;
       }
     }
   }
+
   const filters = `
     <style>
       #ora-aging-form.ora-filter-row {
