@@ -2881,6 +2881,28 @@ const oracleRepItemsHandler = async (req, res) => {
   }
   // GET: عند فتح التقرير شغّل تلقائياً (لا تنتظر «عرض»)، مع استرجاع فلاتر الجلسة إن وُجدت
   let params = { ...(req.query || {}) };
+  // مبيعات جميع المندوبين: فتح جديد بدون فلاتر في الرابط = لا تسترجع فلاتر قديمة من الجلسة
+  if (isAllRepsStandalone) {
+    const qFresh = req.query || {};
+    const hasUrlFilters =
+      asList(qFresh.sales_rep_id).length > 0 ||
+      asList(qFresh.customer_id).length > 0 ||
+      asList(qFresh.category_id).length > 0 ||
+      asList(qFresh.size_id).length > 0 ||
+      asList(qFresh.report_year).length > 0 ||
+      asList(qFresh.report_month).length > 0 ||
+      String(qFresh.run || '') === '1';
+    if (!hasUrlFilters && req.session && req.session[SESSION_FILTER_KEY]) {
+      try {
+        delete req.session[SESSION_FILTER_KEY];
+      } catch (eFreshClr) {
+        req.session[SESSION_FILTER_KEY] = null;
+      }
+      await new Promise((resolve, reject) => {
+        req.session.save((err) => (err ? reject(err) : resolve()));
+      });
+    }
+  }
   if (String(params.run || '') !== '1') {
     params.run = '1';
   }

@@ -145,7 +145,10 @@
     try {
       var u = new URL(withAppBase(stripEmbedParams(href)) || href, global.location.origin);
       var path = stripBasePath(u.pathname);
-      if (!/\/sales\/reports\/oracle-rep-items/i.test(path)) {
+      if (
+        !/\/sales\/reports\/oracle-rep-items/i.test(path) &&
+        !/\/sales\/reports\/oracle-all-reps/i.test(path)
+      ) {
         return;
       }
       u.searchParams.set('clear_view', '1');
