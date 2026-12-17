@@ -677,6 +677,13 @@ body.si-2027 .si-main::before {
   overflow: visible;
   height: auto;
 }
+.ar-report .ora-aging-print .si-table-wrap,
+.ar-report .ora-aging-block .si-table-wrap,
+.ar-report .ora-aging-detail-block .si-table-wrap {
+  max-height: none !important;
+  overflow: visible !important;
+  height: auto !important;
+}
 .ora-stmt .si-table thead th,
 .ora-stmt-body .si-table thead th {
   position: sticky;

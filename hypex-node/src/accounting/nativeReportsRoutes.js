@@ -1132,7 +1132,7 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
           result = `<style>
 .ora-aging-print{margin:0;padding:0;background:transparent;box-shadow:none;border:0}
 .ora-aging-block{
-  margin:0 0 1.1rem;border:1px solid #94a3b8;border-radius:4px;overflow:hidden;background:#fff;
+  margin:0 0 1.1rem;border:1px solid #94a3b8;border-radius:4px;overflow:visible;background:#fff;
   font-family:Arial,Helvetica,sans-serif;color:#0f172a;
 }
 .ora-aging-head{
@@ -1143,7 +1143,12 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
 .ora-aging-head .ora-aging-who{font-weight:800;font-size:1.02rem;color:#0f172a;margin:0 0 .2rem}
 .ora-aging-print-meta{margin:0;font:700 13px/1.5 Arial,Helvetica,sans-serif;color:#334155;display:flex;flex-wrap:wrap;gap:.2rem .55rem;align-items:center}
 .ora-aging-sep{color:#94a3b8;font-weight:600}
-.ora-aging-block .si-table-wrap{overflow:auto;border:0;margin:0;border-radius:0}
+.ora-aging-block .si-table-wrap,
+.ora-aging-detail-block .si-table-wrap,
+.ora-aging-print .si-table-wrap{
+  overflow:visible!important;max-height:none!important;height:auto!important;
+  border:0;margin:0;border-radius:0;
+}
 .ora-aging-table{
   width:100%;border-collapse:separate!important;border-spacing:0!important;
   font:700 13px/1.35 Arial,Helvetica,sans-serif;color:#0f172a;table-layout:auto;
@@ -1159,8 +1164,11 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
 .ora-aging-table tbody tr:nth-child(odd) td{background:#fff!important}
 .ora-aging-table tbody tr:nth-child(even) td{background:#f8fafc!important}
 .ora-aging-table tbody tr:hover td{background:#ffffcc!important}
+.ora-aging-table tfoot,
+.ora-aging-table tfoot tr.ora-aging-total{display:table-footer-group!important}
 .ora-aging-table tfoot td,.ora-aging-table tr.ora-aging-total td{
-  background:#eef2f7!important;font-weight:800;color:#000;border-color:#94a3b8;
+  background:#dbe7f5!important;font-weight:800;color:#0f172a;border-color:#94a3b8;
+  border-top:2px solid #1e3a5f!important;
 }
 .ora-aging-table td.si-num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
 .ora-aging-table td.ora-aging-cust{text-align:right;font-weight:700}
@@ -1259,7 +1267,7 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
         result = `<style>
 .ora-aging-print{margin:0;padding:0;background:transparent;box-shadow:none;border:0}
 .ora-aging-block{
-  margin:0 0 1.1rem;border:1px solid #94a3b8;border-radius:4px;overflow:hidden;background:#fff;
+  margin:0 0 1.1rem;border:1px solid #94a3b8;border-radius:4px;overflow:visible;background:#fff;
   font-family:Arial,Helvetica,sans-serif;color:#0f172a;
 }
 .ora-aging-head{
@@ -1270,7 +1278,12 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
 .ora-aging-head .ora-aging-who{font-weight:800;font-size:1.02rem;color:#0f172a;margin:0 0 .2rem}
 .ora-aging-print-meta{margin:0;font:700 13px/1.5 Arial,Helvetica,sans-serif;color:#334155;display:flex;flex-wrap:wrap;gap:.2rem .55rem;align-items:center}
 .ora-aging-sep{color:#94a3b8;font-weight:600}
-.ora-aging-block .si-table-wrap{overflow:auto;border:0;margin:0;border-radius:0}
+.ora-aging-block .si-table-wrap,
+.ora-aging-detail-block .si-table-wrap,
+.ora-aging-print .si-table-wrap{
+  overflow:visible!important;max-height:none!important;height:auto!important;
+  border:0;margin:0;border-radius:0;
+}
 .ora-aging-table{
   width:100%;border-collapse:separate!important;border-spacing:0!important;
   font:700 13px/1.35 Arial,Helvetica,sans-serif;color:#0f172a;table-layout:auto;
@@ -1286,8 +1299,11 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
 .ora-aging-table tbody tr:nth-child(odd) td{background:#fff!important}
 .ora-aging-table tbody tr:nth-child(even) td{background:#f8fafc!important}
 .ora-aging-table tbody tr:hover td{background:#ffffcc!important}
+.ora-aging-table tfoot,
+.ora-aging-table tfoot tr.ora-aging-total{display:table-footer-group!important}
 .ora-aging-table tfoot td,.ora-aging-table tr.ora-aging-total td{
-  background:#eef2f7!important;font-weight:800;color:#000;border-color:#94a3b8;
+  background:#dbe7f5!important;font-weight:800;color:#0f172a;border-color:#94a3b8;
+  border-top:2px solid #1e3a5f!important;
 }
 .ora-aging-table td.si-num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
 .ora-aging-table td.ora-aging-cust{text-align:right;font-weight:700}

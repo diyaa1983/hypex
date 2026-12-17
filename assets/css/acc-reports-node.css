@@ -76,6 +76,31 @@ tr.is-locked td {
   overflow: visible !important;
   height: auto !important;
 }
+
+/* أعمار الذمم Oracle: الجدول كاملاً + المجاميع في النهاية (بدون قصّ 62vh) */
+.ar-report .ora-aging-print,
+.ar-report .ora-aging-block,
+.ar-report .si-print-area:has(.ora-aging-print) {
+  overflow: visible !important;
+  max-height: none !important;
+  height: auto !important;
+}
+.ar-report .ora-aging-print .si-table-wrap,
+.ar-report .ora-aging-block .si-table-wrap,
+.ar-report .ora-aging-detail-block .si-table-wrap {
+  max-height: none !important;
+  overflow: visible !important;
+  height: auto !important;
+}
+.ar-report .ora-aging-table tfoot,
+.ar-report .ora-aging-table tfoot tr {
+  display: table-footer-group !important;
+}
+.ar-report .ora-aging-table tfoot td {
+  background: #dbe7f5 !important;
+  font-weight: 800;
+  border-top: 2px solid #1e3a5f !important;
+}
 .ar-report .ora-stmt .si-table thead th,
 .ora-stmt .si-table thead th {
   position: static;
