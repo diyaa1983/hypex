@@ -86,7 +86,7 @@
       var n = 0;
       Array.prototype.forEach.call(tbody.querySelectorAll('tr[data-sort-row]'), function (tr) {
         n += 1;
-        var seqCell = tr.querySelector('.col-seq');
+        var seqCell = tr.querySelector('.col-seq, td.ora-aging-seq, .ora-aging-seq');
         if (seqCell) seqCell.textContent = String(n);
         tr.setAttribute('data-sort-seq', String(n));
       });

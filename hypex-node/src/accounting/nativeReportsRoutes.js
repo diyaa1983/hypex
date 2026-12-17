@@ -240,7 +240,7 @@ function sendPage(res, req, title, bodyHtml) {
       title,
       bodyHtml,
       css: ['/assets/css/hr-shift-settings.css', '/assets/css/acc-reports-node.css'],
-      js: ['/assets/js/sales-print.js'],
+      js: ['/assets/js/sales-print.js', '/assets/js/report-sales-table-sort.js'],
       activePath: req.path,
     })
   );
@@ -1174,6 +1174,12 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
   background:#dbe7f5!important;font-weight:800;color:#0f172a;border-color:#94a3b8;
   border-top:2px solid #1e3a5f!important;
 }
+.ora-aging-table.js-sortable-report thead th.js-sort-th{cursor:pointer;user-select:none}
+.ora-aging-table.js-sortable-report thead th.js-sort-th:hover{filter:brightness(1.08)}
+.ora-aging-table.js-sortable-report thead th.js-sort-th.is-sort-asc::after,
+.ora-aging-table.js-sortable-report thead th.js-sort-th.is-sort-desc::after{content:'';margin-inline-start:.25rem;opacity:.95;font-size:.75em}
+.ora-aging-table.js-sortable-report thead th.js-sort-th.is-sort-asc::after{content:'▲'}
+.ora-aging-table.js-sortable-report thead th.js-sort-th.is-sort-desc::after{content:'▼'}
 @media screen{
   /* tfoot داخل الجدول للطباعة فقط — شريط المجموع المنفصل يمنع انحراف الأعمدة */
   .ora-aging-block > .si-table-wrap .ora-aging-table tfoot{display:none!important}
@@ -1349,6 +1355,12 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
   background:#dbe7f5!important;font-weight:800;color:#0f172a;border-color:#94a3b8;
   border-top:2px solid #1e3a5f!important;
 }
+.ora-aging-table.js-sortable-report thead th.js-sort-th{cursor:pointer;user-select:none}
+.ora-aging-table.js-sortable-report thead th.js-sort-th:hover{filter:brightness(1.08)}
+.ora-aging-table.js-sortable-report thead th.js-sort-th.is-sort-asc::after,
+.ora-aging-table.js-sortable-report thead th.js-sort-th.is-sort-desc::after{content:'';margin-inline-start:.25rem;opacity:.95;font-size:.75em}
+.ora-aging-table.js-sortable-report thead th.js-sort-th.is-sort-asc::after{content:'▲'}
+.ora-aging-table.js-sortable-report thead th.js-sort-th.is-sort-desc::after{content:'▼'}
 @media screen{
   /* tfoot داخل الجدول للطباعة فقط — شريط المجموع المنفصل يمنع انحراف الأعمدة */
   .ora-aging-block > .si-table-wrap .ora-aging-table tfoot{display:none!important}
@@ -1431,7 +1443,7 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
                 <span>عدد العملاء: <strong>${Number(b.customer_count || rows.length)}</strong></span>
               </p>
             </header>
-            <div class="si-table-wrap"><table class="ora-aging-table">
+            <div class="si-table-wrap"><table class="ora-aging-table js-sortable-report" data-no-default-sort="1">
               <colgroup>
                 <col class="ora-aging-seq">
                 <col class="ora-aging-cust">
@@ -1439,19 +1451,19 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
                 <col span="5">
               </colgroup>
               <thead><tr>
-                <th class="ora-vhead ora-aging-seq">#</th>
-                <th class="ora-vhead">اسم العميل</th>
-                <th class="ora-vhead">المندوب</th>
-                <th class="ora-vhead">0 – 30 يوم</th>
-                <th class="ora-vhead">31 – 60 يوم</th>
-                <th class="ora-vhead">61 – 90 يوم</th>
-                <th class="ora-vhead">أكثر من 90 يوم</th>
-                <th class="ora-vhead">الذمم المستحقة</th>
+                <th class="ora-vhead ora-aging-seq js-sort-th" data-sort="seq" data-sort-type="number" title="ترتيب حسب الرقم">#</th>
+                <th class="ora-vhead js-sort-th" data-sort="customer" data-sort-type="text" title="ترتيب حسب اسم العميل">اسم العميل</th>
+                <th class="ora-vhead js-sort-th" data-sort="rep" data-sort-type="text" title="ترتيب حسب المندوب">المندوب</th>
+                <th class="ora-vhead js-sort-th" data-sort="d0" data-sort-type="number" title="ترتيب حسب 0 – 30 يوم">0 – 30 يوم</th>
+                <th class="ora-vhead js-sort-th" data-sort="d31" data-sort-type="number" title="ترتيب حسب 31 – 60 يوم">31 – 60 يوم</th>
+                <th class="ora-vhead js-sort-th" data-sort="d61" data-sort-type="number" title="ترتيب حسب 61 – 90 يوم">61 – 90 يوم</th>
+                <th class="ora-vhead js-sort-th" data-sort="d90" data-sort-type="number" title="ترتيب حسب أكثر من 90 يوم">أكثر من 90 يوم</th>
+                <th class="ora-vhead js-sort-th" data-sort="total" data-sort-type="number" title="ترتيب حسب الذمم المستحقة">الذمم المستحقة</th>
               </tr></thead>
               <tbody>${
                 rows
-                  .map((r, i) => `<tr>
-                  <td class="si-num ora-aging-seq">${i + 1}</td>
+                  .map((r, i) => `<tr data-sort-row data-sort-seq="${i + 1}" data-sort-customer="${esc(r.customer_name || '')}" data-sort-rep="${esc(r.sales_rep_name || 'غير معروف')}" data-sort-d0="${Number(r.d0_30) || 0}" data-sort-d31="${Number(r.d31_60) || 0}" data-sort-d61="${Number(r.d61_90) || 0}" data-sort-d90="${Number(r.d90_plus) || 0}" data-sort-total="${Number(r.total) || 0}">
+                  <td class="si-num ora-aging-seq col-seq">${i + 1}</td>
                   <td class="ora-aging-cust">${esc(r.customer_name || '')}</td>
                   <td>${esc(r.sales_rep_name || 'غير معروف')}</td>
                   <td class="si-num" dir="ltr">${money(r.d0_30)}</td>
