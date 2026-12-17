@@ -398,6 +398,7 @@
       '.ora-aging-table tbody tr:nth-child(even) td{background:#f8fafc!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.ora-aging-table tfoot td,.ora-aging-table tr.ora-aging-total td{background:#eef2f7!important;font-weight:800;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.ora-aging-table td.ora-aging-cust{font-weight:700;text-align:right}' +
+      '.ora-aging-table th.ora-aging-seq,.ora-aging-table td.ora-aging-seq{width:1%!important;max-width:1.8rem!important;padding:2px!important;white-space:nowrap;text-align:center}' +
       'thead{display:table-header-group}' +
       'tfoot{display:table-row-group}' +
       'tbody{display:table-row-group}' +

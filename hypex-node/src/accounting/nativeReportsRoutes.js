@@ -1172,6 +1172,11 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
 }
 .ora-aging-table td.si-num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
 .ora-aging-table td.ora-aging-cust{text-align:right;font-weight:700}
+.ora-aging-table th.ora-aging-seq,
+.ora-aging-table td.ora-aging-seq{
+  width:1%;max-width:2.6rem;min-width:1.6rem;padding-inline:.3rem!important;
+  white-space:nowrap;text-align:center;vertical-align:middle;
+}
 .ora-aging-cust-title{
   margin:0;padding:.55rem .75rem;background:linear-gradient(90deg,#dbe7f5 0%,#f8fafc 70%);
   border:1px solid #94a3b8;border-right:4px solid #1a4480;border-bottom:0;border-radius:4px 4px 0 0;
@@ -1196,6 +1201,7 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
     border:1px solid #334155!important;padding:3px 4px!important;font-size:8pt!important;
   }
   .ora-aging-table td{border:1px solid #64748b!important;padding:3px 4px!important;color:#000!important}
+  .ora-aging-table th.ora-aging-seq,.ora-aging-table td.ora-aging-seq{width:1%!important;max-width:1.8rem!important;padding-inline:2px!important}
   .ora-aging-table tbody tr:nth-child(odd) td{background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .ora-aging-table tbody tr:nth-child(even) td{background:#f8fafc!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .ora-aging-table tfoot td,.ora-aging-table tr.ora-aging-total td{
@@ -1307,6 +1313,11 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
 }
 .ora-aging-table td.si-num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
 .ora-aging-table td.ora-aging-cust{text-align:right;font-weight:700}
+.ora-aging-table th.ora-aging-seq,
+.ora-aging-table td.ora-aging-seq{
+  width:1%;max-width:2.6rem;min-width:1.6rem;padding-inline:.3rem!important;
+  white-space:nowrap;text-align:center;vertical-align:middle;
+}
 .ora-aging-cust-title{
   margin:0;padding:.55rem .75rem;background:linear-gradient(90deg,#dbe7f5 0%,#f8fafc 70%);
   border:1px solid #94a3b8;border-right:4px solid #1a4480;border-bottom:0;border-radius:4px 4px 0 0;
@@ -1331,6 +1342,7 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
     border:1px solid #334155!important;padding:3px 4px!important;font-size:8pt!important;
   }
   .ora-aging-table td{border:1px solid #64748b!important;padding:3px 4px!important;color:#000!important}
+  .ora-aging-table th.ora-aging-seq,.ora-aging-table td.ora-aging-seq{width:1%!important;max-width:1.8rem!important;padding-inline:2px!important}
   .ora-aging-table tbody tr:nth-child(odd) td{background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .ora-aging-table tbody tr:nth-child(even) td{background:#f8fafc!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .ora-aging-table tfoot td,.ora-aging-table tr.ora-aging-total td{
@@ -1353,7 +1365,7 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
             </header>
             <div class="si-table-wrap"><table class="ora-aging-table">
               <thead><tr>
-                <th class="ora-vhead">#</th>
+                <th class="ora-vhead ora-aging-seq">#</th>
                 <th class="ora-vhead">اسم العميل</th>
                 <th class="ora-vhead">المندوب</th>
                 <th class="ora-vhead">0 – 30 يوم</th>
@@ -1365,7 +1377,7 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
               <tbody>${
                 rows
                   .map((r, i) => `<tr>
-                  <td class="si-num">${i + 1}</td>
+                  <td class="si-num ora-aging-seq">${i + 1}</td>
                   <td class="ora-aging-cust">${esc(r.customer_name || '')}</td>
                   <td>${esc(r.sales_rep_name || 'غير معروف')}</td>
                   <td class="si-num" dir="ltr">${money(r.d0_30)}</td>
