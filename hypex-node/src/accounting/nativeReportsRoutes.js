@@ -1178,9 +1178,6 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
   border-top:2px solid #1e3a5f!important;
 }
 @media screen{
-  .ora-aging-table thead th,.ora-aging-table th.ora-vhead{
-    position:sticky;top:0;z-index:4;
-  }
   /* tfoot داخل الجدول للطباعة فقط — شريط المجموع المنفصل يمنع انحراف الأعمدة */
   .ora-aging-block > .si-table-wrap .ora-aging-table tfoot{display:none!important}
   .ora-aging-totals-dock{
@@ -1359,9 +1356,6 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
   border-top:2px solid #1e3a5f!important;
 }
 @media screen{
-  .ora-aging-table thead th,.ora-aging-table th.ora-vhead{
-    position:sticky;top:0;z-index:4;
-  }
   /* tfoot داخل الجدول للطباعة فقط — شريط المجموع المنفصل يمنع انحراف الأعمدة */
   .ora-aging-block > .si-table-wrap .ora-aging-table tfoot{display:none!important}
   .ora-aging-totals-dock{
