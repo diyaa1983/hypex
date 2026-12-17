@@ -397,8 +397,8 @@
       '.ora-aging-table tbody tr:nth-child(odd) td{background:#fff!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.ora-aging-table tbody tr:nth-child(even) td{background:#f8fafc!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.ora-aging-table tfoot td,.ora-aging-table tr.ora-aging-total td{background:#eef2f7!important;font-weight:800;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      '.ora-aging-table td.ora-aging-cust{font-weight:700;text-align:right}' +
-      '.ora-aging-table{table-layout:fixed!important}.ora-aging-table col.ora-aging-seq{width:1.6rem!important}.ora-aging-table th.ora-aging-seq,.ora-aging-table td.ora-aging-seq{width:1.6rem!important;max-width:1.6rem!important;min-width:1.6rem!important;padding:2px!important;white-space:nowrap;text-align:center;overflow:hidden}' +
+      '.ora-aging-table td.ora-aging-cust{font-weight:700;text-align:right;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}' +
+      '.ora-aging-table{table-layout:fixed!important;width:100%!important}.ora-aging-table col.ora-aging-seq{width:1.5rem!important}.ora-aging-table col.ora-aging-cust{width:36%!important}.ora-aging-table col.ora-aging-rep{width:11%!important}.ora-aging-table th.ora-aging-seq,.ora-aging-table td.ora-aging-seq{width:1.6rem!important;max-width:1.6rem!important;min-width:1.6rem!important;padding:2px!important;white-space:nowrap;text-align:center;overflow:hidden}' +
       'thead{display:table-header-group}' +
       'tfoot{display:table-row-group}' +
       'tbody{display:table-row-group}' +
