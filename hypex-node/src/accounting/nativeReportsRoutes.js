@@ -1146,11 +1146,8 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
 .ora-aging-block .si-table-wrap,
 .ora-aging-detail-block .si-table-wrap,
 .ora-aging-print .si-table-wrap{
-  overflow:auto!important;max-height:min(68vh,780px)!important;height:auto!important;
+  overflow:visible!important;max-height:none!important;height:auto!important;
   border:0;margin:0;border-radius:0;
-}
-.ora-aging-detail-block .si-table-wrap{
-  overflow:visible!important;max-height:none!important;
 }
 .ora-aging-table{
   width:100%;border-collapse:collapse!important;border-spacing:0!important;
@@ -1324,11 +1321,8 @@ router.get(['/accounting/reports/oracle-receivables-aging', '/accounting/reports
 .ora-aging-block .si-table-wrap,
 .ora-aging-detail-block .si-table-wrap,
 .ora-aging-print .si-table-wrap{
-  overflow:auto!important;max-height:min(68vh,780px)!important;height:auto!important;
+  overflow:visible!important;max-height:none!important;height:auto!important;
   border:0;margin:0;border-radius:0;
-}
-.ora-aging-detail-block .si-table-wrap{
-  overflow:visible!important;max-height:none!important;
 }
 .ora-aging-table{
   width:100%;border-collapse:collapse!important;border-spacing:0!important;

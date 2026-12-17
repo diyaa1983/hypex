@@ -86,22 +86,11 @@ tr.is-locked td {
   height: auto !important;
 }
 .ar-report .ora-aging-print .si-table-wrap,
-.ar-report .ora-aging-block .si-table-wrap {
-  max-height: min(68vh, 780px) !important;
-  overflow: auto !important;
-  height: auto !important;
-}
+.ar-report .ora-aging-block .si-table-wrap,
 .ar-report .ora-aging-detail-block .si-table-wrap {
   max-height: none !important;
   overflow: visible !important;
   height: auto !important;
-}
-@media print {
-  .ar-report .ora-aging-print .si-table-wrap,
-  .ar-report .ora-aging-block .si-table-wrap {
-    max-height: none !important;
-    overflow: visible !important;
-  }
 }
 .ar-report .ora-aging-table tfoot,
 .ar-report .ora-aging-table tfoot tr {
