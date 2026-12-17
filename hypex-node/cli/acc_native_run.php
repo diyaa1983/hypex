@@ -595,8 +595,15 @@ try {
             }
             $customerAccs = array_values(array_unique($customerAccs));
         }
+        $payKind = strtolower(trim((string) ($payload['pay_kind'] ?? 'all')));
+        if (!in_array($payKind, ['all', 'cash', 'check', 'cheque'], true)) {
+            $payKind = 'all';
+        }
+        if ($payKind === 'cheque') {
+            $payKind = 'check';
+        }
         try {
-            $result = oracle_fetch_rep_collections($from, $to, $repFrom, $repTo, $compNum, $repIds, $customerAccs);
+            $result = oracle_fetch_rep_collections($from, $to, $repFrom, $repTo, $compNum, $repIds, $customerAccs, $payKind);
             cli_out(is_array($result) ? $result : ['ok' => false, 'error' => 'استجابة غير صالحة']);
         } catch (Throwable $e) {
             cli_out(['ok' => false, 'error' => $e->getMessage() ?: 'تعذر الاتصال بـ Oracle.'], 1);

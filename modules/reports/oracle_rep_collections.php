@@ -40,6 +40,13 @@ usort(
 );
 
 $salesRepId = (int) ($_GET['sales_rep_id'] ?? 0);
+$payKind = strtolower(trim((string) ($_GET['pay_kind'] ?? 'all')));
+if ($payKind === 'cheque') {
+    $payKind = 'check';
+}
+if (!in_array($payKind, ['all', 'cash', 'check'], true)) {
+    $payKind = 'all';
+}
 $from = trim((string) ($_GET['from'] ?? ''));
 $to = trim((string) ($_GET['to'] ?? ''));
 if ($from === '') {
@@ -94,7 +101,7 @@ if ($submitted) {
             $repName = $oraNameByMan[$salesRepId] ?? ('مندوب ' . $salesRepId);
         }
         $repFrom = $salesRepId > 0 ? $salesRepId : null;
-        $result = oracle_fetch_rep_collections($from, $to, $repFrom, $repFrom, 1);
+        $result = oracle_fetch_rep_collections($from, $to, $repFrom, $repFrom, 1, null, null, $payKind);
         if (empty($result['ok'])) {
             $err = (string) ($result['message'] ?? 'تعذر الاستعلام من Oracle.');
         } else {
@@ -147,7 +154,14 @@ $scCssUrl = app_url('assets/css/hx-shortcuts.css') . (is_file($scCssPath) ? '?v=
                     <div class="report-cust-pick-list" data-rep-list hidden></div>
                 </div>
             </label>
-            <label class="field">
+            <label>نوع القبض
+    <select name="pay_kind">
+      <option value="all"<?= $payKind === 'all' ? ' selected' : '' ?>>كلاهما</option>
+      <option value="cash"<?= $payKind === 'cash' ? ' selected' : '' ?>>نقدي</option>
+      <option value="check"<?= $payKind === 'check' ? ' selected' : '' ?>>شيكات</option>
+    </select>
+  </label>
+  <label class="field">
                 <span class="field-label">من تاريخ *</span>
                 <input class="input js-date-dmy" type="text" name="from" value="<?= esc($fmtDmy($from)) ?>"
                        placeholder="يوم-شهر-سنة" dir="ltr" autocomplete="off" inputmode="numeric" required>

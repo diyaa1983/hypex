@@ -3437,6 +3437,11 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
   const toIso = parseDateToIso(toQ) || (/^\d{4}-\d{2}-\d{2}$/.test(toQ) ? toQ : todayIso());
   const salesRepIds = parseSalesRepIdsQuery(req.query);
   const customerIds = parseCustomerIdsQuery(req.query);
+  let payKind = String(req.query.pay_kind || 'all').trim().toLowerCase();
+  if (payKind === 'cheque') payKind = 'check';
+  if (!['all', 'cash', 'check'].includes(payKind)) payKind = 'all';
+  const payKindLabel =
+    payKind === 'cash' ? 'نقدي' : payKind === 'check' ? 'شيكات' : 'كلاهما';
   const run =
     String(req.query.run || '') === '1' ||
     salesRepIds.length > 0 ||
@@ -3530,6 +3535,7 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
         payload.rep_ids = salesRepIds;
       }
       if (customerAccs.length) payload.customer_accs = customerAccs;
+      if (payKind !== 'all') payload.pay_kind = payKind;
 
       const data = await accNative.run('oracle_rep_collections', uid, payload);
       if (!data || data.ok === false) {
@@ -3677,7 +3683,7 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
         }
       </style>` +
       blocks +
-      `<p style="margin:.5rem 0 0;font-weight:800">الإجمالي (${esc(totals.count || rows.length)} حركة): <span dir="ltr">${esc(
+      `<p style="margin:.5rem 0 0;font-weight:800">الإجمالي — ${esc(payKindLabel)} (${esc(totals.count || rows.length)} حركة): <span dir="ltr">${esc(
         fmtAmt(totals.amount || 0)
       )}</span></p>`;
   } else {
@@ -3709,6 +3715,7 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
         .si-report-page.ora-coll-chrome #hx-coll-filter .hx-visits-f--customer { flex:0 1 12rem;min-width:10rem;max-width:14rem; }
         .si-report-page.ora-coll-chrome #hx-coll-filter .hx-visits-f--from,
         .si-report-page.ora-coll-chrome #hx-coll-filter .hx-visits-f--to { flex:0 0 9.5rem;width:9.5rem; }
+        .si-report-page.ora-coll-chrome #hx-coll-filter .hx-visits-f--pay { flex:0 0 8.5rem;width:8.5rem; }
         .si-report-page.ora-coll-chrome #hx-coll-filter .si-field,
         .si-report-page.ora-coll-chrome #hx-coll-filter .hx-smart-cust-toggle {
           height:2.2rem;min-height:2.2rem;box-sizing:border-box;
@@ -3773,7 +3780,7 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
           { label: 'تقرير الزيارات', href: '/sales-reps/reports/visits' },
         ],
       })}
-      <p class="muted no-print ora-report-sticky-note">البيانات من Oracle · مثل تقرير Forms «كشف تحصيلات المندوبين».</p>
+      <p class="muted no-print ora-report-sticky-note">البيانات من Oracle · مثل تقرير Forms «كشف تحصيلات المندوبين» · نوع القبض: ${esc(payKindLabel)}.</p>
       <div class="si-rail no-print ora-rep-filter-rail">
         <form id="hx-coll-filter" method="get" action="${esc(BASE)}" class="si-search report-sales-filters ora-filter-row hx-visits-filters hx-coll-filters" data-app-busy-msg="جاري تحميل التحصيلات…">
           <input type="hidden" name="run" value="1" />
@@ -3840,6 +3847,14 @@ router.get('/sales-reps/reports/oracle-collections', async (req, res) => {
               <script type="application/json" id="hx-coll-customers-json">${customersJson}</script>
             </div>
           </div>
+          <label class="hx-visits-f hx-visits-f--pay">
+            <span class="hx-visits-f-label">نوع القبض</span>
+            <select class="si-field" name="pay_kind" id="hx-coll-pay-kind">
+              <option value="all"${payKind === 'all' ? ' selected' : ''}>كلاهما</option>
+              <option value="cash"${payKind === 'cash' ? ' selected' : ''}>نقدي</option>
+              <option value="check"${payKind === 'check' ? ' selected' : ''}>شيكات</option>
+            </select>
+          </label>
           <label class="hx-visits-f hx-visits-f--from">
             <span class="hx-visits-f-label">من تاريخ</span>
             <input class="si-field js-date-dmy" type="text" name="from" value="${esc(isoToDmy(fromIso))}"

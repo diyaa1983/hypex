@@ -251,7 +251,9 @@ function oracle_rep_collections_rep_expr(
 /**
  * @param list<int>|null $repIds أرقام مناديب محددة (checkbox) — إن وُجدت تُفضَّل على النطاق
  * @param list<string>|null $customerAccs أرقام حسابات العملاء في Oracle (أو الكل إن فارغ)
+ * @param string $payKind all|cash|check — كلاهما / نقدي / شيكات
  */
+
 function oracle_fetch_rep_collections(
     string $dateFrom,
     string $dateTo,
@@ -259,7 +261,8 @@ function oracle_fetch_rep_collections(
     ?int $repTo = null,
     ?int $compNum = null,
     ?array $repIds = null,
-    ?array $customerAccs = null
+    ?array $customerAccs = null,
+    string $payKind = 'all'
 ): array {
     $empty = [
         'ok' => false,
@@ -276,6 +279,13 @@ function oracle_fetch_rep_collections(
         $empty['message'] = 'تاريخ البداية/النهاية غير صالح.';
 
         return $empty;
+    }
+    $payKind = strtolower(trim($payKind));
+    if (!in_array($payKind, ['all', 'cash', 'check', 'cheque'], true)) {
+        $payKind = 'all';
+    }
+    if ($payKind === 'cheque') {
+        $payKind = 'check';
     }
     if ($dateFrom > $dateTo) {
         $empty['message'] = 'تاريخ البداية يجب أن يكون قبل أو يساوي تاريخ النهاية.';
@@ -946,6 +956,12 @@ function oracle_fetch_rep_collections(
         if ($rcvType !== 'قبض شيك') {
             $rcvType = 'قبض نقدي';
         }
+        if ($payKind === 'cash' && $rcvType !== 'قبض نقدي') {
+            continue;
+        }
+        if ($payKind === 'check' && $rcvType !== 'قبض شيك') {
+            continue;
+        }
         $acc = trim((string) oracle_statement_row_val($r, 'CUSTOMER_ACC'));
         $chqNo = trim((string) oracle_statement_row_val($r, 'CHQ_NUM'));
         $amt = round((float) oracle_statement_row_val($r, 'amount'), 3);
@@ -1024,6 +1040,7 @@ function oracle_fetch_rep_collections(
             'rep_to' => $rt,
             'rep_ids' => $repIdList,
             'customer_accs' => $custAccList,
+            'pay_kind' => $payKind,
             'comp_num' => $useComp,
             'rep_key' => $cfg['rep_key'],
             'effective_rep_key' => $effectiveRepKey,
