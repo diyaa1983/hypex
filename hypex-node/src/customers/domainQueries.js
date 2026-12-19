@@ -18,6 +18,7 @@ function customerListWhere({
   salesRepId = 0,
   oraclePendingOnly = false,
   linkedOnly = false,
+  unlinkedOnly = false,
 } = {}) {
   const where = ['1=1'];
   const params = [];
@@ -42,7 +43,15 @@ function customerListWhere({
     where.push('c.region_id = ?');
     params.push(regionId);
   }
-  if (salesRepId > 0) {
+  if (unlinkedOnly) {
+    where.push(`(
+      (c.sales_rep_id IS NULL OR c.sales_rep_id <= 0)
+      AND NOT EXISTS (
+        SELECT 1 FROM crm_customer_sales_rep csr
+        WHERE csr.customer_id = c.id
+      )
+    )`);
+  } else if (salesRepId > 0) {
     where.push(`(
       c.sales_rep_id = ?
       OR EXISTS (
@@ -101,6 +110,7 @@ async function listCustomers({
   salesRepId = 0,
   oraclePendingOnly = false,
   linkedOnly = false,
+  unlinkedOnly = false,
   limit = 10000,
 } = {}) {
   const { where, params } = customerListWhere({
@@ -110,6 +120,7 @@ async function listCustomers({
     salesRepId,
     oraclePendingOnly,
     linkedOnly,
+    unlinkedOnly,
   });
   const cap = Math.min(20000, Math.max(1, Number(limit) || 10000));
   return safeQuery(

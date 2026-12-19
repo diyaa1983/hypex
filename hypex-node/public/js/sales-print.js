@@ -388,7 +388,7 @@
       repTable +
       oraYearComparePrintCss() +
       'th{background:#e2e8f0;font-weight:800}' +
-      /* أعمار الذمم Oracle — نفس ألوان مجاميع المندوبين */ +
+      '.cust-list-print .si-table-wrap,.cust-list-print .cust-list-scroll{max-height:none!important;height:auto!important;overflow:visible!important}' +      '.cust-list-print table th:last-child,.cust-list-print table td:last-child{display:none!important}' +      '.cust-list-print tr[hidden]{display:none!important}' +      '.cust-list-print table{width:100%;border-collapse:collapse;font-size:8pt}' +      '.cust-list-print th,.cust-list-print td{border:1px solid #94a3b8;padding:3px 4px}' +            /* أعمار الذمم Oracle — نفس ألوان مجاميع المندوبين */ +
       '.ora-aging-head,.ora-aging-cust-title{background:linear-gradient(90deg,#dbe7f5 0%,#f8fafc 70%)!important;border:1px solid #94a3b8!important;border-right:4px solid #1a4480!important;padding:6px 8px!important;margin:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.ora-aging-who{font:800 11pt Arial,Helvetica,sans-serif;color:#0f172a;margin:0 0 2px}' +
       '.ora-aging-print-meta{font:700 8.5pt Arial,Helvetica,sans-serif;color:#000;margin:0}' +
@@ -496,7 +496,7 @@
   function wantsLandscapePrint(content) {
     var c = String(content || '');
     if (
-      /si-report-visits|si-report-tours|si-report-detailed|data-hx-print-landscape|ora-year-compare|ora-summary-pick|report_oracle_rep_item_sales|report_oracle_rep_cat_totals|report_oracle_all_reps|report_oracle_invoices|report_oracle_item_moves|report_oracle_receivables_aging|ora-aging-print|ora-aging-table/.test(
+      /si-report-visits|si-report-tours|si-report-detailed|data-hx-print-landscape|ora-year-compare|ora-summary-pick|report_oracle_rep_item_sales|report_oracle_rep_cat_totals|report_oracle_all_reps|report_oracle_invoices|report_oracle_item_moves|report_oracle_receivables_aging|ora-aging-print|ora-aging-table|cust-list-print/.test(
         c
       )
     ) {
@@ -511,6 +511,7 @@
     if (/\/sales\/reports\/oracle-invoices/.test(p)) return true;
     if (/\/sales\/reports\/oracle-item-moves/.test(p)) return true;
     if (/\/accounting\/reports\/oracle-receivables-aging/.test(p)) return true;
+    if (/\/customers\/list/.test(p)) return true;
     if (/\/accounting\/reports\/oracle_receivables_aging/.test(p)) return true;
     return !!document.querySelector(
       '.si-report-visits, .si-report-tours, [data-hx-print-landscape="1"], [data-report-route="report_oracle_rep_item_sales"], [data-report-route="report_oracle_rep_cat_totals"], [data-report-route="report_oracle_all_reps"], [data-report-route="report_oracle_invoices"], [data-report-route="report_oracle_item_moves"], [data-report-route="report_oracle_receivables_aging"], .ora-aging-print'

@@ -131,7 +131,9 @@ function listPage(res, user, opts) {
     <div class="si-stage">
       ${ui.hero({ mark, kicker: KICKER, title, subtitle, actions })}
       ${filtersHtml || (searchPath ? ui.railSearch(searchPath, qVal) : '')}
+      <div class="si-print-area cust-list-print">
       ${ui.tableSurface(title, `${count} صف`, headers, rowsHtml, tableClass, wrapClass)}
+      </div>
       ${extraHtml}
     </div>`;
   res.send(ui.salesPage({ user, title, bodyHtml: body }));
@@ -189,8 +191,12 @@ function customerListQueryString(src = {}) {
   if (String(src.hide_unlinked || '') === '1') p.set('hide_unlinked', '1');
   const customerId = Number(src.customer_id || 0) || 0;
   if (customerId > 0) p.set('customer_id', String(customerId));
-  const salesRepId = Number(src.sales_rep_id || 0) || 0;
-  if (salesRepId > 0) p.set('sales_rep_id', String(salesRepId));
+  const salesRepQ = String(src.sales_rep_id || '').trim();
+  if (salesRepQ === '-1') p.set('sales_rep_id', '-1');
+  else {
+    const salesRepId = Number(salesRepQ) || 0;
+    if (salesRepId > 0) p.set('sales_rep_id', String(salesRepId));
+  }
   return p.toString();
 }
 
@@ -245,18 +251,22 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
   const qv = String(req.query.q || '');
   const showAll = String(req.query.all || '') === '1';
   const oraclePending = String(req.query.oracle_pending || '') === '1';
-  const hideUnlinked = String(req.query.hide_unlinked || '') === '1';
+  let hideUnlinked = String(req.query.hide_unlinked || '') === '1';
   const regionId = Number(req.query.region_id || 0) || 0;
   const customerId = Number(req.query.customer_id || 0) || 0;
-  const salesRepId = Number(req.query.sales_rep_id || 0) || 0;
+  const salesRepQ = String(req.query.sales_rep_id || '').trim();
+  const unlinkedRep = salesRepQ === '-1';
+  const salesRepId = unlinkedRep ? -1 : Number(salesRepQ) || 0;
+  if (unlinkedRep) hideUnlinked = false;
   const [regions, reps] = await Promise.all([q.regionOptions(), q.salesRepOptions()]);
   const filter = {
     q: '',
     activeOnly: !showAll,
     regionId,
-    salesRepId,
+    salesRepId: unlinkedRep ? 0 : salesRepId,
     oraclePendingOnly: oraclePending,
     linkedOnly: hideUnlinked,
+    unlinkedOnly: unlinkedRep,
   };
   const [rows, total] = await Promise.all([
     q.listCustomers({ ...filter, limit: 20000 }),
@@ -308,6 +318,7 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
           <span style="font-size:.72rem;font-weight:700;color:#5c6578;padding-inline:.25rem">المندوب</span>
           <select name="sales_rep_id" class="si-field" style="min-height:2.1rem;width:auto;min-width:11rem">
             <option value="0">كل المندوبين</option>
+            <option value="-1" ${salesRepId === -1 ? 'selected' : ''}>غير مربوطين بمندوب</option>
             ${repOpts}
           </select>
         </label>
@@ -408,6 +419,11 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
       .si-table--lined th.js-sort-th:hover{color:#1a4480;background:#dde6f5}
       .si-table--lined th.js-sort-th.is-sort-asc::after{content:' ▲';font-size:.65em;opacity:.85}
       .si-table--lined th.js-sort-th.is-sort-desc::after{content:' ▼';font-size:.65em;opacity:.85}
+      @media print {
+        .cust-list-print .si-table-wrap.cust-list-scroll{height:auto!important;max-height:none!important;overflow:visible!important}
+        .cust-list-print table th:last-child,.cust-list-print table td:last-child{display:none!important}
+        .cust-list-print tr[hidden]{display:none!important}
+      }
     </style>
     <script src="/assets/js/report-sales-table-sort.js"></script>
     <script>
@@ -461,12 +477,13 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
           if (region && region.value && region.value !== '0') u.searchParams.set('region_id', region.value);
           var rep = form.querySelector('[name="sales_rep_id"]');
           if (rep && rep.value && rep.value !== '0') u.searchParams.set('sales_rep_id', rep.value);
+          if (rep && rep.value === '-1') u.searchParams.set('sales_rep_id', '-1');
           var all = form.querySelector('[name="all"]');
           if (all && all.checked) u.searchParams.set('all', '1');
           var ora = form.querySelector('[name="oracle_pending"]');
           if (ora && ora.checked) u.searchParams.set('oracle_pending', '1');
           var hideUn = form.querySelector('[name="hide_unlinked"]');
-          if (hideUn && hideUn.checked) u.searchParams.set('hide_unlinked', '1');
+          if (hideUn && hideUn.checked && !(rep && rep.value === '-1')) u.searchParams.set('hide_unlinked', '1');
           return u.pathname + u.search;
         }
         function persist() {
@@ -563,9 +580,43 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
         });
         if ((qInput && qInput.value) || pickedId() > 0) applyFilter();
         persist();
+        var excelBtn = document.getElementById('ora-excel-btn');
+        if (excelBtn && excelBtn.dataset.custListExcel !== '1') {
+          excelBtn.dataset.custListExcel = '1';
+          excelBtn.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            var tbl = document.querySelector('.cust-list-print table, .si-table--lined');
+            if (!tbl) return;
+            var lines = [];
+            var heads = [];
+            tbl.querySelectorAll('thead th').forEach(function (th, i, arr) {
+              if (i === arr.length - 1) return;
+              heads.push('"' + String(th.textContent || '').replace(/"/g, '""').trim() + '"');
+            });
+            lines.push(heads.join(','));
+            tbl.querySelectorAll('tbody tr').forEach(function (tr) {
+              if (tr.hidden || tr.querySelector('td.empty')) return;
+              var cells = [];
+              var tds = tr.querySelectorAll('td');
+              for (var i = 0; i < tds.length - 1; i++) {
+                cells.push('"' + String(tds[i].textContent || '').replace(/\s+/g, ' ').replace(/"/g, '""').trim() + '"');
+              }
+              if (cells.length) lines.push(cells.join(','));
+            });
+            var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'customers_list.csv';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (e) {} a.remove(); }, 2000);
+          });
+        }
       })();
     </script>`,
     extraActions: [
+      ui.printAction(),
+      ui.excelAction(),
       {
         label: '＋ عميل جديد',
         href: '/customers/new',
