@@ -63,7 +63,31 @@ function oracle_receivables_aging_hypex_rep_ids_for_man(PDO $pdo, int $manNum): 
     return array_values($ids);
 }
 
-function oracle_receivables_aging_list_customers(PDO $pdo, int $customerId, int $salesRepId): array
+
+/**
+ * @param mixed $raw
+ * @return list<int>
+ */
+function oracle_receivables_aging_id_list($raw): array
+{
+    if ($raw === null || $raw === '' || $raw === 0 || $raw === '0') {
+        return [];
+    }
+    if (!is_array($raw)) {
+        $raw = [$raw];
+    }
+    $out = [];
+    foreach ($raw as $v) {
+        $n = (int) $v;
+        if ($n > 0) {
+            $out[$n] = $n;
+        }
+    }
+
+    return array_values($out);
+}
+
+function oracle_receivables_aging_list_customers(PDO $pdo, $customerId, $salesRepId): array
 {
     try {
         oracle_customer_schema_ensure($pdo);
@@ -81,15 +105,29 @@ function oracle_receivables_aging_list_customers(PDO $pdo, int $customerId, int 
                 OR c.code LIKE '112%'
               )";
     $params = [];
-    if ($customerId > 0) {
-        $sql .= ' AND c.id = ?';
-        $params[] = $customerId;
+    $customerIds = oracle_receivables_aging_id_list($customerId);
+    $manNums = oracle_receivables_aging_id_list($salesRepId);
+    if ($customerIds !== []) {
+        $ph = implode(',', array_fill(0, count($customerIds), '?'));
+        $sql .= " AND c.id IN ($ph)";
+        foreach ($customerIds as $cid) {
+            $params[] = $cid;
+        }
     }
-    if ($salesRepId > 0) {
+    if ($manNums !== []) {
         // sales_rep_id = MAN_NUM من قائمة Oracle.
         // نفلتر بربط العميل الحالي في هايبكس (مندوب أساسي أو متعدد)،
         // ثم نحسب كل ذمم حساب Oracle للعميل (حتى لو نشأت مع مندوب سابق).
-        $repIds = oracle_receivables_aging_hypex_rep_ids_for_man($pdo, $salesRepId);
+        $repIds = [];
+        foreach ($manNums as $man) {
+            foreach (oracle_receivables_aging_hypex_rep_ids_for_man($pdo, (int) $man) as $rid) {
+                $rid = (int) $rid;
+                if ($rid > 0) {
+                    $repIds[$rid] = $rid;
+                }
+            }
+        }
+        $repIds = array_values($repIds);
         if ($repIds === []) {
             return [];
         }
@@ -309,8 +347,8 @@ function oracle_receivables_aging_buckets_from_movements(array $movements, strin
  */
 function oracle_report_receivables_aging_build(PDO $pdo, array $filters): array
 {
-    $customerId = max(0, (int) ($filters['customer_id'] ?? 0));
-    $salesRepId = max(0, (int) ($filters['sales_rep_id'] ?? 0));
+    $customerId = $filters['customer_ids'] ?? ($filters['customer_id'] ?? 0);
+    $salesRepId = $filters['sales_rep_ids'] ?? ($filters['sales_rep_id'] ?? 0);
     $asOf = trim((string) ($filters['as_of'] ?? ''));
     $mode = strtolower(trim((string) ($filters['mode'] ?? 'summary')));
     if ($mode !== 'detail') {

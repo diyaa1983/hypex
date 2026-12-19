@@ -275,10 +275,34 @@ try {
     if ($action === 'oracle_receivables_aging') {
         require_once app_path('includes/oracle_receivables_aging_report.php');
         $asOf = p_iso($payload['as_of'] ?? $to, $to);
+        $custIds = [];
+        $rawCust = $payload['customer_ids'] ?? ($payload['customer_id'] ?? []);
+        if (!is_array($rawCust)) {
+            $rawCust = [$rawCust];
+        }
+        foreach ($rawCust as $cid) {
+            $n = (int) $cid;
+            if ($n > 0) {
+                $custIds[$n] = $n;
+            }
+        }
+        $repIds = [];
+        $rawRep = $payload['sales_rep_ids'] ?? ($payload['sales_rep_id'] ?? []);
+        if (!is_array($rawRep)) {
+            $rawRep = [$rawRep];
+        }
+        foreach ($rawRep as $rid) {
+            $n = (int) $rid;
+            if ($n > 0) {
+                $repIds[$n] = $n;
+            }
+        }
         $filters = [
             'as_of' => $asOf,
-            'customer_id' => (int) ($payload['customer_id'] ?? 0),
-            'sales_rep_id' => (int) ($payload['sales_rep_id'] ?? 0),
+            'customer_id' => count($custIds) === 1 ? (int) array_values($custIds)[0] : 0,
+            'sales_rep_id' => count($repIds) === 1 ? (int) array_values($repIds)[0] : 0,
+            'customer_ids' => array_values($custIds),
+            'sales_rep_ids' => array_values($repIds),
             'mode' => in_array(($payload['mode'] ?? 'summary'), ['summary', 'detail'], true)
                 ? (string) $payload['mode']
                 : 'summary',

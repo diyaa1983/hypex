@@ -268,10 +268,51 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
     linkedOnly: hideUnlinked,
     unlinkedOnly: unlinkedRep,
   };
+  const wantExcel = String(req.query.excel || '') === '1';
+  const exportFilter = wantExcel ? { ...filter, q: qv } : filter;
   const [rows, total] = await Promise.all([
-    q.listCustomers({ ...filter, limit: 20000 }),
-    q.countCustomers(filter),
+    q.listCustomers({ ...exportFilter, limit: 20000 }),
+    q.countCustomers(exportFilter),
   ]);
+
+  if (wantExcel) {
+    let exportRows = rows;
+    if (customerId > 0) exportRows = rows.filter((r) => Number(r.id) === customerId);
+    const payLabels = {
+      cash_with_vehicle: 'كاش مع السيارة',
+      cash_with_rep: 'نقدي مع المندوب',
+      credit: 'ذمم',
+    };
+    const table = [
+      ['الرمز', 'الاسم', 'فترة السداد', 'الهاتف', 'المنطقة', 'العنوان', 'المندوب', 'الحالة'],
+    ];
+    exportRows.forEach((r) => {
+      const oraKey = String(r.oracle_key || '').trim();
+      const pending =
+        oraKey === '' ||
+        Number(r.oracle_pending) === 1 ||
+        String(r.code || '').startsWith('P-');
+      const pay = payLabels[String(r.payment_period || '')] || '';
+      const addrLabel =
+        String(r.region_address_name || '').trim() || String(r.address_ar || '').trim() || '';
+      table.push([
+        pending ? 'بانتظار' : plainDash(r.code),
+        plainDash(r.name_ar),
+        pay,
+        plainDash(r.phone),
+        plainDash(r.region_name),
+        plainDash(addrLabel),
+        plainDash(r.sales_rep_name),
+        Number(r.is_active) === 1 ? 'نشط' : 'موقوف',
+      ]);
+    });
+    const fname = unlinkedRep
+      ? 'customers_unlinked'
+      : salesRepId > 0
+        ? 'customers_rep_' + salesRepId
+        : 'customers_list';
+    return sendExcelCsv(res, fname, table);
+  }
 
   const regionOpts = regions
     .map(
@@ -580,37 +621,20 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
         });
         if ((qInput && qInput.value) || pickedId() > 0) applyFilter();
         persist();
-        var excelBtn = document.getElementById('ora-excel-btn');
-        if (excelBtn && excelBtn.dataset.custListExcel !== '1') {
-          excelBtn.dataset.custListExcel = '1';
-          excelBtn.addEventListener('click', function (ev) {
+        if (!window.__hxCustListExcelBound) {
+          window.__hxCustListExcelBound = true;
+          document.addEventListener('click', function (ev) {
+            var btn = ev.target && ev.target.closest
+              ? ev.target.closest('#ora-excel-btn, .si-btn--excel, [data-excel="1"]')
+              : null;
+            if (!btn || !document.querySelector('.cust-list-print')) return;
             ev.preventDefault();
-            var tbl = document.querySelector('.cust-list-print table, .si-table--lined');
-            if (!tbl) return;
-            var lines = [];
-            var heads = [];
-            tbl.querySelectorAll('thead th').forEach(function (th, i, arr) {
-              if (i === arr.length - 1) return;
-              heads.push('"' + String(th.textContent || '').replace(/"/g, '""').trim() + '"');
-            });
-            lines.push(heads.join(','));
-            tbl.querySelectorAll('tbody tr').forEach(function (tr) {
-              if (tr.hidden || tr.querySelector('td.empty')) return;
-              var cells = [];
-              var tds = tr.querySelectorAll('td');
-              for (var i = 0; i < tds.length - 1; i++) {
-                cells.push('"' + String(tds[i].textContent || '').replace(/\s+/g, ' ').replace(/"/g, '""').trim() + '"');
-              }
-              if (cells.length) lines.push(cells.join(','));
-            });
-            var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-            var a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'customers_list.csv';
-            document.body.appendChild(a);
-            a.click();
-            setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (e) {} a.remove(); }, 2000);
-          });
+            ev.stopPropagation();
+            var built = listUrl();
+            var qs = built.indexOf('?') >= 0 ? built.slice(built.indexOf('?') + 1) : '';
+            var href = location.pathname + (qs ? '?' + qs + '&excel=1' : '?excel=1');
+            window.location.href = href;
+          }, true);
         }
       })();
     </script>`,
