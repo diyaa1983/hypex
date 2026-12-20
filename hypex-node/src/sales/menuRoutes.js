@@ -2816,6 +2816,7 @@ const oracleRepItemsHandler = async (req, res) => {
     size_id: asList(src.size_id),
     report_year: asList(src.report_year),
     report_month: asList(src.report_month),
+    show_all_sales: isAllRepsStandalone && String(src.show_all_sales || '') === '1' ? '1' : '0',
     ora_mode: isAllRepsStandalone
       ? 'all_oracle'
       : String(src.ora_mode || '').trim() === 'all_oracle'
@@ -2861,6 +2862,7 @@ const oracleRepItemsHandler = async (req, res) => {
     appendFew('report_year', packed.report_year);
     appendFew('report_month', packed.report_month);
     if (packed.store) q.set('store', String(packed.store));
+    if (isAllRepsStandalone) q.set('show_all_sales', packed.show_all_sales === '1' ? '1' : '0');
     return res.redirect(303, `${BASE}?${q.toString()}`);
   }
   // مسح فلتر آخر عرض عند الإغلاق (فتح جديد = شاشة فارغة)
@@ -2912,6 +2914,7 @@ const oracleRepItemsHandler = async (req, res) => {
   const store = Number(params.store || 4) || 4;
   const oracleRepNos = asList(params.sales_rep_id).map((id) => Number(id)).filter((id) => id > 0);
   const customerIds = asList(params.customer_id).map((id) => Number(id)).filter((id) => id > 0);
+  const showAllSales = isAllRepsStandalone && String(params.show_all_sales || '') === '1';
   const categoryIds = asList(params.category_id);
   const sizeIds = asList(params.size_id);
   let reportYears = [...new Set(asList(params.report_year).map((y) => Number(y)).filter((y) => y >= 2000 && y <= 2100))].sort(
@@ -3047,6 +3050,37 @@ const oracleRepItemsHandler = async (req, res) => {
     if (!custRepCodes.has(cid)) custRepCodes.set(cid, new Set());
     addRepCodeKeys(custRepCodes.get(cid), c.primary_rep_code);
   }
+  const linkedOracleAccs = new Set();
+  if (showAllSales) {
+    let linkCustomers = [];
+    try {
+      linkCustomers = await db.query(
+        `SELECT c.id, c.code, IFNULL(c.oracle_key, '') AS oracle_key,
+                IFNULL(r.code, '') AS primary_rep_code
+         FROM crm_customer c
+         LEFT JOIN crm_sales_rep r ON r.id = c.sales_rep_id`
+      );
+    } catch (eLink) {
+      linkCustomers = [];
+    }
+    for (const c of linkCustomers || []) {
+      const cid = String(Number(c.id) || 0);
+      const codes = new Set(custRepCodes.get(cid) || []);
+      addRepCodeKeys(codes, c.primary_rep_code);
+      let linked = false;
+      for (const code of codes) {
+        if (parseManNo(code) > 0) {
+          linked = true;
+          break;
+        }
+      }
+      if (!linked) continue;
+      const keyOra = String(c.oracle_key || '').replace(/\D+/g, '').replace(/^0+/, '');
+      const keyCode = String(c.code || '').replace(/\D+/g, '').replace(/^0+/, '');
+      if (keyOra) linkedOracleAccs.add(keyOra);
+      if (keyCode) linkedOracleAccs.add(keyCode);
+    }
+  }
   // فئات النظام الحالي فقط — استبعاد الفئات المزامَنة من Oracle (oracle_key)
   let categories = [];
   try {
@@ -3152,6 +3186,31 @@ const oracleRepItemsHandler = async (req, res) => {
     });
     scopeCustomerIds = customerIds.slice();
   }
+  let showAllSelectedAccs = [];
+  if (showAllSales) {
+    filterOracleRep = true;
+    if (customerIds.length) {
+      const ph = customerIds.map(() => '?').join(',');
+      let pickedRows = [];
+      try {
+        pickedRows = await db.query(
+          `SELECT id, code, IFNULL(oracle_key, '') AS oracle_key
+           FROM crm_customer
+           WHERE id IN (${ph})`,
+          customerIds
+        );
+      } catch (ePick) {
+        pickedRows = [];
+      }
+      const seenPick = new Set();
+      for (const c of pickedRows || []) {
+        const acc = custAccOf(c);
+        if (!acc || seenPick.has(acc)) continue;
+        seenPick.add(acc);
+        showAllSelectedAccs.push(acc);
+      }
+    }
+  }
   const catNames = [];
   categoryIds.forEach((id) => {
     if (id === 'none') {
@@ -3232,7 +3291,17 @@ const oracleRepItemsHandler = async (req, res) => {
     const named = current && !/^مندوب\s+\d+$/.test(current) ? current : '';
     // اسم المندوب من ربط هايبكس الحالي (أو Oracle إن لم يُعاد تعيينه)
     const rep_name = named || fromList || current || (no > 0 ? `مندوب ${no}` : '');
-    return { ...r, rep_no: no, rep_name };
+    const mapped = { ...r, rep_no: no, rep_name };
+    if (showAllSales && no < 1 && !String(mapped.rep_name || '').trim()) {
+      mapped.rep_name = 'بدون مندوب';
+    }
+    return mapped;
+  };
+  const markUnlinkedCustomer = (r) => {
+    if (!showAllSales) return r;
+    const acc = String(r.customer_acc || '').replace(/\D+/g, '').replace(/^0+/, '');
+    if (acc && linkedOracleAccs.has(acc)) return r;
+    return { ...r, customer_name: 'عميل غير مربوط بمندوب' };
   };
 
   /** تعزيز الفئة من بطاقة المادة في MySQL (باركود / SKU / oracle_key) — مرة واحدة لكل التقرير */
@@ -3402,11 +3471,12 @@ const oracleRepItemsHandler = async (req, res) => {
     } else if (oraMode === 'all_oracle') {
       repName = 'جميع مندوبي Oracle';
     }
-    if (filterOracleRep === false && targetRepNos.length && !custAccs.length) {
+    const fetchCustAccs = showAllSales ? showAllSelectedAccs : custAccs;
+    if (!showAllSales && filterOracleRep === false && targetRepNos.length && !custAccs.length) {
       err = 'لا يوجد عملاء مربوطون بالمندوب المحدد في هايبكس، أو حساباتهم غير مربوطة بـ Oracle.';
-    } else if (customerIds.length && !custAccs.length) {
+    } else if (customerIds.length && !fetchCustAccs.length) {
       err = 'العملاء المحددون غير مربوطين بحساب في Oracle.';
-    } else if (custAccs.length > 1500) {
+    } else if (fetchCustAccs.length > 1500) {
       err = 'عدد العملاء المحددين كبير جداً. اختر مندوباً أو قلّل العملاء، أو اترك «كل العملاء».';
     } else {
     const data = await accNative.run('oracle_rep_item_sales', uid, {
@@ -3416,11 +3486,12 @@ const oracleRepItemsHandler = async (req, res) => {
       // ربط هايبكس: لا نفلتر بـ MAN_NUM — نجلب مبيعات عملاء المندوب (بما فيها فواتير قديمة)
       rep_no: filterOracleRep && oracleRepNos.length === 1 ? oracleRepNos[0] : null,
       rep_nos: filterOracleRep && oracleRepNos.length > 1 ? oracleRepNos : [],
-      cust_accs: custAccs,
+      cust_accs: fetchCustAccs,
       // لا ترسل تصفية فئة لأوراكل — نحتاج كل بنود الفاتورة لتوزيع VOU_DISC؛ التصفية للعرض فقط عبر catNames
       cat_names: [],
       year_months: period.yearMonths,
       filter_oracle_rep: filterOracleRep,
+      all_movements: showAllSales && oracleRepNos.length === 0,
     });
     if (!data || data.ok === false) {
       let rawErr = String(data?.error || data?.message || 'تعذر الاتصال بـ Oracle.');
@@ -3434,8 +3505,8 @@ const oracleRepItemsHandler = async (req, res) => {
       }
       err = rawErr;
     } else {
-      const mappedSales = (Array.isArray(data.rows) ? data.rows : []).map(mapOraRow);
-      const mappedReturns = (Array.isArray(data.return_rows) ? data.return_rows : []).map(mapOraRow);
+      const mappedSales = (Array.isArray(data.rows) ? data.rows : []).map(mapOraRow).map(markUnlinkedCustomer);
+      const mappedReturns = (Array.isArray(data.return_rows) ? data.return_rows : []).map(mapOraRow).map(markUnlinkedCustomer);
       const sharedCatMap = await buildLocalCatMap([mappedSales, mappedReturns]);
       rows = await enrichRowsLocalCats(mappedSales, sharedCatMap);
       returnRows = await enrichRowsLocalCats(mappedReturns, sharedCatMap);
@@ -5179,7 +5250,9 @@ const oracleRepItemsHandler = async (req, res) => {
       }${defaultView === id ? '' : ' hidden'}>${html || emptyNet}</div>`;
     const sumHtml = netV.summaryHtml || '';
     const allRepsPanelHtml = `<div class="ora-all-reps-note muted no-print">${
-      oraMode === 'all_oracle' || isAllRepsStandalone
+      showAllSales
+        ? 'إظهار المجاميع المطابقة: المبالغ حسب مندوب الفاتورة في Oracle. العميل غير المربوط يظهر باسم عميل غير مربوط بمندوب.'
+        : oraMode === 'all_oracle' || isAllRepsStandalone
         ? 'عرض مجاميع مبيعات كل المندوبين حسب رقم المندوب في Oracle (MAN_NUM).'
         : 'اضغط «مبيعات جميع المندوبين» لتحميل مجاميع كل مندوبي Oracle لهذه الفترة.'
     }</div>${defaultView === 'all-reps' || isAllRepsStandalone ? sumHtml : ''}`;
@@ -5451,6 +5524,13 @@ const oracleRepItemsHandler = async (req, res) => {
               <button type="submit" class="si-btn si-btn--primary">عرض التقرير</button>
             </div>
           </div>
+          ${
+            isAllRepsStandalone
+              ? `<label class="ora-all-reps-show-all"><input type="checkbox" name="show_all_sales" value="1"${
+                  showAllSales ? ' checked' : ''
+                } /><span>إظهار المجاميع المطابقة لـ Oracle</span></label>`
+              : ''
+          }
         </form>
       </div>
       ${stickyToolsHtml}
@@ -5713,6 +5793,23 @@ const oracleRepItemsHandler = async (req, res) => {
           height: 2.2rem;
           padding: 0 .95rem;
           white-space: nowrap;
+        }
+        #ora-rep-filter .ora-all-reps-show-all {
+          display: inline-flex;
+          flex: 1 1 100%;
+          align-items: center;
+          gap: .4rem;
+          margin: 0;
+          font-size: .86rem;
+          font-weight: 800;
+          color: #1e3a5f;
+          cursor: pointer;
+        }
+        #ora-rep-filter .ora-all-reps-show-all input {
+          width: 1rem;
+          height: 1rem;
+          margin: 0;
+          accent-color: #1a4480;
         }
         .ora-multi-actions {
           display: flex;
