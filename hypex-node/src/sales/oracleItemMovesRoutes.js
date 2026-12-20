@@ -1078,19 +1078,20 @@ const handler = async (req, res) => {
           const avg = avgOf(netQty, r.bonus, r.amount);
           return `<tr data-sort-row data-sort-code="${esc(String(r.item_code || ''))}" data-sort-barcode="${esc(
             String(r.barcode || '')
-          )}" data-sort-name="${esc(String(r.item_name || ''))}" data-sort-bonus="${Number(r.bonus) || 0}" data-sort-sales="${netQty}" data-sort-amount="${Number(r.amount) || 0}" data-sort-disc="${disc}" data-sort-net="${netAmt}" data-sort-avg="${avg}">
+          )}" data-sort-name="${esc(String(r.item_name || ''))}" data-sort-bonus="${Number(r.bonus) || 0}" data-sort-sales="${netQty}" data-sort-qty_bonus="${(Number(netQty) || 0) + (Number(r.bonus) || 0)}" data-sort-amount="${Number(r.amount) || 0}" data-sort-disc="${disc}" data-sort-net="${netAmt}" data-sort-avg="${avg}">
       <td class="si-num" dir="ltr">${esc(r.item_code)}</td>
       <td class="si-num ora-imv-bc" dir="ltr">${esc(r.barcode)}</td>
       <td class="ora-imv-name">${esc(r.item_name)}</td>
       <td class="si-num" dir="ltr">${r.bonus ? esc(fmtQty(r.bonus)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
+      <td class="si-num" dir="ltr">${esc(fmtQty((Number(netQty) || 0) + (Number(r.bonus) || 0)))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(r.amount))}</td>
       <td class="si-num" dir="ltr">${disc ? esc(fmtAmt(disc)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(netAmt))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAvg(avg))}</td>
     </tr>`;
         })
-        .join('') || (run && !err ? ui.emptyRow(9, 'لا توجد بيانات') : '');
+        .join('') || (run && !err ? ui.emptyRow(10, 'لا توجد بيانات') : '');
     const renderDetailRows = (rows) =>
       rows
         .map((r) => {
@@ -1107,7 +1108,7 @@ const handler = async (req, res) => {
             code
           )}" data-sort-barcode="${esc(bc)}" data-sort-name="${esc(String(r.item_name || ''))}" data-sort-bonus="${
             Number(mv.bonus) || 0
-          }" data-sort-sales="${netQty}" data-sort-amount="${Number(mv.amount) || 0}" data-sort-disc="${disc}" data-sort-net="${netAmt}" data-sort-avg="${avg}">
+          }" data-sort-sales="${netQty}" data-sort-qty_bonus="${(Number(netQty) || 0) + (Number(mv.bonus) || 0)}" data-sort-amount="${Number(mv.amount) || 0}" data-sort-disc="${disc}" data-sort-net="${netAmt}" data-sort-avg="${avg}">
       <td class="si-num" dir="ltr">${esc(dateLabel)}</td>
       <td>${esc(custName)}</td>
       <td class="si-num" dir="ltr">${esc(code)}</td>
@@ -1115,13 +1116,14 @@ const handler = async (req, res) => {
       <td class="ora-imv-name">${esc(r.item_name || '')}</td>
       <td class="si-num" dir="ltr">${mv.bonus ? esc(fmtQty(mv.bonus)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
+      <td class="si-num" dir="ltr">${esc(fmtQty((Number(netQty) || 0) + (Number(mv.bonus) || 0)))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(mv.amount))}</td>
       <td class="si-num" dir="ltr">${disc ? esc(fmtAmt(disc)) : ''}</td>
       <td class="si-num" dir="ltr">${esc(fmtAmt(netAmt))}</td>
       <td class="si-num" dir="ltr">${esc(fmtAvg(avg))}</td>
     </tr>`;
         })
-        .join('') || (run && !err ? ui.emptyRow(11, 'لا توجد بيانات') : '');
+        .join('') || (run && !err ? ui.emptyRow(12, 'لا توجد بيانات') : '');
 
     if (yearCompare && mode !== 'detail') {
       summaryColCount = 3 + compareYears.length * 4;
@@ -1135,13 +1137,14 @@ const handler = async (req, res) => {
                 ${compareYears.map((y) => `<th class="js-sort-th" data-sort="avg_y${y}" data-sort-type="number">معدل سعر الكرتونة ${y}</th>`).join('')}
               </tr>`;
     } else if (mode !== 'detail') {
-      summaryColCount = 9;
+      summaryColCount = 10;
       summaryHead = `<tr>
                 <th class="js-sort-th" data-sort="code" data-sort-type="text">رقم المادة</th>
                 <th class="js-sort-th" data-sort="barcode" data-sort-type="text">الباركود</th>
                 <th class="js-sort-th" data-sort="name" data-sort-type="text">اسم المادة</th>
                 <th class="js-sort-th" data-sort="bonus" data-sort-type="number">إضافي (قطع)</th>
                 <th class="js-sort-th" data-sort="sales" data-sort-type="number">المبيعات (كراتين)</th>
+                <th class="js-sort-th" data-sort="qty_bonus" data-sort-type="number">مجموع الكراتين والإضافي</th>
                 <th class="js-sort-th" data-sort="amount" data-sort-type="number">المبلغ</th>
                 <th class="js-sort-th" data-sort="disc" data-sort-type="number">الخصم (مبلغ)</th>
                 <th class="js-sort-th" data-sort="net" data-sort-type="number">الصافي (مبلغ)</th>
@@ -1202,6 +1205,7 @@ const handler = async (req, res) => {
                 <th colspan="3">الإجمالي</th>
                 <th class="si-num" dir="ltr">${f.bonus ? esc(fmtQty(f.bonus)) : ''}</th>
                 <th class="si-num" dir="ltr">${esc(fmtQty(netSalesQty))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtQty((Number(netSalesQty) || 0) + (Number(f.bonus) || 0)))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtAmt(f.amount))}</th>
                 <th class="si-num" dir="ltr">${f.disc ? esc(fmtAmt(f.disc)) : ''}</th>
                 <th class="si-num" dir="ltr">${esc(fmtAmt(f.net || f.amount - (f.disc || 0)))}</th>
@@ -1243,6 +1247,7 @@ const handler = async (req, res) => {
                 <th colspan="5">الإجمالي</th>
                 <th class="si-num" dir="ltr">${f.bonus ? esc(fmtQty(f.bonus)) : ''}</th>
                 <th class="si-num" dir="ltr">${esc(fmtQty(netSalesAll))}</th>
+                <th class="si-num" dir="ltr">${esc(fmtQty((Number(netSalesAll) || 0) + (Number(f.bonus) || 0)))}</th>
                 <th class="si-num" dir="ltr">${esc(fmtAmt(f.amount))}</th>
                 <th class="si-num" dir="ltr">${f.disc ? esc(fmtAmt(f.disc)) : ''}</th>
                 <th class="si-num" dir="ltr">${esc(fmtAmt(f.net || f.amount - (f.disc || 0)))}</th>
@@ -1377,7 +1382,7 @@ const handler = async (req, res) => {
           <table class="si-table ora-imv-table js-sortable-report" ${tableId ? `id="${tableId}"` : ''} data-no-default-sort="1">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="11">${esc(bannerLabel)}${esc(note)}</th>
+                <th colspan="12">${esc(bannerLabel)}${esc(note)}</th>
               </tr>
               <tr>
                 <th class="js-sort-th" data-sort="date" data-sort-type="date">التاريخ</th>
@@ -1387,6 +1392,7 @@ const handler = async (req, res) => {
                 <th class="js-sort-th" data-sort="name" data-sort-type="text">اسم المادة</th>
                 <th class="js-sort-th" data-sort="bonus" data-sort-type="number">إضافي (قطع)</th>
                 <th class="js-sort-th" data-sort="sales" data-sort-type="number">المبيعات (كراتين)</th>
+                <th class="js-sort-th" data-sort="qty_bonus" data-sort-type="number">مجموع الكراتين والإضافي</th>
                 <th class="js-sort-th" data-sort="amount" data-sort-type="number">المبلغ</th>
                 <th class="js-sort-th" data-sort="disc" data-sort-type="number">الخصم (مبلغ)</th>
                 <th class="js-sort-th" data-sort="net" data-sort-type="number">الصافي (مبلغ)</th>
@@ -1423,12 +1429,13 @@ const handler = async (req, res) => {
           <table class="si-table ora-imv-table ora-imv-grand-total-table">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="7">المجاميع النهائية للكشف</th>
+                <th colspan="8">المجاميع النهائية للكشف</th>
               </tr>
               <tr>
                 <th>البيان</th>
                 <th>إضافي (قطع)</th>
                 <th>المبيعات (كراتين)</th>
+                <th>مجموع الكراتين والإضافي</th>
                 <th>المبلغ</th>
                 <th>الخصم (مبلغ)</th>
                 <th>الصافي (مبلغ)</th>
@@ -1440,6 +1447,7 @@ const handler = async (req, res) => {
                 <td class="ora-imv-name"><strong>الإجمالي النهائي لكل المحدد</strong></td>
                 <td class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</td>
                 <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
+                <td class="si-num" dir="ltr">${esc(fmtQty((Number(netQty) || 0) + (Number(foot.bonus) || 0)))}</td>
                 <td class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</td>
                 <td class="si-num" dir="ltr">${foot.disc ? esc(fmtAmt(foot.disc)) : ''}</td>
                 <td class="si-num" dir="ltr">${esc(fmtAmt(netAmt))}</td>
@@ -1472,6 +1480,7 @@ const handler = async (req, res) => {
             <td class="ora-imv-name">${esc(item.label || 'فئة')}</td>
             <td class="si-num" dir="ltr">${f.bonus ? esc(fmtQty(f.bonus)) : ''}</td>
             <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
+            <td class="si-num" dir="ltr">${esc(fmtQty((Number(netQty) || 0) + (Number(f.bonus) || 0)))}</td>
             <td class="si-num" dir="ltr">${esc(fmtAmt(f.amount))}</td>
             <td class="si-num" dir="ltr">${f.disc ? esc(fmtAmt(f.disc)) : ''}</td>
             <td class="si-num" dir="ltr">${esc(fmtAmt(netAmt))}</td>
@@ -1487,6 +1496,7 @@ const handler = async (req, res) => {
             <th>الإجمالي النهائي لكل الفئات</th>
             <th class="si-num" dir="ltr">${grand.bonus ? esc(fmtQty(grand.bonus)) : ''}</th>
             <th class="si-num" dir="ltr">${esc(fmtQty(gNetQty))}</th>
+            <th class="si-num" dir="ltr">${esc(fmtQty((Number(gNetQty) || 0) + (Number(grand.bonus) || 0)))}</th>
             <th class="si-num" dir="ltr">${esc(fmtAmt(grand.amount))}</th>
             <th class="si-num" dir="ltr">${grand.disc ? esc(fmtAmt(grand.disc)) : ''}</th>
             <th class="si-num" dir="ltr">${esc(fmtAmt(gNetAmt))}</th>
@@ -1497,12 +1507,13 @@ const handler = async (req, res) => {
           <table class="si-table ora-imv-table ora-imv-rep-cats-total-table">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="7">مجاميع كل الفئات المحددة</th>
+                <th colspan="8">مجاميع كل الفئات المحددة</th>
               </tr>
               <tr>
                 <th>الفئة</th>
                 <th>إضافي (قطع)</th>
                 <th>المبيعات (كراتين)</th>
+                <th>مجموع الكراتين والإضافي</th>
                 <th>المبلغ</th>
                 <th>الخصم (مبلغ)</th>
                 <th>الصافي (مبلغ)</th>
