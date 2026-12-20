@@ -1404,6 +1404,44 @@ const handler = async (req, res) => {
         </div>`;
     };
 
+    const buildReportGrandTotalHtml = () => {
+      const hasRows = mode === 'detail' ? (detailRows || []).length > 0 : (summaryRows || []).length > 0;
+      if (!hasRows) return '';
+      const netQty = (Number(foot.sales) || 0) - (Number(foot.returns) || 0);
+      const netAmt = Number(foot.net != null ? foot.net : Number(foot.amount) - (Number(foot.disc) || 0)) || 0;
+      const avg = avgOf(netQty, foot.bonus, foot.amount);
+      return `
+        <div class="si-table-wrap ora-imv-cat-block ora-imv-rep-cats-total ora-imv-grand-total">
+          <table class="si-table ora-imv-table ora-imv-grand-total-table">
+            <thead>
+              <tr class="ora-imv-cat-banner">
+                <th colspan="7">المجاميع النهائية للكشف</th>
+              </tr>
+              <tr>
+                <th>البيان</th>
+                <th>إضافي (قطع)</th>
+                <th>المبيعات (كراتين)</th>
+                <th>المبلغ</th>
+                <th>الخصم (مبلغ)</th>
+                <th>الصافي (مبلغ)</th>
+                <th>معدل سعر الكرتونة</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="si-total">
+                <td class="ora-imv-name"><strong>الإجمالي النهائي لكل المحدد</strong></td>
+                <td class="si-num" dir="ltr">${foot.bonus ? esc(fmtQty(foot.bonus)) : ''}</td>
+                <td class="si-num" dir="ltr">${esc(fmtQty(netQty))}</td>
+                <td class="si-num" dir="ltr">${esc(fmtAmt(foot.amount))}</td>
+                <td class="si-num" dir="ltr">${foot.disc ? esc(fmtAmt(foot.disc)) : ''}</td>
+                <td class="si-num" dir="ltr">${esc(fmtAmt(netAmt))}</td>
+                <td class="si-num" dir="ltr">${esc(fmtAvg(avg))}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>`;
+    };
+
     const buildRepCatsTotalHtml = (catFeet) => {
       if (!catFeet || catFeet.length < 1) return '';
       // يظهر عند أكثر من فئة (أو فئة×سنة) لنفس المندوب
@@ -1538,6 +1576,8 @@ const handler = async (req, res) => {
         gi += 1;
       }
       flushRepCatsTotal();
+      const grandHtml = buildReportGrandTotalHtml();
+      if (grandHtml) parts.push(grandHtml);
       if (!parts.length) {
         const emptyNote = noteForGroup(compareYears.length === 1 ? compareYears[0] : 0);
         if (mode === 'detail') {
@@ -1717,6 +1757,17 @@ const handler = async (req, res) => {
       .ora-imv-rep-cats-total .ora-imv-cat-banner th {
         background: #1e3a5f !important;
         color: #fff !important;
+      }
+      .ora-imv-grand-total {
+        margin-top: 0.75rem;
+        border-color: #0f172a !important;
+      }
+      .ora-imv-grand-total .ora-imv-cat-banner th {
+        background: #0f172a !important;
+      }
+      .ora-imv-grand-total td {
+        background: #eef2f7 !important;
+        font-weight: 800;
       }
       .ora-imv-rep-head {
         grid-column: 1 / -1;
