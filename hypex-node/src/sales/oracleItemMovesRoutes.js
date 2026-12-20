@@ -740,6 +740,10 @@ const handler = async (req, res) => {
     if (!custAccs.length) {
       filterOracleRep = true;
     }
+    // الخانة تعرض كميات Oracle حسب مندوب الفاتورة، مثل كشف مسحوبات المندوب
+    if (showAllSales) {
+      filterOracleRep = true;
+    }
 
     const mapOraRow = (r) => {
       const accKey = String(r.customer_acc || '').replace(/\D+/g, '').replace(/^0+/, '');
@@ -754,25 +758,6 @@ const handler = async (req, res) => {
       const rep_name = named || fromList || current || (no > 0 ? `مندوب ${no}` : '');
       return { ...r, rep_no: no, rep_name };
     };
-    const mapOraRowKeepRep = (r) => {
-      const no = Number(r.rep_no) || 0;
-      const current = String(r.rep_name || '').trim();
-      const fromList = no > 0 ? String(reps.find((x) => Number(x.id) === no)?.name_ar || '').trim() : '';
-      const named = current && !/^مندوب\s+\d+$/.test(current) ? current : '';
-      const rep_name = named || fromList || current || (no > 0 ? `مندوب ${no}` : '');
-      return { ...r, rep_no: no, rep_name };
-    };
-    const movementKey = (r) =>
-      [
-        String(r.doc_kind || 'S').toUpperCase() === 'R' ? 'R' : 'S',
-        normAccKey(r.customer_acc),
-        String(r.item_code || '').trim(),
-        String(r.cat_code || r.cat_name || '').trim(),
-        Number(r.invoice_year) || 0,
-        Number(r.invoice_no) || 0,
-        String(r.sale_date || '').slice(0, 10),
-      ].join('|');
-
     const catById = new Map(categories.map((c) => [String(c.id), String(c.name_ar || '').trim()]));
     const allowCatNames = new Set();
     if (categoryIds.length) {
@@ -879,6 +864,7 @@ const handler = async (req, res) => {
             rep_nos: filterOracleRep && oracleRepNos.length > 1 ? oracleRepNos : [],
             cust_accs: [],
             filter_oracle_rep: true,
+            all_movements: showAllSales && oracleRepNos.length === 0,
           });
         }
         const chunks = [];
@@ -907,32 +893,6 @@ const handler = async (req, res) => {
         }
         return merged;
       };
-      const fetchAllSalesExtra = async () => {
-        const base = {
-          from: range.from,
-          to: range.to,
-          store,
-          cat_names: [],
-          year_months: period.yearMonths,
-        };
-        if (oracleRepNos.length) {
-          return accNative.run('oracle_rep_item_sales', uid, {
-            ...base,
-            rep_no: oracleRepNos.length === 1 ? oracleRepNos[0] : null,
-            rep_nos: oracleRepNos.length > 1 ? oracleRepNos : [],
-            cust_accs: [],
-            filter_oracle_rep: true,
-          });
-        }
-        return accNative.run('oracle_rep_item_sales', uid, {
-          ...base,
-          rep_no: null,
-          rep_nos: [],
-          cust_accs: [],
-          filter_oracle_rep: true,
-          all_movements: true,
-        });
-      };
       const data = err ? null : await fetchItemSalesChunks();
       if (!err && (!data || data.ok === false)) {
         let rawErr = String(data?.error || data?.message || 'تعذر الاتصال بـ Oracle.');
@@ -951,38 +911,7 @@ const handler = async (req, res) => {
           amount: -(Math.abs(Number(r.amount) || 0)),
         }));
         let net = sales.concat(returns);
-        let invoiceDiscounts = Array.isArray(data.invoice_discounts) ? data.invoice_discounts.slice() : [];
-        if (showAllSales) {
-          const extra = await fetchAllSalesExtra();
-          if (!extra || extra.ok === false) {
-            let rawErr = String(extra?.error || extra?.message || 'تعذر جلب جميع الكميات والمبيعات.');
-            if (rawErr.length > 320) rawErr = `${rawErr.slice(0, 320)}…`;
-            err = rawErr;
-            net = [];
-          } else {
-            const seen = new Set(net.map((r) => movementKey(r)));
-            const extraSales = (Array.isArray(extra.rows) ? extra.rows : []).map((r) => ({
-              ...mapOraRowKeepRep(r),
-              doc_kind: String(r.doc_kind || 'S'),
-            }));
-            const extraReturns = (Array.isArray(extra.return_rows) ? extra.return_rows : []).map((r) => ({
-              ...mapOraRowKeepRep(r),
-              doc_kind: 'R',
-              qty: -(Math.abs(Number(r.qty) || 0)),
-              bonus: -(Math.abs(Number(r.bonus) || 0)),
-              amount: -(Math.abs(Number(r.amount) || 0)),
-            }));
-            for (const row of extraSales.concat(extraReturns)) {
-              const key = movementKey(row);
-              if (seen.has(key)) continue;
-              seen.add(key);
-              net.push(row);
-            }
-            invoiceDiscounts = invoiceDiscounts.concat(
-              Array.isArray(extra.invoice_discounts) ? extra.invoice_discounts : []
-            );
-          }
-        }
+        const invoiceDiscounts = Array.isArray(data.invoice_discounts) ? data.invoice_discounts : [];
         net = await enrichCatFromLocal(net);
         // خصم الفاتورة على كل بنود الفاتورة قبل تصفية الفئة (مثل مجاميع الفئات)
         allocateLineDiscounts(net, invoiceDiscounts);
@@ -1689,7 +1618,7 @@ const handler = async (req, res) => {
     // عرض كل الصفوف على الشاشة (بدون حد معاينة)
     const fullTable = `<div class="ora-imv-tables" id="ora-imv-result-tables">${buildGroupedHtml(null)}</div>`;
     const showAllNote = showAllSales
-      ? '<p class="ora-imv-show-all-note">إظهار جميع الكميات والمبيعات: يشمل حركات المندوب حتى لو نُقل العميل إلى مندوب آخر.</p>'
+      ? '<p class="ora-imv-show-all-note">إظهار جميع الكميات والمبيعات: الكمية والمبيعات حسب مندوب الفاتورة في Oracle.</p>'
       : '';
     const tableHtml = `${showAllNote}${fullTable}`;
 
