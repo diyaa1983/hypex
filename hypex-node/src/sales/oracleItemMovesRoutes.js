@@ -560,6 +560,7 @@ const handler = async (req, res) => {
       report_month: asList(src.report_month),
       report_day: asList(src.report_day),
       mode: String(src.mode || 'summary').trim() === 'detail' ? 'detail' : 'summary',
+      show_all_sales: String(src.show_all_sales || '') === '1' ? '1' : '0',
       run: '1',
     });
 
@@ -576,6 +577,7 @@ const handler = async (req, res) => {
       q.set('run', '1');
       if (packed.store) q.set('store', String(packed.store));
       if (packed.mode) q.set('mode', packed.mode);
+      q.set('show_all_sales', packed.show_all_sales === '1' ? '1' : '0');
       (packed.report_year || []).slice(0, 12).forEach((y) => q.append('report_year', String(y)));
       (packed.report_month || []).slice(0, 12).forEach((m) => q.append('report_month', String(m)));
       (packed.report_day || []).slice(0, 31).forEach((d) => q.append('report_day', String(d)));
@@ -600,6 +602,7 @@ const handler = async (req, res) => {
     const reportMonthsIn = asList(params.report_month).map((m) => Number(m)).filter((m) => m >= 1 && m <= 12);
     const reportDaysIn = asList(params.report_day).map((d) => Number(d)).filter((d) => d >= 1 && d <= 31);
     const mode = String(params.mode || 'summary').trim() === 'detail' ? 'detail' : 'summary';
+    const showAllSales = String(params.show_all_sales || '') === '1';
     const run = String(params.run || '') === '1';
     const period = buildPeriodFromParts(
       run || reportYearsIn.length || reportMonthsIn.length || reportDaysIn.length
@@ -751,6 +754,24 @@ const handler = async (req, res) => {
       const rep_name = named || fromList || current || (no > 0 ? `مندوب ${no}` : '');
       return { ...r, rep_no: no, rep_name };
     };
+    const mapOraRowKeepRep = (r) => {
+      const no = Number(r.rep_no) || 0;
+      const current = String(r.rep_name || '').trim();
+      const fromList = no > 0 ? String(reps.find((x) => Number(x.id) === no)?.name_ar || '').trim() : '';
+      const named = current && !/^مندوب\s+\d+$/.test(current) ? current : '';
+      const rep_name = named || fromList || current || (no > 0 ? `مندوب ${no}` : '');
+      return { ...r, rep_no: no, rep_name };
+    };
+    const movementKey = (r) =>
+      [
+        String(r.doc_kind || 'S').toUpperCase() === 'R' ? 'R' : 'S',
+        normAccKey(r.customer_acc),
+        String(r.item_code || '').trim(),
+        String(r.cat_code || r.cat_name || '').trim(),
+        Number(r.invoice_year) || 0,
+        Number(r.invoice_no) || 0,
+        String(r.sale_date || '').slice(0, 10),
+      ].join('|');
 
     const catById = new Map(categories.map((c) => [String(c.id), String(c.name_ar || '').trim()]));
     const allowCatNames = new Set();
@@ -837,7 +858,7 @@ const handler = async (req, res) => {
     const foot = { sales: 0, returns: 0, bonus: 0, amount: 0, disc: 0, net: 0, sales_amount: 0, returns_amount: 0, bonus_amount: 0 };
 
     if (run) {
-      if (filterOracleRep === false && targetRepNos.length && !custAccs.length) {
+      if (!showAllSales && filterOracleRep === false && targetRepNos.length && !custAccs.length) {
         err = 'لا يوجد عملاء مربوطون بالمندوب المحدد في هايبكس، أو حساباتهم غير مربوطة بـ Oracle.';
       } else if (customerIds.length && !custAccs.length) {
         err = 'العملاء المحددون غير مربوطين بحساب في Oracle.';
@@ -886,6 +907,32 @@ const handler = async (req, res) => {
         }
         return merged;
       };
+      const fetchAllSalesExtra = async () => {
+        const base = {
+          from: range.from,
+          to: range.to,
+          store,
+          cat_names: [],
+          year_months: period.yearMonths,
+        };
+        if (oracleRepNos.length) {
+          return accNative.run('oracle_rep_item_sales', uid, {
+            ...base,
+            rep_no: oracleRepNos.length === 1 ? oracleRepNos[0] : null,
+            rep_nos: oracleRepNos.length > 1 ? oracleRepNos : [],
+            cust_accs: [],
+            filter_oracle_rep: true,
+          });
+        }
+        return accNative.run('oracle_rep_item_sales', uid, {
+          ...base,
+          rep_no: null,
+          rep_nos: [],
+          cust_accs: [],
+          filter_oracle_rep: true,
+          all_movements: true,
+        });
+      };
       const data = err ? null : await fetchItemSalesChunks();
       if (!err && (!data || data.ok === false)) {
         let rawErr = String(data?.error || data?.message || 'تعذر الاتصال بـ Oracle.');
@@ -904,11 +951,43 @@ const handler = async (req, res) => {
           amount: -(Math.abs(Number(r.amount) || 0)),
         }));
         let net = sales.concat(returns);
+        let invoiceDiscounts = Array.isArray(data.invoice_discounts) ? data.invoice_discounts.slice() : [];
+        if (showAllSales) {
+          const extra = await fetchAllSalesExtra();
+          if (!extra || extra.ok === false) {
+            let rawErr = String(extra?.error || extra?.message || 'تعذر جلب جميع الكميات والمبيعات.');
+            if (rawErr.length > 320) rawErr = `${rawErr.slice(0, 320)}…`;
+            err = rawErr;
+            net = [];
+          } else {
+            const seen = new Set(net.map((r) => movementKey(r)));
+            const extraSales = (Array.isArray(extra.rows) ? extra.rows : []).map((r) => ({
+              ...mapOraRowKeepRep(r),
+              doc_kind: String(r.doc_kind || 'S'),
+            }));
+            const extraReturns = (Array.isArray(extra.return_rows) ? extra.return_rows : []).map((r) => ({
+              ...mapOraRowKeepRep(r),
+              doc_kind: 'R',
+              qty: -(Math.abs(Number(r.qty) || 0)),
+              bonus: -(Math.abs(Number(r.bonus) || 0)),
+              amount: -(Math.abs(Number(r.amount) || 0)),
+            }));
+            for (const row of extraSales.concat(extraReturns)) {
+              const key = movementKey(row);
+              if (seen.has(key)) continue;
+              seen.add(key);
+              net.push(row);
+            }
+            invoiceDiscounts = invoiceDiscounts.concat(
+              Array.isArray(extra.invoice_discounts) ? extra.invoice_discounts : []
+            );
+          }
+        }
         net = await enrichCatFromLocal(net);
         // خصم الفاتورة على كل بنود الفاتورة قبل تصفية الفئة (مثل مجاميع الفئات)
-        allocateLineDiscounts(net, data.invoice_discounts);
+        allocateLineDiscounts(net, invoiceDiscounts);
         // بعد إعادة النسبة لربط هايبكس — إبقاء المندوبين المستهدفين فقط
-        if (filterOracleRep === false && targetRepNos.length > 0) {
+        if (!showAllSales && filterOracleRep === false && targetRepNos.length > 0) {
           const allowReps = new Set(targetRepNos.map(Number));
           net = net.filter((r) => allowReps.has(Number(r.rep_no) || 0));
         }
@@ -1609,7 +1688,10 @@ const handler = async (req, res) => {
 
     // عرض كل الصفوف على الشاشة (بدون حد معاينة)
     const fullTable = `<div class="ora-imv-tables" id="ora-imv-result-tables">${buildGroupedHtml(null)}</div>`;
-    const tableHtml = fullTable;
+    const showAllNote = showAllSales
+      ? '<p class="ora-imv-show-all-note">إظهار جميع الكميات والمبيعات: يشمل حركات المندوب حتى لو نُقل العميل إلى مندوب آخر.</p>'
+      : '';
+    const tableHtml = `${showAllNote}${fullTable}`;
 
     const errHtml = err
       ? `<p class="si-alert si-alert--warn no-print" role="alert">${esc(err)}</p>`
@@ -1713,6 +1795,10 @@ const handler = async (req, res) => {
             <button type="submit" class="si-btn si-btn--primary">عرض التقرير</button>
           </div>
         </div>
+        <label class="ora-imv-show-all">
+          <input type="checkbox" name="show_all_sales" value="1"${showAllSales ? ' checked' : ''} />
+          <span>إظهار جميع الكميات والمبيعات</span>
+        </label>
       </form>`;
 
 
@@ -2051,6 +2137,30 @@ const handler = async (req, res) => {
         height: 2.2rem;
         padding: 0 .95rem;
         white-space: nowrap;
+      }
+      #ora-imv-filter .ora-imv-show-all {
+        display: inline-flex;
+        flex-direction: row;
+        align-items: center;
+        gap: .4rem;
+        margin: .15rem 0 0;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: .86rem;
+        font-weight: 800;
+        color: #1e3a5f;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      #ora-imv-filter .ora-imv-show-all input {
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
+        accent-color: #1a4480;
+      }
+      .ora-imv-show-all-note {
+        margin: .35rem 0 .55rem;
+        font-weight: 700;
+        color: #1e3a5f;
       }
       #ora-imv-filter .si-field,
       #ora-imv-filter .ora-multi-btn {

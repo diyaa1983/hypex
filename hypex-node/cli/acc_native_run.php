@@ -551,6 +551,11 @@ try {
         $repNos = array_values(array_unique(array_filter($repNos, static function ($n) {
             return $n > 0;
         })));
+        $allMovements = false;
+        if (array_key_exists('all_movements', $payload)) {
+            $am = $payload['all_movements'];
+            $allMovements = !($am === false || $am === 0 || $am === '0' || $am === '' || $am === null);
+        }
         try {
             $result = oracle_fetch_rep_item_sales(
                 $from,
@@ -561,7 +566,8 @@ try {
                 $catNames,
                 $yearMonths,
                 $filterOracleRep,
-                $repNos
+                $repNos,
+                $allMovements
             );
             cli_out(is_array($result) ? $result : ['ok' => false, 'error' => 'استجابة غير صالحة']);
         } catch (Throwable $e) {

@@ -93,7 +93,8 @@ function oracle_fetch_rep_item_sales(
     array $catNames = [],
     array $yearMonths = [],
     bool $filterOracleRep = true,
-    array $repNos = []
+    array $repNos = [],
+    bool $allMovements = false
 ): array {
     $empty = [
         'ok' => false,
@@ -278,7 +279,7 @@ function oracle_fetch_rep_item_sales(
             $inList = implode(',', $ph);
             $manSqlSale = "  AND d.MAN_NUM IN (" . $inList . ")\n";
             $manSqlRet = "  AND d.MAN_NUM IN (" . $inList . ")\n";
-        } else {
+        } elseif (!$allMovements) {
             $manSqlSale = "  AND d.MAN_NUM IS NOT NULL AND d.MAN_NUM > 0\n";
             $manSqlRet = "  AND d.MAN_NUM IS NOT NULL AND d.MAN_NUM > 0\n";
         }
