@@ -2410,47 +2410,45 @@ const handler = async (req, res) => {
           color: #fff !important;
         }
       }
-      /* أزرار القفز لأعلى/أسفل الصفحة (Scroll to top/bottom) */
-      .hx-scroll-fab {
+      /* أزرار القفز: أعلى يمين / أسفل يمين — منفصلان وبعيدان عن النص */
+      .hx-scroll-fab-btn {
         position: fixed;
         z-index: 1200;
-        left: 14px;
-        bottom: 22px;
-        display: none;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .hx-scroll-fab.is-visible { display: flex; }
-      .hx-scroll-fab button {
-        width: 42px;
-        height: 42px;
-        border: 1px solid #94a3b8;
+        right: 10px;
+        width: 36px;
+        height: 36px;
+        border: 1px solid rgba(148, 163, 184, 0.9);
         border-radius: 999px;
-        background: #1a4480;
+        background: rgba(26, 68, 128, 0.88);
         color: #fff;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
         cursor: pointer;
-        font-size: 1.05rem;
+        font-size: 0.95rem;
         line-height: 1;
-        display: inline-flex;
+        display: none;
         align-items: center;
         justify-content: center;
-        opacity: 0.92;
+        backdrop-filter: blur(2px);
       }
-      .hx-scroll-fab button:hover { opacity: 1; background: #16386b; }
-      .hx-scroll-fab button:disabled {
-        opacity: 0.35;
+      .hx-scroll-fab-btn.is-visible { display: inline-flex; }
+      .hx-scroll-fab-btn--top { top: 88px; }
+      .hx-scroll-fab-btn--bottom { bottom: 18px; }
+      .hx-scroll-fab-btn:hover { background: rgba(22, 56, 107, 0.96); }
+      .hx-scroll-fab-btn:disabled {
+        opacity: 0.3;
         cursor: default;
-        background: #64748b;
+        background: rgba(100, 116, 139, 0.75);
+      }
+      @media (max-width: 900px) {
+        .hx-scroll-fab-btn { right: 6px; width: 34px; height: 34px; }
+        .hx-scroll-fab-btn--top { top: 72px; }
       }
       @media print {
-        .hx-scroll-fab { display: none !important; }
+        .hx-scroll-fab-btn { display: none !important; }
       }
     </style>
-    <div class="hx-scroll-fab no-print" id="ora-imv-scroll-fab" aria-label="التنقل السريع في الصفحة" hidden>
-      <button type="button" id="ora-imv-scroll-top" title="إلى أعلى الصفحة" aria-label="إلى أعلى الصفحة">▲</button>
-      <button type="button" id="ora-imv-scroll-bottom" title="إلى أسفل الصفحة" aria-label="إلى أسفل الصفحة">▼</button>
-    </div>
+    <button type="button" class="hx-scroll-fab-btn hx-scroll-fab-btn--top no-print" id="ora-imv-scroll-top" title="إلى أعلى الصفحة" aria-label="إلى أعلى الصفحة" hidden>▲</button>
+    <button type="button" class="hx-scroll-fab-btn hx-scroll-fab-btn--bottom no-print" id="ora-imv-scroll-bottom" title="إلى أسفل الصفحة" aria-label="إلى أسفل الصفحة" hidden>▼</button>
     <script>
     (function () {
       var stickyEl = null;
@@ -3189,12 +3187,11 @@ const handler = async (req, res) => {
 
       (function bindScrollFab() {
         if (!document.querySelector('.ora-imv-page')) return;
-        var fab = document.getElementById('ora-imv-scroll-fab');
         var btnTop = document.getElementById('ora-imv-scroll-top');
         var btnBottom = document.getElementById('ora-imv-scroll-bottom');
-        if (!fab || !btnTop || !btnBottom) return;
-        if (fab.dataset.bound === '1') return;
-        fab.dataset.bound = '1';
+        if (!btnTop || !btnBottom) return;
+        if (btnTop.dataset.bound === '1') return;
+        btnTop.dataset.bound = '1';
 
         function scrollRoot() {
           var candidates = [
@@ -3229,10 +3226,16 @@ const handler = async (req, res) => {
         function sync() {
           var m = metrics();
           var long = m.max > 160;
-          fab.hidden = !long;
-          fab.classList.toggle('is-visible', long);
-          btnTop.disabled = !long || m.top <= 8;
-          btnBottom.disabled = !long || m.top >= m.max - 8;
+          var nearTop = m.top <= 12;
+          var nearBottom = m.top >= m.max - 12;
+          // سهم الأعلى يظهر أسفل أعلى الشاشة عند النزول
+          btnTop.hidden = !long || nearTop;
+          btnTop.classList.toggle('is-visible', long && !nearTop);
+          btnTop.disabled = !long || nearTop;
+          // سهم الأسفل يظهر أعلى أسفل الشاشة قبل الوصول للنهاية
+          btnBottom.hidden = !long || nearBottom;
+          btnBottom.classList.toggle('is-visible', long && !nearBottom);
+          btnBottom.disabled = !long || nearBottom;
         }
 
         function go(toTop) {
