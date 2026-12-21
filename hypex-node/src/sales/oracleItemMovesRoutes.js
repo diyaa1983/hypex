@@ -2410,7 +2410,47 @@ const handler = async (req, res) => {
           color: #fff !important;
         }
       }
+      /* أزرار القفز لأعلى/أسفل الصفحة (Scroll to top/bottom) */
+      .hx-scroll-fab {
+        position: fixed;
+        z-index: 1200;
+        left: 14px;
+        bottom: 22px;
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .hx-scroll-fab.is-visible { display: flex; }
+      .hx-scroll-fab button {
+        width: 42px;
+        height: 42px;
+        border: 1px solid #94a3b8;
+        border-radius: 999px;
+        background: #1a4480;
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+        cursor: pointer;
+        font-size: 1.05rem;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0.92;
+      }
+      .hx-scroll-fab button:hover { opacity: 1; background: #16386b; }
+      .hx-scroll-fab button:disabled {
+        opacity: 0.35;
+        cursor: default;
+        background: #64748b;
+      }
+      @media print {
+        .hx-scroll-fab { display: none !important; }
+      }
     </style>
+    <div class="hx-scroll-fab no-print" id="ora-imv-scroll-fab" aria-label="التنقل السريع في الصفحة" hidden>
+      <button type="button" id="ora-imv-scroll-top" title="إلى أعلى الصفحة" aria-label="إلى أعلى الصفحة">▲</button>
+      <button type="button" id="ora-imv-scroll-bottom" title="إلى أسفل الصفحة" aria-label="إلى أسفل الصفحة">▼</button>
+    </div>
     <script>
     (function () {
       var stickyEl = null;
@@ -3146,6 +3186,80 @@ const handler = async (req, res) => {
           exportOraImvExcel(ev);
         }, true);
       }
+
+      (function bindScrollFab() {
+        if (!document.querySelector('.ora-imv-page')) return;
+        var fab = document.getElementById('ora-imv-scroll-fab');
+        var btnTop = document.getElementById('ora-imv-scroll-top');
+        var btnBottom = document.getElementById('ora-imv-scroll-bottom');
+        if (!fab || !btnTop || !btnBottom) return;
+        if (fab.dataset.bound === '1') return;
+        fab.dataset.bound = '1';
+
+        function scrollRoot() {
+          var candidates = [
+            document.querySelector('.main.si-main'),
+            document.querySelector('main.main'),
+            document.querySelector('.app-embed-main'),
+            document.scrollingElement,
+            document.documentElement,
+          ];
+          var best = document.scrollingElement || document.documentElement;
+          var bestExtra = 0;
+          candidates.forEach(function (el) {
+            if (!el) return;
+            var extra = (el.scrollHeight || 0) - (el.clientHeight || 0);
+            if (extra > bestExtra + 8) {
+              bestExtra = extra;
+              best = el;
+            }
+          });
+          return best;
+        }
+
+        function metrics() {
+          var el = scrollRoot();
+          var top = el === document.documentElement || el === document.body || el === document.scrollingElement
+            ? (window.pageYOffset || document.documentElement.scrollTop || 0)
+            : (el.scrollTop || 0);
+          var max = Math.max(0, (el.scrollHeight || 0) - (el.clientHeight || 0));
+          return { el: el, top: top, max: max };
+        }
+
+        function sync() {
+          var m = metrics();
+          var long = m.max > 160;
+          fab.hidden = !long;
+          fab.classList.toggle('is-visible', long);
+          btnTop.disabled = !long || m.top <= 8;
+          btnBottom.disabled = !long || m.top >= m.max - 8;
+        }
+
+        function go(toTop) {
+          var m = metrics();
+          var target = toTop ? 0 : m.max;
+          try {
+            if (m.el === document.documentElement || m.el === document.body || m.el === document.scrollingElement) {
+              window.scrollTo({ top: target, behavior: 'smooth' });
+            } else if (typeof m.el.scrollTo === 'function') {
+              m.el.scrollTo({ top: target, behavior: 'smooth' });
+            } else {
+              m.el.scrollTop = target;
+            }
+          } catch (e) {
+            m.el.scrollTop = target;
+          }
+          setTimeout(sync, 350);
+        }
+
+        btnTop.addEventListener('click', function () { go(true); });
+        btnBottom.addEventListener('click', function () { go(false); });
+        window.addEventListener('scroll', sync, { passive: true });
+        document.addEventListener('scroll', sync, { passive: true, capture: true });
+        window.addEventListener('resize', sync);
+        sync();
+        setTimeout(sync, 400);
+      })();
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', oraImvBoot);
