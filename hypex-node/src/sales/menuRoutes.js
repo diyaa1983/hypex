@@ -3476,7 +3476,7 @@ const oracleRepItemsHandler = async (req, res) => {
       err = 'لا يوجد عملاء مربوطون بالمندوب المحدد في هايبكس، أو حساباتهم غير مربوطة بـ Oracle.';
     } else if (customerIds.length && !fetchCustAccs.length) {
       err = 'العملاء المحددون غير مربوطين بحساب في Oracle.';
-    } else if (fetchCustAccs.length > 1500) {
+    } else if (fetchCustAccs.length > 4000) {
       err = 'عدد العملاء المحددين كبير جداً. اختر مندوباً أو قلّل العملاء، أو اترك «كل العملاء».';
     } else {
     const data = await accNative.run('oracle_rep_item_sales', uid, {

@@ -195,22 +195,14 @@ function oracle_fetch_rep_item_sales(
     $repSelectSale = $byCurrentLink ? '0 AS REP_NO' : 'd.MAN_NUM AS REP_NO';
     $repSelectRet = $byCurrentLink ? '0 AS REP_NO' : 'NVL(d.MAN_NUM, 0) AS REP_NO';
 
-    $custSql = '';
     $ymSql = '';
     $bindsCommon = [
         'comp_num' => (int) $c['comp_num'],
         'd_from' => $fromIso,
         'd_to' => $toIso,
     ];
-    if ($custKeys !== []) {
-        $ph = [];
-        foreach ($custKeys as $i => $key) {
-            $name = 'cacc' . $i;
-            $ph[] = ':' . $name;
-            $bindsCommon[$name] = $key;
-        }
-        $custSql = '  AND LTRIM(TRIM(TO_CHAR(d.CUST_ACC)), \'0\') IN (' . implode(',', $ph) . ")\n";
-    }
+    // Oracle يرفض أكثر من 1000 تعبير داخل IN. نقسم حسابات العملاء إلى دفعات.
+    $custChunks = $custKeys === [] ? [[]] : array_chunk($custKeys, 900);
     if ($ymKeys !== []) {
         // نطاقات تاريخ بدل TO_CHAR(VDATE) حتى يستفيد Oracle من فهرس التاريخ
         $parts = [];
@@ -257,24 +249,24 @@ function oracle_fetch_rep_item_sales(
 
     $manSqlSale = '';
     $manSqlRet = '';
-    $saleBinds = $bindsCommon;
-    $saleBinds['sale_type'] = $saleType;
-    $saleBinds['store_num'] = $storeNum;
-    $retBinds = $bindsCommon;
-    $retBinds['store_num'] = $storeNum;
+    $saleBindsBase = $bindsCommon;
+    $saleBindsBase['sale_type'] = $saleType;
+    $saleBindsBase['store_num'] = $storeNum;
+    $retBindsBase = $bindsCommon;
+    $retBindsBase['store_num'] = $storeNum;
     if (!$byCurrentLink) {
         if ($filterOracleRep && count($repNoList) === 1) {
             $manSqlSale = "  AND d.MAN_NUM = :rep_no\n";
             $manSqlRet = "  AND d.MAN_NUM = :rep_no\n";
-            $saleBinds['rep_no'] = $repNoList[0];
-            $retBinds['rep_no'] = $repNoList[0];
+            $saleBindsBase['rep_no'] = $repNoList[0];
+            $retBindsBase['rep_no'] = $repNoList[0];
         } elseif ($filterOracleRep && count($repNoList) > 1) {
             $ph = [];
             foreach ($repNoList as $i => $n) {
                 $name = 'rno' . $i;
                 $ph[] = ':' . $name;
-                $saleBinds[$name] = $n;
-                $retBinds[$name] = $n;
+                $saleBindsBase[$name] = $n;
+                $retBindsBase[$name] = $n;
             }
             $inList = implode(',', $ph);
             $manSqlSale = "  AND d.MAN_NUM IN (" . $inList . ")\n";
@@ -284,8 +276,31 @@ function oracle_fetch_rep_item_sales(
             $manSqlRet = "  AND d.MAN_NUM IS NOT NULL AND d.MAN_NUM > 0\n";
         }
     }
-    // ITEM IS NOT NULL بدل TRIM(TO_CHAR(...)) ليستفيد من الفهرس
-    $saleSql = "
+    $raw = [];
+    $debugProbe = [
+        'return_types' => $returnTypes,
+        'probe_146' => [],
+        'ret_query_rows' => 0,
+        'sale_query_rows' => 0,
+        'fast_path' => 1,
+        'cust_chunks' => count($custChunks),
+    ];
+    foreach ($custChunks as $chunkKeys) {
+        $custSql = '';
+        $saleBinds = $saleBindsBase;
+        $retBinds = $retBindsBase;
+        if ($chunkKeys !== []) {
+            $ph = [];
+            foreach ($chunkKeys as $i => $key) {
+                $name = 'cacc' . $i;
+                $ph[] = ':' . $name;
+                $saleBinds[$name] = $key;
+                $retBinds[$name] = $key;
+            }
+            $custSql = '  AND LTRIM(TRIM(TO_CHAR(d.CUST_ACC)), \'0\') IN (' . implode(',', $ph) . ")\n";
+        }
+        // ITEM IS NOT NULL بدل TRIM(TO_CHAR(...)) ليستفيد من الفهرس
+        $saleSql = "
 SELECT {$repSelectSale},{$selectCols}
 FROM {$fromQ} d
 WHERE d.COMP_NUM = :comp_num
@@ -296,8 +311,8 @@ WHERE d.COMP_NUM = :comp_num
   AND d.ITEM IS NOT NULL
 {$custSql}{$ymSql}{$manSqlSale}GROUP BY {$groupSale}
 ";
-    // مرتجع مبيعات = TYPE 2 — لا نشترط السعر هنا حتى لا يضيع QTY/BONUS
-    $retSql = "
+        // مرتجع مبيعات = TYPE 2 — لا نشترط السعر هنا حتى لا يضيع QTY/BONUS
+        $retSql = "
 SELECT {$repSelectRet},{$selectCols}
 FROM {$fromQ} d
 WHERE d.COMP_NUM = :comp_num
@@ -309,30 +324,22 @@ WHERE d.COMP_NUM = :comp_num
   AND d.ITEM IS NOT NULL
 {$custSql}{$ymSql}{$manSqlRet}GROUP BY {$groupRet}
 ";
+        try {
+            $saleRaw = oracle_query_all($conn, $saleSql, $saleBinds);
+            $debugProbe['sale_query_rows'] += count($saleRaw);
+            $raw = array_merge($raw, $saleRaw);
+        } catch (Throwable $e) {
+            $empty['message'] = 'تعذر تنفيذ استعلام المبيعات: ' . $e->getMessage();
 
-    $raw = [];
-    $debugProbe = [
-        'return_types' => $returnTypes,
-        'probe_146' => [],
-        'ret_query_rows' => 0,
-        'sale_query_rows' => 0,
-        'fast_path' => 1,
-    ];
-    try {
-        $saleRaw = oracle_query_all($conn, $saleSql, $saleBinds);
-        $debugProbe['sale_query_rows'] = count($saleRaw);
-        $raw = array_merge($raw, $saleRaw);
-    } catch (Throwable $e) {
-        $empty['message'] = 'تعذر تنفيذ استعلام المبيعات: ' . $e->getMessage();
-
-        return $empty;
-    }
-    try {
-        $retRaw = oracle_query_all($conn, $retSql, $retBinds);
-        $debugProbe['ret_query_rows'] = count($retRaw);
-        $raw = array_merge($raw, $retRaw);
-    } catch (Throwable $e) {
-        $debugProbe['ret_error'] = $e->getMessage();
+            return $empty;
+        }
+        try {
+            $retRaw = oracle_query_all($conn, $retSql, $retBinds);
+            $debugProbe['ret_query_rows'] += count($retRaw);
+            $raw = array_merge($raw, $retRaw);
+        } catch (Throwable $e) {
+            $debugProbe['ret_error'] = $e->getMessage();
+        }
     }
 
     $itemCodes = [];
