@@ -388,7 +388,12 @@
       repTable +
       oraYearComparePrintCss() +
       'th{background:#e2e8f0;font-weight:800}' +
-      '.cust-list-print .si-table-wrap,.cust-list-print .cust-list-scroll{max-height:none!important;height:auto!important;overflow:visible!important}' +      '.cust-list-print table th:last-child,.cust-list-print table td:last-child{display:none!important}' +      '.cust-list-print tr[hidden]{display:none!important}' +      '.cust-list-print table{width:100%;border-collapse:collapse;font-size:8pt}' +      '.cust-list-print th,.cust-list-print td{border:1px solid #94a3b8;padding:3px 4px}' +            /* أعمار الذمم Oracle — نفس ألوان مجاميع المندوبين */ +
+      '.cust-list-print .si-table-wrap,.cust-list-print .cust-list-scroll{max-height:none!important;height:auto!important;overflow:visible!important}' +      '.cust-list-print .no-print table th:last-child,.cust-list-print .no-print table td:last-child{display:none!important}' +      '.cust-list-print tr[hidden]{display:none!important}' +      '.cust-list-print table{width:100%;border-collapse:collapse;font-size:8pt}' +      '.cust-list-print th,.cust-list-print td{border:1px solid #94a3b8;padding:3px 4px}' +
+      '.cust-list-print-by-rep .cust-list-rep-block{margin:0 0 12px;page-break-inside:avoid;break-inside:avoid}' +
+      '.cust-list-print-by-rep .si-surface-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 4px;padding:3px 0;border-bottom:1px solid #64748b}' +
+      '.cust-list-print-by-rep .si-surface-head h2{margin:0;font:800 10pt Arial,Helvetica,sans-serif;color:#0f172a}' +
+      '.cust-list-print-by-rep .si-count{font:700 8pt Arial,Helvetica,sans-serif;color:#334155}' +
+      '.cust-list-print-by-rep .si-table-wrap{overflow:visible!important;height:auto!important;max-height:none!important}' +            /* أعمار الذمم Oracle — نفس ألوان مجاميع المندوبين */ +
       '.ora-aging-head,.ora-aging-cust-title{background:linear-gradient(90deg,#dbe7f5 0%,#f8fafc 70%)!important;border:1px solid #94a3b8!important;border-right:4px solid #1a4480!important;padding:6px 8px!important;margin:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       '.ora-aging-who{font:800 11pt Arial,Helvetica,sans-serif;color:#0f172a;margin:0 0 2px}' +
       '.ora-aging-print-meta{font:700 8.5pt Arial,Helvetica,sans-serif;color:#000;margin:0}' +

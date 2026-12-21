@@ -123,16 +123,21 @@ function listPage(res, user, opts) {
     tableClass = 'si-table',
     wrapClass = '',
     extraHtml = '',
+    printHtml = '',
   } = opts;
   const actions = [...extraActions, { label: 'لوحة العملاء', href: HUB }];
-  
+  const screenTable = ui.tableSurface(title, `${count} صف`, headers, rowsHtml, tableClass, wrapClass);
+  const printArea = printHtml
+    ? `<div class="no-print">${screenTable}</div>
+      <div class="print-only cust-list-print-by-rep">${printHtml}</div>`
+    : screenTable;
 
   const body = `
     <div class="si-stage">
       ${ui.hero({ mark, kicker: KICKER, title, subtitle, actions })}
       ${filtersHtml || (searchPath ? ui.railSearch(searchPath, qVal) : '')}
       <div class="si-print-area cust-list-print">
-      ${ui.tableSurface(title, `${count} صف`, headers, rowsHtml, tableClass, wrapClass)}
+      ${printArea}
       </div>
       ${extraHtml}
     </div>`;
@@ -430,6 +435,63 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
     title: 'ترتيب حسب ' + label,
   });
 
+
+  const payLabelsPrint = {
+    cash_with_vehicle: 'كاش مع السيارة',
+    cash_with_rep: 'نقدي مع المندوب',
+    credit: 'ذمم',
+  };
+  const printGroups = new Map();
+  const visibleForPrint = hasPicked
+    ? rows.filter((r) => Number(r.id) === customerId)
+    : rows;
+  for (const r of visibleForPrint) {
+    const repLabel = String(r.sales_rep_name || '').trim() || 'غير مربوط بمندوب';
+    if (!printGroups.has(repLabel)) {
+      printGroups.set(repLabel, { label: repLabel, rows: [], active: 0 });
+    }
+    const g = printGroups.get(repLabel);
+    g.rows.push(r);
+    if (Number(r.is_active) === 1) g.active += 1;
+  }
+  const sortedPrintGroups = [...printGroups.values()].sort((a, b) => {
+    const au = a.label === 'غير مربوط بمندوب';
+    const bu = b.label === 'غير مربوط بمندوب';
+    if (au !== bu) return au ? 1 : -1;
+    return String(a.label).localeCompare(String(b.label), 'ar');
+  });
+  let printHtml = '';
+  if (sortedPrintGroups.length === 0) {
+    printHtml = ui.tableSurface('النتيجة', '0', ['—'], ui.emptyRow(1, 'لا يوجد عملاء للطباعة'));
+  } else {
+    for (const g of sortedPrintGroups) {
+      const bodyRows = g.rows
+        .map((r, i) => {
+          const pay = payLabelsPrint[String(r.payment_period || '')] || '';
+          const addrLabel =
+            String(r.region_address_name || '').trim() || String(r.address_ar || '').trim() || '';
+          return `<tr>
+      <td class="si-num" dir="ltr">${i + 1}</td>
+      <td class="si-num" dir="ltr">${ui.esc(r.code || '')}</td>
+      <td>${ui.esc(r.name_ar || '')}</td>
+      <td>${pay ? ui.esc(pay) : '—'}</td>
+      <td class="si-num" dir="ltr">${dash(r.phone)}</td>
+      <td>${dash(r.region_name)}</td>
+      <td>${dash(addrLabel)}</td>
+      <td>${Number(r.is_active) === 1 ? 'نشط' : 'موقوف'}</td>
+    </tr>`;
+        })
+        .join('');
+      const title = g.label === 'غير مربوط بمندوب' ? g.label : `المندوب: ${g.label}`;
+      printHtml += `<div class="cust-list-rep-block">${ui.tableSurface(
+        title,
+        `${g.rows.length} عميل · نشط ${g.active}`,
+        ['#', 'الرمز', 'الاسم', 'فترة السداد', 'الهاتف', 'المنطقة', 'العنوان', 'الحالة'],
+        bodyRows
+      )}</div>`;
+    }
+  }
+
   listPage(res, req.session.user, {
     title: 'العملاء',
     mark: 'Cl',
@@ -452,6 +514,7 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
     filtersHtml,
     tableClass: 'si-table si-table--lined js-sortable-report',
     wrapClass: 'cust-list-scroll',
+    printHtml,
     extraHtml: `<style>
       .si-table-wrap.cust-list-scroll{direction:ltr;overflow-x:auto!important;overflow-y:scroll!important;scrollbar-gutter:stable}
       .si-table-wrap.cust-list-scroll table{direction:rtl}
@@ -465,8 +528,12 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
       .si-table--lined th.js-sort-th.is-sort-desc::after{content:' ▼';font-size:.65em;opacity:.85}
       @media print {
         .cust-list-print .si-table-wrap.cust-list-scroll{height:auto!important;max-height:none!important;overflow:visible!important}
-        .cust-list-print table th:last-child,.cust-list-print table td:last-child{display:none!important}
+        .cust-list-print .no-print table th:last-child,.cust-list-print .no-print table td:last-child{display:none!important}
         .cust-list-print tr[hidden]{display:none!important}
+        .cust-list-print-by-rep .cust-list-rep-block{break-inside:avoid;page-break-inside:avoid;margin:0 0 14px}
+        .cust-list-print-by-rep .cust-list-rep-block + .cust-list-rep-block{page-break-before:auto}
+        .cust-list-print-by-rep .si-surface-head{margin:0 0 6px;padding:4px 0;border-bottom:1px solid #94a3b8}
+        .cust-list-print-by-rep .si-table-wrap{overflow:visible!important;height:auto!important;max-height:none!important}
       }
     </style>
     <script src="/assets/js/report-sales-table-sort.js"></script>
