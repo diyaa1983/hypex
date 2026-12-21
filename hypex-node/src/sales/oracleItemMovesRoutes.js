@@ -2435,8 +2435,11 @@ const handler = async (req, res) => {
         justify-content: center;
       }
       .hx-scroll-fab-btn.is-visible { display: inline-flex; }
-      .hx-scroll-fab-btn--top { top: 96px; }
-      .hx-scroll-fab-btn--bottom { bottom: 20px; }
+      /* أعلى الشاشة الظاهرة دائماً (تحت شريط العنوان فقط إن وُجد) */
+      .hx-scroll-fab-btn--top {
+        top: calc(var(--ora-imv-fab-top, 10px));
+      }
+      .hx-scroll-fab-btn--bottom { bottom: 16px; }
       .hx-scroll-fab-btn:hover { background: #16386b; }
       .hx-scroll-fab-btn:disabled {
         opacity: 0.28;
@@ -2449,7 +2452,6 @@ const handler = async (req, res) => {
           padding-left: 46px !important;
         }
         .hx-scroll-fab-btn { left: 6px; width: 32px; height: 32px; }
-        .hx-scroll-fab-btn--top { top: 80px; }
       }
       @media print {
         .hx-scroll-fab-btn { display: none !important; }
@@ -3237,6 +3239,14 @@ const handler = async (req, res) => {
 
         function sync() {
           var page = document.querySelector('.ora-imv-page');
+          var title = document.querySelector('.hx-ora-screen-title');
+          var fabTop = 10;
+          if (title) {
+            var tr = title.getBoundingClientRect();
+            fabTop = Math.max(8, Math.ceil(tr.bottom) + 8);
+          }
+          document.documentElement.style.setProperty('--ora-imv-fab-top', fabTop + 'px');
+          if (page) page.style.setProperty('--ora-imv-fab-top', fabTop + 'px');
           var m = metrics();
           var long = m.max > 160;
           var nearTop = m.top <= 12;
