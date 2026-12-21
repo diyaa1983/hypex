@@ -5038,7 +5038,7 @@ const oracleRepItemsHandler = async (req, res) => {
       </section>`;
       }
     }
-    if (grandAll.reps > 1) {
+    if (grandAll.reps > 1 || (isCatTotalsStandalone && grandAll.reps >= 1)) {
       const fmtSignedAmt = (n) => {
         const v = Number(n) || 0;
         const sign = v > 0 ? '+' : '';
@@ -5174,7 +5174,7 @@ const oracleRepItemsHandler = async (req, res) => {
         </div>
       </section>`;
       summaryHtml += grandFinalHtml;
-      catTotalsHtml += `<section class="ora-cust-block ora-grand-final-block" data-ora-grand-final="1" data-ora-grand-net-only="1" data-ora-grand-years="${grandYearsAttr}" data-ora-grand-base="${grandBaseJson}">
+      const grandCatNetHtml = `<section class="ora-cust-block ora-grand-final-block" data-ora-grand-final="1" data-ora-grand-net-only="1" data-ora-grand-years="${grandYearsAttr}" data-ora-grand-base="${grandBaseJson}">
         <header class="ora-cust-head">
           <div class="ora-rep" data-ora-grand-head>${esc(grandHeadNote)}</div>
         </header>
@@ -5194,6 +5194,55 @@ const oracleRepItemsHandler = async (req, res) => {
           </table>
         </div>
       </section>`;
+      const grandLeadNote = `ملخص المجاميع النهائية — كل المندوبين (${grandAll.reps})`;
+      const grandCatLeadHtml = `<section class="ora-cust-block ora-grand-final-block ora-grand-final-lead" data-ora-grand-final="1" data-ora-grand-lead="1" data-ora-grand-net-only="1" data-ora-grand-years="${grandYearsAttr}" data-ora-grand-base="${grandBaseJson}">
+        <header class="ora-cust-head">
+          <div class="ora-rep" data-ora-grand-head>${esc(grandLeadNote)}</div>
+        </header>
+        <div class="si-table-wrap ora-rep-totals-wrap ora-grand-final-wrap ora-cat-net-wrap">
+          <table class="si-table ora-rep-totals-table ora-grand-final-table ora-cat-net-table" data-ora-grand-net="1">
+            <thead>
+              <tr>
+                <th>البيان</th>
+                <th class="si-num" title="مبلغ">الإجمالي (مبلغ)</th>
+                <th class="si-num">الخصم</th>
+                <th class="si-num">الصافي</th>
+              </tr>
+            </thead>
+            <tbody data-ora-grand-body>
+              ${grandNetBodyRows}
+            </tbody>
+          </table>
+        </div>
+      </section>`;
+      catTotalsHtml = grandCatLeadHtml + catTotalsHtml + grandCatNetHtml;
+      const grandFullLeadHtml = `<section class="ora-cust-block ora-grand-final-block ora-grand-final-lead" data-ora-grand-final="1" data-ora-grand-lead="1" data-ora-grand-years="${grandYearsAttr}" data-ora-grand-base="${grandBaseJson}">
+        <header class="ora-cust-head">
+          <div class="ora-rep" data-ora-grand-head>${esc(grandLeadNote)}</div>
+        </header>
+        <div class="si-table-wrap ora-rep-totals-wrap ora-grand-final-wrap">
+          <table class="si-table ora-rep-totals-table ora-grand-final-table" data-ora-grand-full="1">
+            <thead>
+              <tr>
+                <th>البيان</th>
+                <th class="si-num" title="مبلغ">الإجمالي (مبلغ)</th>
+                <th class="si-num">الخصم</th>
+                <th class="si-num">الصافي</th>
+                <th class="si-num">مبيعات</th>
+                <th class="si-num" title="مجموع كمية المرتجعات (كراتين)">كمية المرتجعات</th>
+                <th class="si-num">مبلغ المرتجعات</th>
+                <th class="si-num">ضريبة للإيضاح</th>
+                <th class="si-num">الكمية</th>
+                <th class="si-num">إضافي</th>
+              </tr>
+            </thead>
+            <tbody data-ora-grand-body>
+              ${grandBodyRows}
+            </tbody>
+          </table>
+        </div>
+      </section>`;
+      catAmtQtyHtml = grandFullLeadHtml + catAmtQtyHtml + grandFinalHtml;
     }
     return { summaryHtml, catAmtQtyHtml, detailHtml, invoiceHtml, invoiceSumHtml, catTotalsHtml };
     };
@@ -7219,6 +7268,52 @@ const oracleRepItemsHandler = async (req, res) => {
           background: #1e3a5f !important;
           color: #fff !important;
           border: none !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-lead {
+          margin: 0 0 1rem !important;
+          border: 2px solid #1a4480 !important;
+          border-radius: 10px !important;
+          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-lead .ora-cust-head {
+          background: #1a4480 !important;
+        }
+        [data-ora-standalone="cat-totals"].has-scroll-fab .si-print-area.report-sales-result {
+          padding-left: 52px !important;
+          box-sizing: border-box;
+        }
+        .hx-scroll-fab-btn {
+          position: fixed;
+          z-index: 1200;
+          left: 8px;
+          width: 34px;
+          height: 34px;
+          border: 1px solid #cbd5e1;
+          border-radius: 999px;
+          background: #1a4480;
+          color: #fff;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+          cursor: pointer;
+          font-size: 0.9rem;
+          line-height: 1;
+          display: none;
+          align-items: center;
+          justify-content: center;
+        }
+        .hx-scroll-fab-btn.is-visible { display: inline-flex; }
+        .hx-scroll-fab-btn--top { top: calc(var(--ora-imv-fab-top, 10px)); }
+        .hx-scroll-fab-btn--bottom { bottom: 16px; }
+        .hx-scroll-fab-btn:hover { background: #16386b; }
+        .hx-scroll-fab-btn:disabled {
+          opacity: 0.28;
+          cursor: default;
+          background: #64748b;
+        }
+        @media print {
+          .hx-scroll-fab-btn { display: none !important; }
+          [data-ora-standalone="cat-totals"].has-scroll-fab .si-print-area.report-sales-result {
+            padding-left: 0 !important;
+          }
         }
         [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-cust-head .ora-rep,
         [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-cust-head .ora-who {
@@ -9724,7 +9819,95 @@ const oracleRepItemsHandler = async (req, res) => {
         });
       });
       </script>
-    </div>`;
+    </div>
+    ${
+      isCatTotalsStandalone
+        ? `<button type="button" class="hx-scroll-fab-btn hx-scroll-fab-btn--top no-print" id="ora-cat-scroll-top" title="إلى أعلى الصفحة" aria-label="إلى أعلى الصفحة" hidden>▲</button>
+    <button type="button" class="hx-scroll-fab-btn hx-scroll-fab-btn--bottom no-print" id="ora-cat-scroll-bottom" title="إلى أسفل الصفحة" aria-label="إلى أسفل الصفحة" hidden>▼</button>
+    <script>
+    (function bindCatScrollFab() {
+      var page = document.querySelector('[data-ora-standalone="cat-totals"]');
+      if (!page) return;
+      var btnTop = document.getElementById('ora-cat-scroll-top');
+      var btnBottom = document.getElementById('ora-cat-scroll-bottom');
+      if (!btnTop || !btnBottom || btnTop.dataset.bound === '1') return;
+      btnTop.dataset.bound = '1';
+      function scrollRoot() {
+        var candidates = [
+          document.querySelector('.main.si-main'),
+          document.querySelector('main.main'),
+          document.querySelector('.app-embed-main'),
+          document.scrollingElement,
+          document.documentElement,
+        ];
+        var best = document.scrollingElement || document.documentElement;
+        var bestExtra = 0;
+        candidates.forEach(function (el) {
+          if (!el) return;
+          var extra = (el.scrollHeight || 0) - (el.clientHeight || 0);
+          if (extra > bestExtra + 8) {
+            bestExtra = extra;
+            best = el;
+          }
+        });
+        return best;
+      }
+      function metrics() {
+        var el = scrollRoot();
+        var top = el === document.documentElement || el === document.body || el === document.scrollingElement
+          ? (window.pageYOffset || document.documentElement.scrollTop || 0)
+          : (el.scrollTop || 0);
+        var max = Math.max(0, (el.scrollHeight || 0) - (el.clientHeight || 0));
+        return { el: el, top: top, max: max };
+      }
+      function sync() {
+        var title = document.querySelector('.hx-ora-screen-title');
+        var fabTop = 10;
+        if (title) {
+          var tr = title.getBoundingClientRect();
+          fabTop = Math.max(8, Math.ceil(tr.bottom) + 8);
+        }
+        document.documentElement.style.setProperty('--ora-imv-fab-top', fabTop + 'px');
+        page.style.setProperty('--ora-imv-fab-top', fabTop + 'px');
+        var m = metrics();
+        var long = m.max > 160;
+        var nearTop = m.top <= 12;
+        var nearBottom = m.top >= m.max - 12;
+        page.classList.toggle('has-scroll-fab', long);
+        btnTop.hidden = !long || nearTop;
+        btnTop.classList.toggle('is-visible', long && !nearTop);
+        btnTop.disabled = !long || nearTop;
+        btnBottom.hidden = !long || nearBottom;
+        btnBottom.classList.toggle('is-visible', long && !nearBottom);
+        btnBottom.disabled = !long || nearBottom;
+      }
+      function go(toTop) {
+        var m = metrics();
+        var target = toTop ? 0 : m.max;
+        try {
+          if (m.el === document.documentElement || m.el === document.body || m.el === document.scrollingElement) {
+            window.scrollTo({ top: target, behavior: 'smooth' });
+          } else if (typeof m.el.scrollTo === 'function') {
+            m.el.scrollTo({ top: target, behavior: 'smooth' });
+          } else {
+            m.el.scrollTop = target;
+          }
+        } catch (e) {
+          m.el.scrollTop = target;
+        }
+        setTimeout(sync, 350);
+      }
+      btnTop.addEventListener('click', function () { go(true); });
+      btnBottom.addEventListener('click', function () { go(false); });
+      window.addEventListener('scroll', sync, { passive: true });
+      document.addEventListener('scroll', sync, { passive: true, capture: true });
+      window.addEventListener('resize', sync);
+      sync();
+      setTimeout(sync, 400);
+    })();
+    </script>`
+        : ''
+    }`;
 
   return res.send(
     ui.salesPage({
