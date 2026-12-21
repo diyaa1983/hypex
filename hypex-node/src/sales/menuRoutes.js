@@ -7254,29 +7254,83 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         [data-ora-standalone="cat-totals"] .ora-rep-totals-wrap {
           border: 1px solid #94a3b8 !important;
-          background: #f8fafc !important;
-        }
-        [data-ora-standalone="cat-totals"] .ora-rep-totals-table thead th {
-          background: #e8eef5 !important;
-          color: #0f172a !important;
+          background: #fff !important;
+          border-radius: 4px !important;
+          overflow: hidden;
         }
         [data-ora-standalone="cat-totals"] .ora-grand-final-block {
-          border: 2px solid #1e3a5f !important;
+          border: 1px solid #64748b !important;
+          border-radius: 4px !important;
           background: #fff !important;
+          overflow: hidden;
+          box-shadow: none !important;
         }
         [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-cust-head {
-          background: #1e3a5f !important;
-          color: #fff !important;
+          background: linear-gradient(90deg, #dbe7f5 0%, #f8fafc 70%) !important;
           border: none !important;
+          border-bottom: 1px solid #94a3b8 !important;
+          border-right: 4px solid #1a4480 !important;
+          color: #0f172a !important;
+          padding: 0.45rem 0.7rem !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-cust-head .ora-rep,
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-cust-head .ora-who {
+          color: #0f172a !important;
+          font-weight: 800 !important;
         }
         [data-ora-standalone="cat-totals"] .ora-grand-final-lead {
           margin: 0 0 1rem !important;
-          border: 2px solid #1a4480 !important;
-          border-radius: 10px !important;
-          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
         }
-        [data-ora-standalone="cat-totals"] .ora-grand-final-lead .ora-cust-head {
-          background: #1a4480 !important;
+        /* رأس أعمدة المجاميع مثل جداول المندوب (#1e3a5f أبيض) */
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-rep-totals-table thead th,
+        [data-ora-standalone="cat-totals"] .ora-grand-final-table thead th {
+          background: #1e3a5f !important;
+          color: #fff !important;
+          border-color: #334155 !important;
+          font-weight: 800 !important;
+          text-align: center !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-rep-totals-table tbody th,
+        [data-ora-standalone="cat-totals"] .ora-grand-final-table tbody th {
+          background: #e8eef5 !important;
+          color: #0f172a !important;
+          border-color: #94a3b8 !important;
+          font-weight: 800 !important;
+          text-align: right !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-rep-totals-table td,
+        [data-ora-standalone="cat-totals"] .ora-grand-final-table td {
+          border-color: #94a3b8 !important;
+          background: #fff !important;
+          color: #0f172a !important;
+          font-weight: 700 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-rep-totals-table td.ora-gross-cell,
+        [data-ora-standalone="cat-totals"] .ora-grand-final-table td.ora-gross-cell {
+          background: #e8eef5 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-rep-totals-table td.ora-disc-cell,
+        [data-ora-standalone="cat-totals"] .ora-grand-final-table td.ora-disc-cell {
+          background: #dbe7f5 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-rep-totals-table td.ora-net-cell,
+        [data-ora-standalone="cat-totals"] .ora-grand-final-table td.ora-net-cell {
+          background: #c5d6ea !important;
+          color: #0f172a !important;
+          font-weight: 900 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block tr.ora-grand-final-row th,
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block tr.ora-grand-final-row td {
+          background: #eef2f7 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block tr.ora-grand-final-row td.ora-gross-cell {
+          background: #e8eef5 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block tr.ora-grand-final-row td.ora-disc-cell {
+          background: #dbe7f5 !important;
+        }
+        [data-ora-standalone="cat-totals"] .ora-grand-final-block tr.ora-grand-final-row td.ora-net-cell {
+          background: #c5d6ea !important;
         }
         [data-ora-standalone="cat-totals"].has-scroll-fab .si-print-area.report-sales-result {
           padding-left: 52px !important;
@@ -7315,10 +7369,7 @@ const oracleRepItemsHandler = async (req, res) => {
             padding-left: 0 !important;
           }
         }
-        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-cust-head .ora-rep,
-        [data-ora-standalone="cat-totals"] .ora-grand-final-block .ora-cust-head .ora-who {
-          color: #fff !important;
-        }
+        /* عنوان شريط المجاميع بنفس أسلوب عنوان المندوب */
         [data-ora-standalone="cat-totals"] .ora-pick-bar,
         [data-ora-standalone="cat-totals"] .ora-pick-foot {
           background: #dbe7f5 !important;
