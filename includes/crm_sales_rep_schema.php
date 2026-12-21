@@ -958,10 +958,8 @@ function crm_customer_oracle_lookup_name(string $oracleKey): array
 
     $cfg = oracle_config();
     $customersCfg = is_array($cfg['customers'] ?? null) ? $cfg['customers'] : [];
-    $codePrefix = trim((string) ($customersCfg['code_prefix'] ?? '112'));
-    if ($codePrefix !== '' && !str_starts_with($oracleKey, $codePrefix)) {
-        return ['ok' => false, 'message' => 'رقم العميل يجب أن يبدأ بـ ' . $codePrefix . '.'];
-    }
+    // الربط اللاحق يقبل أي رقم عميل موجود في Oracle، وليس بادئة 112 فقط.
+    $codePrefix = '';
 
     $glOwner = trim((string) ($customersCfg['gl_owner'] ?? 'ACCINV'));
     $glTable = trim((string) ($customersCfg['gl_table'] ?? 'GLACTMF'));

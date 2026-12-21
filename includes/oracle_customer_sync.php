@@ -150,7 +150,7 @@ function oracle_sync_customers_to_mysql(
 ): array {
     oracle_customer_schema_ensure($mysql);
 
-    $result = ['inserted' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []];
+    $result = ['inserted' => 0, 'updated' => 0, 'unchanged' => 0, 'skipped' => 0, 'errors' => []];
     $owner = strtoupper(trim($owner));
     $table = strtoupper(trim($table));
 
@@ -199,26 +199,12 @@ function oracle_sync_customers_to_mysql(
         $quoted[] = '"' . str_replace('"', '""', $c) . '"';
     }
 
-    // فقط العملاء الذين يبدأ رقمهم بـ 112
-    $codePrefix = trim((string) ($cfg['customers']['code_prefix'] ?? '112'));
-    if ($codePrefix === '') {
-        $codePrefix = '112';
-    }
-    $filterCol = $codeCol !== '' ? $codeCol : $keyCol;
-    $filterQuoted = '"' . str_replace('"', '""', $filterCol) . '"';
+    // كل عملاء Oracle، بلا حصر على بادئة 112. ملف الإكسل ليس مصدر المزامنة.
+    $codePrefix = '';
     $from = ' FROM "' . str_replace('"', '""', $owner) . '"."' . str_replace('"', '""', $table) . '"';
     $selectList = implode(', ', $quoted);
 
-    $binds = ['code_prefix' => $codePrefix . '%'];
     $sqlAttempts = [
-        'SELECT ' . $selectList . $from
-            . ' WHERE LTRIM(TO_CHAR(' . $filterQuoted . ')) LIKE :code_prefix',
-        'SELECT ' . $selectList . $from
-            . ' WHERE TO_CHAR(' . $filterQuoted . ') LIKE :code_prefix',
-        'SELECT ' . $selectList . $from
-            . ' WHERE ' . $filterQuoted . ' LIKE :code_prefix',
-        'SELECT ' . $selectList . $from
-            . " WHERE TRIM(TO_CHAR(" . $filterQuoted . ")) LIKE '" . str_replace("'", "''", $codePrefix) . "%'",
         'SELECT ' . $selectList . $from,
     ];
 
@@ -227,8 +213,7 @@ function oracle_sync_customers_to_mysql(
     $sqlUsed = '';
     foreach ($sqlAttempts as $trySql) {
         try {
-            $useBinds = (str_contains($trySql, ':code_prefix')) ? $binds : [];
-            $rows = oracle_query_all($oraConn, $trySql, $useBinds);
+            $rows = oracle_query_all($oraConn, $trySql, []);
             $sqlUsed = $trySql;
             break;
         } catch (Throwable $e) {
@@ -244,7 +229,7 @@ function oracle_sync_customers_to_mysql(
 
     $result['code_prefix'] = $codePrefix;
     $result['oracle_rows_raw'] = count($rows);
-    $result['sql_mode'] = str_contains($sqlUsed, 'WHERE') ? 'filtered' : 'full_php_filter';
+    $result['sql_mode'] = 'all_customers';
     $result['name_source'] = $glEnabled ? ($glOwner . '.' . $glTable . '.' . $glAccDesc) : ('CUSTOMER.' . $nameCol);
 
     $normCode = static function (string $s): string {
@@ -334,13 +319,6 @@ function oracle_sync_customers_to_mysql(
             $code = $oracleKey;
         }
 
-        // فقط البادئة 112
-        $checkNum = $code !== '' ? $code : $oracleKey;
-        if (!str_starts_with($checkNum, $codePrefix) && !str_starts_with($oracleKey, $codePrefix)) {
-            $result['skipped']++;
-            continue;
-        }
-
         // الاسم: من GLACTMF.ACC_DESC إذا وُجد ACC_NUM = رقم العميل — وإلا تخطَّ
         $name = '';
         $accKey = '';
@@ -388,18 +366,9 @@ function oracle_sync_customers_to_mysql(
             }
 
             if ($id > 0) {
-                $upd->execute([
-                    $codeFinal,
-                    $name,
-                    $phone !== '' ? $phone : null,
-                    $email !== '' ? $email : null,
-                    $tax !== '' ? $tax : null,
-                    $addr !== '' ? $addr : null,
-                    $isActive,
-                    $oracleKey,
-                    $id,
-                ]);
-                $result['updated']++;
+                // العميل الموجود يبقى كما هو: الاسم والرمز والحالة وربط المندوب لا تتغير.
+                $result['unchanged'] = (int) ($result['unchanged'] ?? 0) + 1;
+                continue;
             } else {
                 $ins->execute([
                     $codeFinal,
@@ -430,87 +399,11 @@ function oracle_sync_customers_to_mysql(
         }
     }
 
-    // حذف من Hypex كل عميل رمزه لا يبدأ بالبادئة (112) — المطلوب: القائمة = 112 فقط
+    // لا حذف ولا تعطيل للعملاء الحاليين، ولا ربط للمندوب أثناء المزامنة.
     $result['cleaned'] = 0;
     $result['deleted_non_prefix'] = 0;
     $result['kept_with_usage'] = 0;
-    try {
-        $like = $codePrefix . '%';
-        require_once app_path('includes/crm_party_delete.php');
-
-        $st = $mysql->prepare(
-            'SELECT id, code, oracle_key, oracle_pending FROM crm_customer WHERE code NOT LIKE ? OR (
-                oracle_key IS NOT NULL AND oracle_key <> \'\' AND oracle_key NOT LIKE ?
-            )'
-        );
-        $st->execute([$like, $like]);
-        $toRemove = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
-
-        $usage = crm_customer_usage_counts($mysql);
-        $delRep = null;
-        try {
-            $delRep = $mysql->prepare('DELETE FROM crm_customer_sales_rep WHERE customer_id = ?');
-        } catch (Throwable $e) {
-            $delRep = null;
-        }
-        $delCust = $mysql->prepare('DELETE FROM crm_customer WHERE id = ?');
-        $disCust = $mysql->prepare(
-            'UPDATE crm_customer SET is_active = 0, oracle_key = NULL WHERE id = ?'
-        );
-
-        foreach ($toRemove as $row) {
-            $cid = (int) ($row['id'] ?? 0);
-            if ($cid < 1) {
-                continue;
-            }
-            $codeRow = trim((string) ($row['code'] ?? ''));
-            $oraKey = trim((string) ($row['oracle_key'] ?? ''));
-            if ($oraKey === '' && str_starts_with($codeRow, 'P-')) {
-                continue;
-            }
-            try {
-                if ((int) ($row['oracle_pending'] ?? 0) === 1) {
-                    continue;
-                }
-            } catch (Throwable $e) {
-                // ignore
-            }
-            $used = (int) ($usage[$cid] ?? 0);
-            if ($used > 0) {
-                // لا يُحذف بسبب حركات — عطّل فقط
-                try {
-                    $disCust->execute([$cid]);
-                    $result['kept_with_usage']++;
-                    $result['cleaned']++;
-                } catch (Throwable $e) {
-                    // ignore
-                }
-                continue;
-            }
-            try {
-                if ($delRep !== null) {
-                    $delRep->execute([$cid]);
-                }
-            } catch (Throwable $e) {
-                // ignore
-            }
-            try {
-                $delCust->execute([$cid]);
-                if ($delCust->rowCount() > 0) {
-                    $result['deleted_non_prefix']++;
-                }
-            } catch (Throwable $e) {
-                try {
-                    $disCust->execute([$cid]);
-                    $result['cleaned']++;
-                } catch (Throwable $e2) {
-                    $result['errors'][] = 'تعذر حذف عميل #' . $cid . ': ' . $e->getMessage();
-                }
-            }
-        }
-    } catch (Throwable $e) {
-        $result['errors'][] = 'حذف غير ' . $codePrefix . ': ' . $e->getMessage();
-    }
+    $result['unchanged'] = (int) ($result['unchanged'] ?? 0);
 
     return $result;
 }

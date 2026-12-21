@@ -1598,12 +1598,12 @@ async function customerForm(req, res, id) {
         <h3 style="margin:0 0 .5rem;font-size:.95rem">بانتظار ربط Oracle</h3>
         <p class="muted" style="margin:0 0 .75rem;font-size:.82rem;line-height:1.45">
           هذا العميل أُنشئ من الموبايل${payPeriodLabel ? ' — فترة السداد: <strong>' + esc(payPeriodLabel) + '</strong>' : ''}.
-          أدخل رقم عميل Oracle (112…) للربط — سيُستبدل الرمز والاسم من Oracle.
+          أدخل رقم عميل Oracle للربط — سيُستبدل الرمز والاسم من Oracle.
         </p>
         <form method="post" action="/customers/${id}/link-oracle" class="si-meta" style="align-items:end;flex-wrap:wrap">
           <input type="hidden" name="return_to" class="js-return-to" value="${esc(listBack)}">
           <label>رقم Oracle
-            <input class="si-field si-field--mono" name="oracle_key" required dir="ltr" placeholder="11200001" autocomplete="off">
+            <input class="si-field si-field--mono" name="oracle_key" required dir="ltr" placeholder="رقم العميل" autocomplete="off">
           </label>
           <button class="si-btn si-btn--primary" type="submit">ربط بـ Oracle</button>
         </form>

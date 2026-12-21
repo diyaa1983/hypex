@@ -290,7 +290,7 @@ async function reportCustomersByRep({ activeOnly = false, salesRepId = 0 } = {})
 async function oracleLinkedCount() {
   const rows = await safeQuery(
     `SELECT COUNT(*) AS c FROM crm_customer
-     WHERE oracle_key IS NOT NULL AND oracle_key <> '' AND code LIKE '112%'`
+     WHERE oracle_key IS NOT NULL AND oracle_key <> ''`
   );
   return Number(rows[0]?.c || 0);
 }
