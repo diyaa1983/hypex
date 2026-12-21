@@ -53,6 +53,7 @@ function emptyPayload() {
     customer_order_alerts: [],
     visit_checkout_alerts: [],
     gps_change_alerts: [],
+    unlinked_customer_alerts: [],
     summary: {
       total: 0,
       overdue: 0,
@@ -64,6 +65,7 @@ function emptyPayload() {
       customer_order_count: 0,
       visit_checkout_count: 0,
       gps_change_count: 0,
+      unlinked_customer_count: 0,
     },
     soon_days: 7,
   };
@@ -244,6 +246,47 @@ async function collectGpsChange(user) {
     url: href(`/sales-reps/customer-gps-approve?id=${Number(row.id)}&status=pending`),
     urgency_label: 'بانتظار اعتماد الموقع',
     type_label: 'تعديل موقع عميل',
+  }));
+  return { items, count: count || items.length };
+}
+
+
+async function collectUnlinkedCustomers(user) {
+  if (!userCan(user, 'customers') && !user.is_admin) {
+    return { items: [], count: 0 };
+  }
+  if (!(await tableExists('crm_customer'))) return { items: [], count: 0 };
+  const hasLinkTable = await tableExists('crm_customer_sales_rep');
+  const unlinkedWhere = hasLinkTable
+    ? `(
+      (c.sales_rep_id IS NULL OR c.sales_rep_id <= 0)
+      AND NOT EXISTS (
+        SELECT 1 FROM crm_customer_sales_rep csr
+        WHERE csr.customer_id = c.id
+      )
+    )`
+    : `(c.sales_rep_id IS NULL OR c.sales_rep_id <= 0)`;
+  const count = await safeCount(
+    `SELECT COUNT(*) AS c FROM crm_customer c
+     WHERE c.is_active = 1 AND ${unlinkedWhere}`
+  );
+  const rows = await safeQuery(
+    `SELECT c.id, c.code AS customer_code, c.name_ar AS customer_name,
+            IFNULL(c.oracle_key, '') AS oracle_key
+     FROM crm_customer c
+     WHERE c.is_active = 1 AND ${unlinkedWhere}
+     ORDER BY c.id DESC
+     LIMIT ${LIST_LIMIT}`
+  );
+  const items = rows.map((row) => ({
+    id: Number(row.id),
+    customer_code: String(row.customer_code || ''),
+    customer_name: String(row.customer_name || ''),
+    oracle_key: String(row.oracle_key || ''),
+    url: href(`/customers/${Number(row.id)}`),
+    list_url: href('/customers/list?sales_rep_id=-1'),
+    urgency_label: 'غير مربوط بمندوب',
+    type_label: 'عميل بلا مندوب',
   }));
   return { items, count: count || items.length };
 }
@@ -569,6 +612,7 @@ function userCanSeeBell(user) {
       'm_visit_checkout_approve',
       'crm_customer_gps_approve',
       'm_customer_gps_approve',
+      'customers',
       'fin_checks',
     ]) || !!user.is_admin
   );
@@ -578,10 +622,11 @@ async function collectInbox(user) {
   const empty = emptyPayload();
   if (!user || !userCanSeeBell(user)) return empty;
 
-  const [orders, visits, gpsChanges, unposted, checks, deliveries] = await Promise.all([
+  const [orders, visits, gpsChanges, unlinkedCustomers, unposted, checks, deliveries] = await Promise.all([
     collectCustomerOrders(user),
     collectVisitCheckout(user),
     collectGpsChange(user),
+    collectUnlinkedCustomers(user),
     collectUnposted(user),
     collectDueChecks(user),
     collectDeliveries(user),
@@ -595,6 +640,7 @@ async function collectInbox(user) {
     customer_order_count: orders.count,
     visit_checkout_count: visits.count,
     gps_change_count: gpsChanges.count,
+    unlinked_customer_count: unlinkedCustomers.count,
   };
   summary.alert_count =
     checks.items.length +
@@ -602,7 +648,8 @@ async function collectInbox(user) {
     summary.unposted_count +
     summary.customer_order_count +
     summary.visit_checkout_count +
-    summary.gps_change_count;
+    summary.gps_change_count +
+    summary.unlinked_customer_count;
 
   return {
     enabled: true,
@@ -612,6 +659,7 @@ async function collectInbox(user) {
     customer_order_alerts: orders.items,
     visit_checkout_alerts: visits.items,
     gps_change_alerts: gpsChanges.items,
+    unlinked_customer_alerts: unlinkedCustomers.items,
     summary,
     soon_days: 7,
   };

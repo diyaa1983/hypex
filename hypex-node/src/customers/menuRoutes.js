@@ -284,9 +284,9 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
       credit: 'ذمم',
     };
     const table = [
-      ['الرمز', 'الاسم', 'فترة السداد', 'الهاتف', 'المنطقة', 'العنوان', 'المندوب', 'الحالة'],
+      ['#', 'الرمز', 'الاسم', 'فترة السداد', 'الهاتف', 'المنطقة', 'العنوان', 'المندوب', 'الحالة'],
     ];
-    exportRows.forEach((r) => {
+    exportRows.forEach((r, i) => {
       const oraKey = String(r.oracle_key || '').trim();
       const pending =
         oraKey === '' ||
@@ -296,6 +296,7 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
       const addrLabel =
         String(r.region_address_name || '').trim() || String(r.address_ar || '').trim() || '';
       table.push([
+        i + 1,
         pending ? 'بانتظار' : plainDash(r.code),
         plainDash(r.name_ar),
         pay,
@@ -379,7 +380,7 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
   const rowsHtml =
     rows
       .map(
-        (r) => {
+        (r, i) => {
           const oraKey = String(r.oracle_key || '').trim();
           const pending =
             oraKey === '' ||
@@ -406,6 +407,7 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
             .join(' ');
           const statusLabel = Number(r.is_active) === 1 ? 'نشط' : 'موقوف';
           return `<tr data-sort-row data-id="${Number(r.id)}" data-code="${ui.esc(r.code || '')}" data-name="${ui.esc(r.name_ar || '')}" data-search="${ui.esc(searchBits)}" data-sort-code="${ui.esc(r.code || '')}" data-sort-name="${ui.esc(r.name_ar || '')}" data-sort-pay="${ui.esc(pay)}" data-sort-phone="${ui.esc(r.phone || '')}" data-sort-region="${ui.esc(r.region_name || '')}" data-sort-address="${ui.esc(addrLabel)}" data-sort-rep="${ui.esc(r.sales_rep_name || '')}" data-sort-status="${ui.esc(statusLabel)}"${hasPicked && Number(r.id) !== customerId ? ' hidden' : ''}>
+      <td class="si-num col-seq" dir="ltr">${i + 1}</td>
       <td class="si-num" dir="ltr">${pending ? '<span class="si-pill si-pill--wait">بانتظار</span>' : ui.esc(r.code || '')}</td>
       <td>${ui.esc(r.name_ar || '')}</td>
       <td>${pay ? ui.esc(pay) : '—'}</td>
@@ -418,7 +420,7 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
     </tr>`;
         }
       )
-      .join('') || ui.emptyRow(9);
+      .join('') || ui.emptyRow(10);
 
   const sortTh = (label, key) => ({
     label,
@@ -433,6 +435,7 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
     mark: 'Cl',
     subtitle: 'دليل العملاء — إضافة وتعديل على Node',
     headers: [
+      '#',
       sortTh('الرمز', 'code'),
       sortTh('الاسم', 'name'),
       sortTh('فترة السداد', 'pay'),
@@ -550,6 +553,13 @@ router.get('/customers/list', guard('customers'), async (req, res) => {
             }
             tr.hidden = !ok;
             if (ok) n++;
+          });
+          var seq = 0;
+          rows.forEach(function (tr) {
+            if (tr.hidden || tr.querySelector('td.empty')) return;
+            seq++;
+            var cell = tr.querySelector('td.col-seq');
+            if (cell) cell.textContent = String(seq);
           });
           if (countEl) {
             countEl.textContent = (picked > 0 || needle) ? (n + ' من ' + baseCount + ' صف') : (baseCount + ' صف');

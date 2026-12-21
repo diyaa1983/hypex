@@ -19,18 +19,21 @@ function renderPanelBody(data) {
   const alertCount = Number(summary.alert_count || 0);
   const visitCheckoutAlerts = data.visit_checkout_alerts || [];
   const gpsChangeAlerts = data.gps_change_alerts || [];
+  const unlinkedCustomerAlerts = data.unlinked_customer_alerts || [];
   const customerOrderAlerts = data.customer_order_alerts || [];
   const unpostedAlerts = data.unposted_alerts || [];
   const alertChecks = data.alert_checks || [];
   const deliveryAlerts = data.delivery_alerts || [];
   const visitCheckoutCount = Number(summary.visit_checkout_count || 0);
   const gpsChangeCount = Number(summary.gps_change_count || 0);
+  const unlinkedCustomerCount = Number(summary.unlinked_customer_count || 0);
   const customerOrderCount = Number(summary.customer_order_count || 0);
   const unpostedCount = Number(summary.unposted_count || 0);
 
   const hasAny =
     visitCheckoutAlerts.length ||
     gpsChangeAlerts.length ||
+    unlinkedCustomerAlerts.length ||
     customerOrderAlerts.length ||
     unpostedAlerts.length ||
     alertChecks.length ||
@@ -99,6 +102,33 @@ function renderPanelBody(data) {
       html += `<p class="app-check-bell-panel-more muted">و${
         visitCheckoutCount - visitCheckoutAlerts.length
       } طلباً إضافياً…</p>`;
+    }
+  }
+
+
+  if (unlinkedCustomerAlerts.length) {
+    html += `<p class="app-check-bell-section-title">عملاء غير مربوطين بمندوب${
+      unlinkedCustomerCount ? ` (${unlinkedCustomerCount})` : ''
+    }</p><ul class="app-check-bell-list">`;
+    for (const cust of unlinkedCustomerAlerts) {
+      html += `<li>
+        <a class="app-check-bell-item app-check-bell-item--link" href="${esc(cust.url || href('/customers/list?sales_rep_id=-1'))}">
+          <span class="dashboard-check-status dashboard-check-status--pending">${esc(
+            cust.urgency_label || 'غير مربوط بمندوب'
+          )}</span>
+          <span class="app-check-bell-item-main">
+            <span class="app-check-bell-item-no">${esc(cust.customer_code || '—')}</span>
+            <span class="app-check-bell-item-party">${esc(cust.customer_name || '—')}</span>
+          </span>
+          <span class="app-check-bell-item-meta">${esc(cust.type_label || 'عميل بلا مندوب')}</span>
+        </a>
+      </li>`;
+    }
+    html += `</ul>`;
+    if (unlinkedCustomerCount > unlinkedCustomerAlerts.length) {
+      html += `<p class="app-check-bell-panel-more muted">و${
+        unlinkedCustomerCount - unlinkedCustomerAlerts.length
+      } عميلاً إضافياً… <a href="${esc(href('/customers/list?sales_rep_id=-1'))}">عرض الكل</a></p>`;
     }
   }
 
@@ -211,6 +241,7 @@ function renderPanelBody(data) {
   }
 
   html += `<footer class="app-check-bell-panel-foot">
+    <a href="${esc(href('/customers/list?sales_rep_id=-1'))}">عملاء بلا مندوب</a>
     <a href="${esc(href('/sales/orders/approve'))}">اعتماد الطلبات</a>
     <a href="${esc(href('/sales/posting'))}">ترحيل المبيعات</a>
     <a href="${esc(href('/accounting/receipts'))}">سندات القبض</a>

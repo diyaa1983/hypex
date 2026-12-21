@@ -59,6 +59,7 @@ function header_check_notifications_empty_payload(): array
         'customer_order_alerts' => [],
         'visit_checkout_alerts' => [],
         'gps_change_alerts' => [],
+        'unlinked_customer_alerts' => [],
         'summary' => [
             'total' => 0,
             'overdue' => 0,
@@ -71,6 +72,7 @@ function header_check_notifications_empty_payload(): array
             'customer_order_count' => 0,
             'visit_checkout_count' => 0,
             'gps_change_count' => 0,
+            'unlinked_customer_count' => 0,
         ],
         'soon_days' => 7,
     ];
@@ -92,6 +94,7 @@ function header_check_notifications_user_can_see_cheap(): bool
         'm_visit_checkout_approve',
         'crm_customer_gps_approve',
         'm_customer_gps_approve',
+        'customers',
         'sales_einvoice', 'm_sales_einvoice',
     ];
     foreach ($codes as $code) {
@@ -120,8 +123,10 @@ function header_check_notifications_collect_fresh(PDO $pdo): array
     $canVisitCheckout = sal_rep_visit_checkout_notifications_user_can_see();
     require_once app_path('includes/crm_customer_gps_change.php');
     $canGpsChange = crm_customer_gps_change_user_can_approve();
+    require_once app_path('includes/crm_customer_unlinked_notifications.php');
+    $canUnlinkedCustomers = crm_customer_unlinked_notifications_user_can_see();
 
-    if (!$canChecks && !$canDelivery && !$canUnposted && !$canEinvoice && !$canCustomerOrders && !$canVisitCheckout && !$canGpsChange) {
+    if (!$canChecks && !$canDelivery && !$canUnposted && !$canEinvoice && !$canCustomerOrders && !$canVisitCheckout && !$canGpsChange && !$canUnlinkedCustomers) {
         $_SESSION['_header_check_notify_v3'] = ['at' => time(), 'data' => $empty];
 
         return $empty;
@@ -135,6 +140,7 @@ function header_check_notifications_collect_fresh(PDO $pdo): array
     $customerOrderAlerts = [];
     $visitCheckoutAlerts = [];
     $gpsChangeAlerts = [];
+    $unlinkedCustomerAlerts = [];
     $summary = [
         'total' => 0,
         'overdue' => 0,
@@ -147,6 +153,7 @@ function header_check_notifications_collect_fresh(PDO $pdo): array
         'customer_order_count' => 0,
         'visit_checkout_count' => 0,
         'gps_change_count' => 0,
+        'unlinked_customer_count' => 0,
     ];
     $soonDays = 7;
 
@@ -218,13 +225,22 @@ function header_check_notifications_collect_fresh(PDO $pdo): array
         }
     }
 
+    if ($canUnlinkedCustomers) {
+        $unlinkedCustomerAlerts = crm_customer_unlinked_notifications_alerts($pdo, 20);
+        $summary['unlinked_customer_count'] = count($unlinkedCustomerAlerts);
+        if (count($unlinkedCustomerAlerts) >= 20) {
+            $summary['unlinked_customer_count'] = crm_customer_unlinked_notifications_count($pdo);
+        }
+    }
+
     $summary['alert_count'] = count($alertChecks)
         + $summary['delivery_count']
         + $summary['unposted_count']
         + $summary['einvoice_count']
         + $summary['customer_order_count']
         + $summary['visit_checkout_count']
-        + $summary['gps_change_count'];
+        + $summary['gps_change_count']
+        + $summary['unlinked_customer_count'];
 
     $data = [
         'enabled' => true,
@@ -236,6 +252,7 @@ function header_check_notifications_collect_fresh(PDO $pdo): array
         'customer_order_alerts' => $customerOrderAlerts,
         'visit_checkout_alerts' => $visitCheckoutAlerts,
         'gps_change_alerts' => $gpsChangeAlerts,
+        'unlinked_customer_alerts' => $unlinkedCustomerAlerts,
         'summary' => $summary,
         'soon_days' => $soonDays,
         '_needs_refresh' => false,
@@ -276,8 +293,12 @@ function header_check_notifications_user_can_see(): bool
         return true;
     }
     require_once app_path('includes/crm_customer_gps_change.php');
+    if (crm_customer_gps_change_user_can_approve()) {
+        return true;
+    }
+    require_once app_path('includes/crm_customer_unlinked_notifications.php');
 
-    return crm_customer_gps_change_user_can_approve();
+    return crm_customer_unlinked_notifications_user_can_see();
 }
 
 function render_header_check_notifications(array $data): void
@@ -295,11 +316,13 @@ function render_header_check_notifications(array $data): void
     $customerOrderAlerts = $data['customer_order_alerts'] ?? [];
     $visitCheckoutAlerts = $data['visit_checkout_alerts'] ?? [];
     $gpsChangeAlerts = $data['gps_change_alerts'] ?? [];
+    $unlinkedCustomerAlerts = $data['unlinked_customer_alerts'] ?? [];
     $unpostedCount = (int) ($summary['unposted_count'] ?? 0);
     $einvoiceCount = (int) ($summary['einvoice_count'] ?? 0);
     $customerOrderCount = (int) ($summary['customer_order_count'] ?? 0);
     $visitCheckoutCount = (int) ($summary['visit_checkout_count'] ?? 0);
     $gpsChangeCount = (int) ($summary['gps_change_count'] ?? 0);
+    $unlinkedCustomerCount = (int) ($summary['unlinked_customer_count'] ?? 0);
     $checksJson = json_encode($data['checks'] ?? [], JSON_UNESCAPED_UNICODE);
     if ($checksJson === false) {
         $checksJson = '[]';
@@ -310,6 +333,7 @@ function render_header_check_notifications(array $data): void
     $customerOrdersApproveUrl = app_url('index.php?r=sales_customer_orders_approve');
     $visitCheckoutApproveUrl = app_url('index.php?r=sales_rep_visit_checkout_approve');
     $gpsChangeApproveUrl = app_url('index.php?r=crm_customer_gps_approve');
+    $unlinkedCustomersUrl = app_url('index.php?r=customers&sales_rep_id=-1');
     $soonDays = (int) ($data['soon_days'] ?? 7);
     $hasChecks = $alertChecks !== [];
     $hasDeliveries = $deliveryAlerts !== [];
@@ -318,6 +342,7 @@ function render_header_check_notifications(array $data): void
     $hasCustomerOrders = $customerOrderAlerts !== [];
     $hasVisitCheckout = $visitCheckoutAlerts !== [];
     $hasGpsChange = $gpsChangeAlerts !== [];
+    $hasUnlinkedCustomers = $unlinkedCustomerAlerts !== [];
     $salesInvoicesListUrl = app_url('index.php?r=sales_invoices_list&filter=unposted');
     $salesDocumentsListUrl = app_url('index.php?r=sales_documents_list');
     $salesReturnsDocumentsListUrl = app_url('index.php?r=sales_returns_documents_list');
@@ -351,9 +376,34 @@ function render_header_check_notifications(array $data): void
                 <span class="app-check-bell-panel-count"><?= (int) $alertCount ?> تنبيه</span>
                 <?php endif; ?>
             </header>
-            <?php if (!$hasChecks && !$hasDeliveries && !$hasUnposted && !$hasEinvoice && !$hasCustomerOrders && !$hasVisitCheckout && !$hasGpsChange): ?>
+            <?php if (!$hasChecks && !$hasDeliveries && !$hasUnposted && !$hasEinvoice && !$hasCustomerOrders && !$hasVisitCheckout && !$hasGpsChange && !$hasUnlinkedCustomers): ?>
             <p class="app-check-bell-panel-empty">لا توجد تنبيهات حالياً.</p>
             <?php else: ?>
+            <?php if ($hasUnlinkedCustomers): ?>
+            <p class="app-check-bell-section-title">عملاء غير مربوطين بمندوب<?= $unlinkedCustomerCount > 0 ? ' (' . $unlinkedCustomerCount . ')' : '' ?></p>
+            <ul class="app-check-bell-list">
+                <?php foreach ($unlinkedCustomerAlerts as $cust): ?>
+                <li>
+                    <a class="app-check-bell-item app-check-bell-item--link"
+                       href="<?= esc((string) ($cust['url'] ?? $unlinkedCustomersUrl)) ?>">
+                        <span class="dashboard-check-status dashboard-check-status--pending">
+                            <?= esc((string) ($cust['urgency_label'] ?? 'غير مربوط بمندوب')) ?>
+                        </span>
+                        <span class="app-check-bell-item-main">
+                            <span class="app-check-bell-item-no"><?= esc((string) (($cust['customer_code'] ?? '') !== '' ? $cust['customer_code'] : '—')) ?></span>
+                            <span class="app-check-bell-item-party">
+                                <?= esc((string) ($cust['customer_name'] ?? '—')) ?>
+                            </span>
+                        </span>
+                        <span class="app-check-bell-item-meta"><?= esc((string) ($cust['type_label'] ?? 'عميل بلا مندوب')) ?></span>
+                    </a>
+                </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ($unlinkedCustomerCount > count($unlinkedCustomerAlerts)): ?>
+            <p class="app-check-bell-panel-more muted">و<?= $unlinkedCustomerCount - count($unlinkedCustomerAlerts) ?> عميلاً إضافياً… <a href="<?= esc($unlinkedCustomersUrl) ?>">عرض الكل</a></p>
+            <?php endif; ?>
+            <?php endif; ?>
             <?php if ($hasGpsChange): ?>
             <p class="app-check-bell-section-title">تعديل موقع عميل بانتظار الاعتماد<?= $gpsChangeCount > 0 ? ' (' . $gpsChangeCount . ')' : '' ?></p>
             <ul class="app-check-bell-list">
@@ -584,6 +634,9 @@ function render_header_check_notifications(array $data): void
                 <?php if ((int) ($summary['soon'] ?? 0) > 0): ?>
                 <button type="button" class="btn btn-ghost btn-sm js-check-alert-open"
                         data-filter="soon" data-title="قريبة الاستحقاق">قريب (<?= (int) $summary['soon'] ?>)</button>
+                <?php endif; ?>
+                <?php if ($hasUnlinkedCustomers && user_can('customers')): ?>
+                <a class="btn btn-ghost btn-sm" href="<?= esc($unlinkedCustomersUrl) ?>">عملاء بلا مندوب</a>
                 <?php endif; ?>
                 <?php if ($hasCustomerOrders && user_can('sales_customer_orders_approve')): ?>
                 <a class="btn btn-ghost btn-sm" href="<?= esc($customerOrdersApproveUrl) ?>">اعتماد الطلبات</a>
