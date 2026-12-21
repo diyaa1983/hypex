@@ -2410,41 +2410,53 @@ const handler = async (req, res) => {
           color: #fff !important;
         }
       }
-      /* أزرار القفز: أعلى يمين / أسفل يمين — منفصلان وبعيدان عن النص */
+      /* أزرار القفز في هامش يسار الشاشة — لا تغطي أعمدة الجدول */
+      .ora-imv-page.has-scroll-fab .ora-imv-result,
+      .ora-imv-page.has-scroll-fab .si-print-area.ora-imv-result {
+        padding-left: 52px !important;
+        box-sizing: border-box;
+      }
       .hx-scroll-fab-btn {
         position: fixed;
         z-index: 1200;
-        right: 10px;
-        width: 36px;
-        height: 36px;
-        border: 1px solid rgba(148, 163, 184, 0.9);
+        left: 8px;
+        width: 34px;
+        height: 34px;
+        border: 1px solid #cbd5e1;
         border-radius: 999px;
-        background: rgba(26, 68, 128, 0.88);
+        background: #1a4480;
         color: #fff;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
         cursor: pointer;
-        font-size: 0.95rem;
+        font-size: 0.9rem;
         line-height: 1;
         display: none;
         align-items: center;
         justify-content: center;
-        backdrop-filter: blur(2px);
       }
       .hx-scroll-fab-btn.is-visible { display: inline-flex; }
-      .hx-scroll-fab-btn--top { top: 88px; }
-      .hx-scroll-fab-btn--bottom { bottom: 18px; }
-      .hx-scroll-fab-btn:hover { background: rgba(22, 56, 107, 0.96); }
+      .hx-scroll-fab-btn--top { top: 96px; }
+      .hx-scroll-fab-btn--bottom { bottom: 20px; }
+      .hx-scroll-fab-btn:hover { background: #16386b; }
       .hx-scroll-fab-btn:disabled {
-        opacity: 0.3;
+        opacity: 0.28;
         cursor: default;
-        background: rgba(100, 116, 139, 0.75);
+        background: #64748b;
       }
       @media (max-width: 900px) {
-        .hx-scroll-fab-btn { right: 6px; width: 34px; height: 34px; }
-        .hx-scroll-fab-btn--top { top: 72px; }
+        .ora-imv-page.has-scroll-fab .ora-imv-result,
+        .ora-imv-page.has-scroll-fab .si-print-area.ora-imv-result {
+          padding-left: 46px !important;
+        }
+        .hx-scroll-fab-btn { left: 6px; width: 32px; height: 32px; }
+        .hx-scroll-fab-btn--top { top: 80px; }
       }
       @media print {
         .hx-scroll-fab-btn { display: none !important; }
+        .ora-imv-page.has-scroll-fab .ora-imv-result,
+        .ora-imv-page.has-scroll-fab .si-print-area.ora-imv-result {
+          padding-left: 0 !important;
+        }
       }
     </style>
     <button type="button" class="hx-scroll-fab-btn hx-scroll-fab-btn--top no-print" id="ora-imv-scroll-top" title="إلى أعلى الصفحة" aria-label="إلى أعلى الصفحة" hidden>▲</button>
@@ -3224,15 +3236,15 @@ const handler = async (req, res) => {
         }
 
         function sync() {
+          var page = document.querySelector('.ora-imv-page');
           var m = metrics();
           var long = m.max > 160;
           var nearTop = m.top <= 12;
           var nearBottom = m.top >= m.max - 12;
-          // سهم الأعلى يظهر أسفل أعلى الشاشة عند النزول
+          if (page) page.classList.toggle('has-scroll-fab', long);
           btnTop.hidden = !long || nearTop;
           btnTop.classList.toggle('is-visible', long && !nearTop);
           btnTop.disabled = !long || nearTop;
-          // سهم الأسفل يظهر أعلى أسفل الشاشة قبل الوصول للنهاية
           btnBottom.hidden = !long || nearBottom;
           btnBottom.classList.toggle('is-visible', long && !nearBottom);
           btnBottom.disabled = !long || nearBottom;
