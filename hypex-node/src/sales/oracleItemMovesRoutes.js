@@ -1418,18 +1418,28 @@ const handler = async (req, res) => {
         </div>`;
     };
 
-    const buildReportGrandTotalHtml = () => {
+    const buildReportGrandTotalHtml = (opts = {}) => {
       const hasRows = mode === 'detail' ? (detailRows || []).length > 0 : (summaryRows || []).length > 0;
       if (!hasRows) return '';
+      const lead = !!opts.lead;
       const netQty = (Number(foot.sales) || 0) - (Number(foot.returns) || 0);
       const netAmt = Number(foot.net != null ? foot.net : Number(foot.amount) - (Number(foot.disc) || 0)) || 0;
       const avg = avgOf(netQty, foot.bonus, foot.amount);
+      const period = `${isoToDmy(range.from)} → ${isoToDmy(range.to)}`;
+      const banner = lead ? 'ملخص المجاميع النهائية' : 'المجاميع النهائية للكشف';
+      const leadMeta = lead
+        ? `<div class="ora-imv-grand-lead-meta">
+            <span>الفترة: <strong dir="ltr">${esc(period)}</strong></span>
+            <span>العرض: <strong>${mode === 'detail' ? 'تفصيلي' : 'ملخص'}</strong></span>
+          </div>`
+        : '';
       return `
-        <div class="si-table-wrap ora-imv-cat-block ora-imv-rep-cats-total ora-imv-grand-total">
+        <div class="si-table-wrap ora-imv-cat-block ora-imv-rep-cats-total ora-imv-grand-total${lead ? ' ora-imv-grand-total--lead' : ''}">
+          ${leadMeta}
           <table class="si-table ora-imv-table ora-imv-grand-total-table">
             <thead>
               <tr class="ora-imv-cat-banner">
-                <th colspan="8">المجاميع النهائية للكشف</th>
+                <th colspan="8">${banner}</th>
               </tr>
               <tr>
                 <th>البيان</th>
@@ -1631,7 +1641,8 @@ const handler = async (req, res) => {
     const showAllNote = showAllSales
       ? '<p class="ora-imv-show-all-note">إظهار جميع الكميات والمبيعات: الكمية والمبيعات حسب مندوب الفاتورة في Oracle.</p>'
       : '';
-    const tableHtml = `${showAllNote}${fullTable}`;
+    const grandLeadHtml = run ? buildReportGrandTotalHtml({ lead: true }) : '';
+    const tableHtml = `${showAllNote}${grandLeadHtml}${fullTable}`;
 
     const errHtml = err
       ? `<p class="si-alert si-alert--warn no-print" role="alert">${esc(err)}</p>`
@@ -1794,6 +1805,40 @@ const handler = async (req, res) => {
       .ora-imv-grand-total td {
         background: #eef2f7 !important;
         font-weight: 800;
+      }
+      .ora-imv-grand-total--lead {
+        margin: 0 0 1rem;
+        border: 2px solid #1a4480 !important;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+        background: #fff;
+      }
+      .ora-imv-grand-total--lead .ora-imv-grand-lead-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem 1.1rem;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.45rem 0.75rem;
+        background: linear-gradient(90deg, #e8eef8 0%, #f8fafc 100%);
+        border-bottom: 1px solid #cbd5e1;
+        color: #334155;
+        font-size: 0.86rem;
+        font-weight: 600;
+      }
+      .ora-imv-grand-total--lead .ora-imv-cat-banner th {
+        background: #1a4480 !important;
+        font-size: 1rem;
+        letter-spacing: 0.01em;
+      }
+      .ora-imv-grand-total--lead td,
+      .ora-imv-grand-total--lead th {
+        font-size: 0.92rem;
+      }
+      .ora-imv-grand-total--lead tr.si-total td {
+        background: #e8eef8 !important;
+        color: #0f172a;
       }
       .ora-imv-rep-head {
         grid-column: 1 / -1;
