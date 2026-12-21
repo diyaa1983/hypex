@@ -4866,7 +4866,9 @@ const oracleRepItemsHandler = async (req, res) => {
                 <th class="ora-vhead js-sort-th ora-col-net" data-sort="total" data-sort-type="number" title="الصافي = الإجمالي − الخصم — مبلغ"><span class="ora-cat-title">الصافي (مبلغ)</span></th>
               </tr>`
               }</thead>
-              <tbody>${pickRowUse}${body}${footRowUse}</tbody>
+              <tbody>${
+                isAllRepsStandalone ? `${pickRowUse}${footRowUse}${body}` : `${pickRowUse}${body}${footRowUse}`
+              }</tbody>
             </table>
           </div>
           <div class="ora-pick-foot no-print is-empty">
@@ -5038,7 +5040,7 @@ const oracleRepItemsHandler = async (req, res) => {
       </section>`;
       }
     }
-    if (grandAll.reps > 1 || (isCatTotalsStandalone && grandAll.reps >= 1)) {
+    if (grandAll.reps > 1 || ((isCatTotalsStandalone || isAllRepsStandalone) && grandAll.reps >= 1)) {
       const fmtSignedAmt = (n) => {
         const v = Number(n) || 0;
         const sign = v > 0 ? '+' : '';
@@ -5243,6 +5245,9 @@ const oracleRepItemsHandler = async (req, res) => {
         </div>
       </section>`;
       catAmtQtyHtml = grandFullLeadHtml + catAmtQtyHtml + grandFinalHtml;
+      if (isAllRepsStandalone) {
+        summaryHtml = grandFullLeadHtml + summaryHtml;
+      }
     }
     return { summaryHtml, catAmtQtyHtml, detailHtml, invoiceHtml, invoiceSumHtml, catTotalsHtml };
     };
@@ -5449,7 +5454,9 @@ const oracleRepItemsHandler = async (req, res) => {
     }))
   ).replace(/</g, '\\u003c');
   const body = `
-    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome${isCatTotalsStandalone ? ' ora-cat-page-scroll' : ''}" data-report-route="${REPORT_ROUTE}" data-hx-print-landscape="1"${standaloneKind ? ` data-ora-standalone="${standaloneKind}"` : ''}>
+    <div class="si-stage si-report-page report-sales-page ora-rep-items-chrome${
+      isCatTotalsStandalone || isAllRepsStandalone ? ' ora-cat-page-scroll' : ''
+    }" data-report-route="${REPORT_ROUTE}" data-hx-print-landscape="1"${standaloneKind ? ` data-ora-standalone="${standaloneKind}"` : ''}>
       <div class="ora-report-sticky-chrome">
       ${ui.hero({
         mark: isCatTotalsStandalone ? '∑' : isAllRepsStandalone ? '👥' : isInvoicesStandalone ? '🧾' : '📦',
@@ -7332,7 +7339,79 @@ const oracleRepItemsHandler = async (req, res) => {
         [data-ora-standalone="cat-totals"] .ora-grand-final-block tr.ora-grand-final-row td.ora-net-cell {
           background: #c5d6ea !important;
         }
-        [data-ora-standalone="cat-totals"].has-scroll-fab .si-print-area.report-sales-result {
+        [data-ora-standalone="all-reps"] .ora-grand-final-block {
+          border: 1px solid #64748b !important;
+          border-radius: 4px !important;
+          background: #fff !important;
+          overflow: hidden;
+          box-shadow: none !important;
+        }
+        [data-ora-standalone="all-reps"] .ora-grand-final-block .ora-cust-head {
+          background: linear-gradient(90deg, #dbe7f5 0%, #f8fafc 70%) !important;
+          border: none !important;
+          border-bottom: 1px solid #94a3b8 !important;
+          border-right: 4px solid #1a4480 !important;
+          color: #0f172a !important;
+          padding: 0.45rem 0.7rem !important;
+        }
+        [data-ora-standalone="all-reps"] .ora-grand-final-block .ora-cust-head .ora-rep,
+        [data-ora-standalone="all-reps"] .ora-grand-final-block .ora-cust-head .ora-who {
+          color: #0f172a !important;
+          font-weight: 800 !important;
+        }
+        [data-ora-standalone="all-reps"] .ora-grand-final-lead {
+          margin: 0 0 1rem !important;
+        }
+        [data-ora-standalone="all-reps"] .ora-grand-final-block .ora-rep-totals-table thead th,
+        [data-ora-standalone="all-reps"] .ora-grand-final-table thead th {
+          background: #1e3a5f !important;
+          color: #fff !important;
+          border-color: #334155 !important;
+          font-weight: 800 !important;
+          text-align: center !important;
+        }
+        [data-ora-standalone="all-reps"] .ora-grand-final-block .ora-rep-totals-table tbody th,
+        [data-ora-standalone="all-reps"] .ora-grand-final-table tbody th {
+          background: #e8eef5 !important;
+          color: #0f172a !important;
+          border-color: #94a3b8 !important;
+          font-weight: 800 !important;
+        }
+        [data-ora-standalone="all-reps"] .ora-grand-final-block .ora-rep-totals-table td,
+        [data-ora-standalone="all-reps"] .ora-grand-final-table td {
+          border-color: #94a3b8 !important;
+          background: #fff !important;
+          color: #0f172a !important;
+          font-weight: 700 !important;
+        }
+        [data-ora-standalone="all-reps"] .ora-grand-final-block .ora-rep-totals-table td.ora-gross-cell,
+        [data-ora-standalone="all-reps"] .ora-grand-final-table td.ora-gross-cell {
+          background: #e8eef5 !important;
+        }
+        [data-ora-standalone="all-reps"] .ora-grand-final-block .ora-rep-totals-table td.ora-disc-cell,
+        [data-ora-standalone="all-reps"] .ora-grand-final-table td.ora-disc-cell {
+          background: #dbe7f5 !important;
+        }
+        [data-ora-standalone="all-reps"] .ora-grand-final-block .ora-rep-totals-table td.ora-net-cell,
+        [data-ora-standalone="all-reps"] .ora-grand-final-table td.ora-net-cell {
+          background: #c5d6ea !important;
+          color: #0f172a !important;
+          font-weight: 900 !important;
+        }
+        /* صف المجموع داخل جدول المندوب — نفس لون رأس الجدول */
+        [data-ora-standalone="all-reps"] table.ora-summary-pick tbody tr.ora-sum-all td,
+        [data-ora-standalone="all-reps"] table.ora-summary-pick tbody tr.ora-sum-all td.ora-gross-cell,
+        [data-ora-standalone="all-reps"] table.ora-summary-pick tbody tr.ora-sum-all td.ora-disc-cell,
+        [data-ora-standalone="all-reps"] table.ora-summary-pick tbody tr.ora-sum-all td.ora-net-cell,
+        [data-ora-standalone="all-reps"] table.ora-summary-pick tbody tr.ora-sum-all td.ora-cat-cell {
+          background: #1e3a5f !important;
+          background-color: #1e3a5f !important;
+          color: #fff !important;
+          font-weight: 800 !important;
+          border-color: #334155 !important;
+        }
+        [data-ora-standalone="cat-totals"].has-scroll-fab .si-print-area.report-sales-result,
+        [data-ora-standalone="all-reps"].has-scroll-fab .si-print-area.report-sales-result {
           padding-left: 52px !important;
           box-sizing: border-box;
         }
@@ -7365,7 +7444,8 @@ const oracleRepItemsHandler = async (req, res) => {
         }
         @media print {
           .hx-scroll-fab-btn { display: none !important; }
-          [data-ora-standalone="cat-totals"].has-scroll-fab .si-print-area.report-sales-result {
+          [data-ora-standalone="cat-totals"].has-scroll-fab .si-print-area.report-sales-result,
+          [data-ora-standalone="all-reps"].has-scroll-fab .si-print-area.report-sales-result {
             padding-left: 0 !important;
           }
         }
@@ -9872,12 +9952,12 @@ const oracleRepItemsHandler = async (req, res) => {
       </script>
     </div>
     ${
-      isCatTotalsStandalone
+      isCatTotalsStandalone || isAllRepsStandalone
         ? `<button type="button" class="hx-scroll-fab-btn hx-scroll-fab-btn--top no-print" id="ora-cat-scroll-top" title="إلى أعلى الصفحة" aria-label="إلى أعلى الصفحة" hidden>▲</button>
     <button type="button" class="hx-scroll-fab-btn hx-scroll-fab-btn--bottom no-print" id="ora-cat-scroll-bottom" title="إلى أسفل الصفحة" aria-label="إلى أسفل الصفحة" hidden>▼</button>
     <script>
     (function bindCatScrollFab() {
-      var page = document.querySelector('[data-ora-standalone="cat-totals"]');
+      var page = document.querySelector('[data-ora-standalone="cat-totals"], [data-ora-standalone="all-reps"]');
       if (!page) return;
       var btnTop = document.getElementById('ora-cat-scroll-top');
       var btnBottom = document.getElementById('ora-cat-scroll-bottom');
