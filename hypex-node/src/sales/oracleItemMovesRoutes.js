@@ -431,7 +431,7 @@ function buildYearCompareRows(netRows, years) {
         item_code: code,
         barcode: bc,
         item_name: name,
-        byYear: new Map(years.map((yy) => [yy, { sales: 0, returns: 0, bonus: 0, amount: 0, sales_amount: 0, returns_amount: 0, bonus_amount: 0 }])),
+        byYear: new Map(years.map((yy) => [yy, { sales: 0, returns: 0, bonus: 0, amount: 0, disc: 0, net: 0, sales_amount: 0, returns_amount: 0, bonus_amount: 0 }])),
       };
       map.set(key, g);
     }
@@ -441,6 +441,8 @@ function buildYearCompareRows(netRows, years) {
     slot.returns += mv.returns;
     slot.bonus += mv.bonus;
     slot.amount += mv.amount;
+    slot.disc += Number(row.line_disc) || 0;
+    slot.net += Number(row.net_after_disc != null ? row.net_after_disc : mv.amount) || 0;
     slot.sales_amount += mv.sales_amount;
     slot.returns_amount += mv.returns_amount;
     slot.bonus_amount += mv.bonus_amount;
@@ -459,10 +461,10 @@ const MONTH_LABELS = {
   7: 'يوليو', 8: 'أغسطس', 9: 'سبتمبر', 10: 'أكتوبر', 11: 'نوفمبر', 12: 'ديسمبر',
 };
 
-function avgOf(sales, bonus, amount) {
-  // معدل سعر الكرتونة = المبلغ / (كراتين المبيعات + الإضافي)
+function avgOf(sales, bonus, netAmt) {
+  // معدل سعر الكرتونة = الصافي / (مجموع الكراتين + الإضافي)
   const qty = (Number(sales) || 0) + (Number(bonus) || 0);
-  const amt = Number(amount) || 0;
+  const amt = Number(netAmt) || 0;
   if (!qty || !Number.isFinite(amt / qty)) return 0;
   return amt / qty;
 }
@@ -968,6 +970,8 @@ const handler = async (req, res) => {
               foot.returns += Number(s.returns) || 0;
               foot.bonus += Number(s.bonus) || 0;
               foot.amount += Number(s.amount) || 0;
+              foot.disc += Number(s.disc) || 0;
+              foot.net += Number(s.net) || 0;
               foot.sales_amount += Number(s.sales_amount) || 0;
               foot.returns_amount += Number(s.returns_amount) || 0;
               foot.bonus_amount += Number(s.bonus_amount) || 0;
@@ -1047,7 +1051,11 @@ const handler = async (req, res) => {
             return (Number(slot.sales) || 0) - (Number(slot.returns) || 0);
           });
           const amtVals = compareYears.map((y) => Number(r.byYear?.get?.(y)?.amount) || 0);
-          const avgVals = compareYears.map((_, i) => avgOf(salesVals[i], bonusVals[i], amtVals[i]));
+          const netVals = compareYears.map((y) => {
+            const slot = r.byYear?.get?.(y) || {};
+            return Number(slot.net != null ? slot.net : Number(slot.amount) - (Number(slot.disc) || 0)) || 0;
+          });
+          const avgVals = compareYears.map((_, i) => avgOf(salesVals[i], bonusVals[i], netVals[i]));
           const sortAttrs =
             ` data-sort-row data-sort-code="${esc(String(r.item_code || ''))}" data-sort-barcode="${esc(
               String(r.barcode || '')
@@ -1075,7 +1083,7 @@ const handler = async (req, res) => {
           const netQty = (Number(r.sales) || 0) - (Number(r.returns) || 0);
           const disc = Number(r.disc) || 0;
           const netAmt = Number(r.net != null ? r.net : Number(r.amount) - disc) || 0;
-          const avg = avgOf(netQty, r.bonus, r.amount);
+          const avg = avgOf(netQty, r.bonus, netAmt);
           return `<tr data-sort-row data-sort-code="${esc(String(r.item_code || ''))}" data-sort-barcode="${esc(
             String(r.barcode || '')
           )}" data-sort-name="${esc(String(r.item_name || ''))}" data-sort-bonus="${Number(r.bonus) || 0}" data-sort-sales="${netQty}" data-sort-qty_bonus="${(Number(netQty) || 0) + (Number(r.bonus) || 0)}" data-sort-amount="${Number(r.amount) || 0}" data-sort-disc="${disc}" data-sort-net="${netAmt}" data-sort-avg="${avg}">
@@ -1103,7 +1111,7 @@ const handler = async (req, res) => {
           const netQty = (Number(mv.sales) || 0) - (Number(mv.returns) || 0);
           const disc = Number(r.line_disc) || 0;
           const netAmt = Number(r.net_after_disc != null ? r.net_after_disc : mv.amount - disc) || 0;
-          const avg = avgOf(netQty, mv.bonus, mv.amount);
+          const avg = avgOf(netQty, mv.bonus, netAmt);
           return `<tr data-sort-row data-sort-date="${esc(dateLabel)}" data-sort-customer="${esc(custName)}" data-sort-code="${esc(
             code
           )}" data-sort-barcode="${esc(bc)}" data-sort-name="${esc(String(r.item_name || ''))}" data-sort-bonus="${
@@ -1200,7 +1208,8 @@ const handler = async (req, res) => {
     };
     const plainSummaryFootHtml = (f) => {
       const netSalesQty = (Number(f.sales) || 0) - (Number(f.returns) || 0);
-      const footAvg = avgOf(netSalesQty, f.bonus, f.amount);
+      const footNet = Number(f.net != null ? f.net : Number(f.amount) - (Number(f.disc) || 0)) || 0;
+      const footAvg = avgOf(netSalesQty, f.bonus, footNet);
       return `<tr class="si-total">
                 <th colspan="3">الإجمالي</th>
                 <th class="si-num" dir="ltr">${f.bonus ? esc(fmtQty(f.bonus)) : ''}</th>
@@ -1231,7 +1240,15 @@ const handler = async (req, res) => {
         for (const r of rows) s += Number(r.byYear?.get?.(y)?.amount) || 0;
         return s;
       });
-      const footAvg = compareYears.map((_, idx) => avgOf(footSales[idx], footBonus[idx], footAmt[idx]));
+      const footNet = compareYears.map((y) => {
+        let s = 0;
+        for (const r of rows) {
+          const slot = r.byYear?.get?.(y) || {};
+          s += Number(slot.net != null ? slot.net : Number(slot.amount) - (Number(slot.disc) || 0)) || 0;
+        }
+        return s;
+      });
+      const footAvg = compareYears.map((_, idx) => avgOf(footSales[idx], footBonus[idx], footNet[idx]));
       return `<tr class="si-total">
                 <th colspan="3">الإجمالي</th>
                 ${footBonus.map((v) => `<th class="si-num" dir="ltr">${v ? esc(fmtQty(v)) : ''}</th>`).join('')}
@@ -1242,7 +1259,8 @@ const handler = async (req, res) => {
     };
     const detailFootHtml = (f) => {
       const netSalesAll = (Number(f.sales) || 0) - (Number(f.returns) || 0);
-      const footAvgAll = avgOf(netSalesAll, f.bonus, f.amount);
+      const footNetAll = Number(f.net != null ? f.net : Number(f.amount) - (Number(f.disc) || 0)) || 0;
+      const footAvgAll = avgOf(netSalesAll, f.bonus, footNetAll);
       return `<tr class="si-total">
                 <th colspan="5">الإجمالي</th>
                 <th class="si-num" dir="ltr">${f.bonus ? esc(fmtQty(f.bonus)) : ''}</th>
@@ -1424,7 +1442,7 @@ const handler = async (req, res) => {
       const lead = !!opts.lead;
       const netQty = (Number(foot.sales) || 0) - (Number(foot.returns) || 0);
       const netAmt = Number(foot.net != null ? foot.net : Number(foot.amount) - (Number(foot.disc) || 0)) || 0;
-      const avg = avgOf(netQty, foot.bonus, foot.amount);
+      const avg = avgOf(netQty, foot.bonus, netAmt);
       const period = `${isoToDmy(range.from)} → ${isoToDmy(range.to)}`;
       const banner = lead ? 'ملخص المجاميع النهائية' : 'المجاميع النهائية للكشف';
       const leadMeta = lead
@@ -1485,7 +1503,7 @@ const handler = async (req, res) => {
           grand.net += Number(f.net) || 0;
           const netQty = (Number(f.sales) || 0) - (Number(f.returns) || 0);
           const netAmt = Number(f.net != null ? f.net : Number(f.amount) - (Number(f.disc) || 0)) || 0;
-          const avg = avgOf(netQty, f.bonus, f.amount);
+          const avg = avgOf(netQty, f.bonus, netAmt);
           return `<tr>
             <td class="ora-imv-name">${esc(item.label || 'فئة')}</td>
             <td class="si-num" dir="ltr">${f.bonus ? esc(fmtQty(f.bonus)) : ''}</td>
@@ -1501,7 +1519,7 @@ const handler = async (req, res) => {
       const gNetQty = (Number(grand.sales) || 0) - (Number(grand.returns) || 0);
       const gNetAmt =
         Number(grand.net != null ? grand.net : Number(grand.amount) - (Number(grand.disc) || 0)) || 0;
-      const gAvg = avgOf(gNetQty, grand.bonus, grand.amount);
+      const gAvg = avgOf(gNetQty, grand.bonus, gNetAmt);
       const foot = `<tr class="si-total">
             <th>الإجمالي النهائي لكل الفئات</th>
             <th class="si-num" dir="ltr">${grand.bonus ? esc(fmtQty(grand.bonus)) : ''}</th>
