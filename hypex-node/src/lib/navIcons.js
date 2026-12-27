@@ -26,6 +26,7 @@ const PATH_PREFIXES = {
   customers: ['/hub/customers', '/customers'],
   suppliers: ['/hub/suppliers', '/suppliers'],
   sales_reps: ['/hub/sales-reps', '/sales-reps'],
+  coordinators: ['/hub/coordinators', '/coordinators'],
   purchases: ['/hub/purchases', '/purchases'],
   inventory: ['/hub/inventory', '/inventory'],
   accounting: ['/hub/accounting', '/accounting'],

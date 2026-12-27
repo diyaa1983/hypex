@@ -290,6 +290,40 @@ return [
         'title' => 'المندوبين',
         'hide_screen_title' => true,
     ],
+    'coordinators' => [
+        'file' => 'modules/coordinators/hub.php',
+        'permission' => 'coordinators',
+        'title' => 'المنسقين',
+        'hide_screen_title' => true,
+    ],
+    'coordinator_route' => [
+        'file' => 'modules/coordinators/hub.php',
+        'permission' => 'coordinator_route',
+        'title' => 'جولات المنسقين',
+        'hide_screen_title' => true,
+    ],
+    'coordinator_tour_map' => [
+        'file' => 'modules/coordinators/hub.php',
+        'permission' => 'coordinator_tour_map',
+        'title' => 'خريطة جولة المنسق',
+        'hide_screen_title' => true,
+    ],
+    'coordinator_gps_tracker' => [
+        'file' => 'modules/coordinators/hub.php',
+        'permission' => 'coordinator_gps_tracker',
+        'title' => 'تتبع مواقع المنسقين',
+        'hide_screen_title' => true,
+    ],
+    'report_coordinator_tours' => [
+        'file' => 'modules/coordinators/hub.php',
+        'permission' => 'report_coordinator_tours',
+        'title' => 'تقرير جولات المنسقين',
+    ],
+    'report_coordinator_visits' => [
+        'file' => 'modules/coordinators/hub.php',
+        'permission' => 'report_coordinator_visits',
+        'title' => 'تقرير زيارات المنسقين',
+    ],
     'suppliers' => [
         'file' => 'modules/master/suppliers.php',
         'permission' => 'suppliers',

@@ -272,7 +272,11 @@ router.get('/system/users', async (req, res) => {
             </div>
             <div class="su-sec">
               <h3 class="su-sec-title">مندوب التطبيق</h3>
-              <div class="su-row su-row--1">
+              ${
+                Number(row.coordinator_id || 0) > 0
+                  ? `<p class="su-mobile-note">هذا الحساب مربوط بمنسق رقم ${Number(row.coordinator_id)}. الزيارة بدون بيع. عدّل الاسم وكلمة السر من بطاقة المنسق، ولا يُربط بمندوب مبيعات.</p>
+                     <input type="hidden" name="sales_rep_id" value="0">`
+                  : `<div class="su-row su-row--1">
                 <label class="su-field">مندوب المبيعات (للهاتف)
                   <select class="si-field" name="sales_rep_id">
                     <option value="0">— بدون ربط —</option>
@@ -280,7 +284,8 @@ router.get('/system/users', async (req, res) => {
                   </select>
                   <span class="muted">لمستخدمي التطبيق كمندوبين (عهدة / تحميل)</span>
                 </label>
-              </div>
+              </div>`
+              }
             </div>
             <div class="su-sec">
               <h3 class="su-sec-title">المجموعات (الصلاحيات)</h3>

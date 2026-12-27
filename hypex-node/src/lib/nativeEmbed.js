@@ -40,6 +40,7 @@ const DOC_ID_ROUTES = {
   customers: { byId: (id) => `/customers/${id}`, fresh: '/customers/new', list: '/customers' },
   suppliers: { byId: (id) => `/suppliers/${id}`, fresh: '/suppliers/new', list: '/suppliers' },
   sales_reps: { byId: (id) => `/sales-reps/${id}`, fresh: '/sales-reps/new', list: '/sales-reps' },
+  coordinators: { byId: (id) => `/coordinators/${id}`, fresh: '/coordinators/new', list: '/coordinators/list' },
   items: { byId: (id) => `/inventory/items?id=${id}`, fresh: '/inventory/items', list: '/inventory/items' },
   oracle_customers_sync: { list: '/customers/oracle-sync' },
   oracle_settings: { list: '/system/oracle-settings' },

@@ -7,6 +7,7 @@ const { salesCatalog } = require('../sales/catalog');
 const { purchasesCatalog } = require('../purchases/catalog');
 const { customersCatalog } = require('../customers/catalog');
 const { salesRepsCatalog } = require('../sales-reps/catalog');
+const { coordinatorsCatalog } = require('../coordinators/catalog');
 const { suppliersCatalog } = require('../suppliers/catalog');
 const { accountingCatalog } = require('../accounting/catalog');
 const { inventoryCatalog } = require('../inventory/catalog');
@@ -20,6 +21,7 @@ const DOMAIN_CATALOGS = [
   { id: 'customers', title: 'العملاء', icon: '👤', hub: '/hub/customers', catalog: customersCatalog },
   { id: 'suppliers', title: 'الموردين', icon: '🏭', hub: '/hub/suppliers', catalog: suppliersCatalog },
   { id: 'sales_reps', title: 'المندوبين', icon: '🧑‍💼', hub: '/hub/sales-reps', catalog: salesRepsCatalog },
+  { id: 'coordinators', title: 'المنسقين', icon: '🧭', hub: '/hub/coordinators', catalog: coordinatorsCatalog },
   { id: 'purchases', title: 'المشتريات', icon: '🛒', hub: '/hub/purchases', catalog: purchasesCatalog },
   { id: 'inventory', title: 'المستودعات', icon: '📦', hub: '/hub/inventory', catalog: inventoryCatalog },
   { id: 'accounting', title: 'المحاسبة', icon: '⚖', hub: '/hub/accounting', catalog: accountingCatalog },

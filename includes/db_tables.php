@@ -37,6 +37,12 @@ function db_entity_tables(): array
         'customer_ledger' => 'crm_customer_ledger',
         'supplier' => 'crm_supplier',
         'sales_rep' => 'crm_sales_rep',
+        'coordinator' => 'crm_coordinator',
+        'customer_coordinator' => 'crm_customer_coordinator',
+        'coord_tour' => 'sal_coord_tour',
+        'coord_tour_line' => 'sal_coord_tour_line',
+        'coord_route' => 'sal_coord_route',
+        'coord_route_line' => 'sal_coord_route_line',
 
         // مخزون
         'warehouse' => 'inv_warehouse',

@@ -26,6 +26,7 @@ const salesMenu = require('./sales/menuRoutes');
 const purchasesMenu = require('./purchases/menuRoutes');
 const customersMenu = require('./customers/menuRoutes');
 const salesRepsMenu = require('./sales-reps/menuRoutes');
+const coordinatorsMenu = require('./coordinators/menuRoutes');
 const accountingMenu = require('./accounting/menuRoutes');
 const accountingChart = require('./accounting/chartRoutes');
 const accountingPl = require('./accounting/plRoutes');
@@ -558,6 +559,7 @@ app.use(salesInvoices);
 app.use(purchasesMenu);
 app.use(customersMenu);
 app.use(salesRepsMenu);
+app.use(coordinatorsMenu);
 app.use(accountingChart);
 app.use(accountingPl);
 app.use(accountingReceipt);
@@ -738,6 +740,8 @@ app.listen(config.port, () => {
   try {
     const tourMasters = require('./sales-reps/mastersService');
     tourMasters.ensureMonthlyToursRollover().catch((e) => console.error('tour rollover', e.message));
+    const coordMasters = require('./coordinators/mastersService');
+    coordMasters.ensureSchema().catch((e) => console.error('coordinators schema', e.message));
     setInterval(() => {
       tourMasters.ensureMonthlyToursRollover().catch(() => {});
     }, 6 * 60 * 60 * 1000);

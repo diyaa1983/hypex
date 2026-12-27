@@ -187,6 +187,30 @@ return [
             ],
         ],
         [
+            'id' => 'coordinators',
+            'title' => 'المنسقين',
+            'subgroups' => [
+                [
+                    'id' => 'coordinators_ops',
+                    'title' => 'المنسقين',
+                    'items' => [
+                        ['r' => 'coordinators', 'label' => 'المنسقين', 'icon' => '🧭'],
+                        ['r' => 'coordinator_route', 'label' => 'جولات المنسقين', 'icon' => '🗺️'],
+                        ['r' => 'coordinator_tour_map', 'label' => 'خريطة جولة المنسق', 'icon' => '📍'],
+                        ['r' => 'coordinator_gps_tracker', 'label' => 'تتبع مواقع المنسقين', 'icon' => '📡'],
+                    ],
+                ],
+                [
+                    'id' => 'coordinator_reports',
+                    'title' => 'تقارير المنسقين',
+                    'items' => [
+                        ['r' => 'report_coordinator_tours', 'label' => 'تقرير جولات المنسقين', 'icon' => '📋'],
+                        ['r' => 'report_coordinator_visits', 'label' => 'تقرير زيارات المنسقين', 'icon' => '📌'],
+                    ],
+                ],
+            ],
+        ],
+        [
             'id' => 'sales_reps',
             'title' => 'المندوبين',
             'subgroups' => [

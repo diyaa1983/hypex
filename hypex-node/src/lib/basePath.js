@@ -60,7 +60,7 @@ function rewriteJs(code) {
   if (!hasBase() || typeof code !== 'string') return code;
   // '/api/...', "/sales/...", `/assets/...` — not protocol-relative //
   return code.replace(
-    /(['"`])(\/(?!\/)(?:api|assets|static|sales|purchases|customers|sales-reps|suppliers|accounting|inventory|hr|system|mobile|main|hub|menu|app|embed|login|logout|health|n)(?:\/[^'"`]*)?)\1/g,
+    /(['"`])(\/(?!\/)(?:api|assets|static|sales|purchases|customers|sales-reps|coordinators|suppliers|accounting|inventory|hr|system|mobile|main|hub|menu|app|embed|login|logout|health|n)(?:\/[^'"`]*)?)\1/g,
     (_, q, path) => q + ensurePrefixed(path) + q
   );
 }

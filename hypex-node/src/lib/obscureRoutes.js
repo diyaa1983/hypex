@@ -160,7 +160,7 @@ function rewriteJs(code) {
   if (!isEnabled() || typeof code !== 'string') return code;
   // مسارات صفحات شائعة داخل نصوص JS — لا نلمس /api و /assets
   return code.replace(
-    /(['"`])(\/(?!\/)(?:hub|sales|purchases|customers|sales-reps|suppliers|accounting|inventory|hr|system|mobile|main|menu|app|embed)(?:\/[^'"`?]*)?(?:\?[^'"`]*)?)\1/g,
+    /(['"`])(\/(?!\/)(?:hub|sales|purchases|customers|sales-reps|coordinators|suppliers|accounting|inventory|hr|system|mobile|main|menu|app|embed)(?:\/[^'"`?]*)?(?:\?[^'"`]*)?)\1/g,
     (full, q, path) => {
       if (!shouldObscure(path)) return full;
       return q + encode(path) + q;

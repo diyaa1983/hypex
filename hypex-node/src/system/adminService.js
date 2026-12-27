@@ -564,6 +564,50 @@ async function ensureOracleRepCollectionsScreen() {
   return true;
 }
 
+
+async function ensureCoordinatorScreens() {
+  const specs = [
+    { code: 'coordinators', nameAr: 'المنسقين', type: 'screen' },
+    { code: 'coordinator_route', nameAr: 'جولات المنسقين', type: 'screen' },
+    { code: 'coordinator_tour_map', nameAr: 'خريطة جولة المنسق', type: 'screen' },
+    { code: 'coordinator_gps_tracker', nameAr: 'تتبع مواقع المنسقين', type: 'screen' },
+    { code: 'report_coordinator_tours', nameAr: 'تقرير جولات المنسقين', type: 'report' },
+    { code: 'report_coordinator_visits', nameAr: 'تقرير زيارات المنسقين', type: 'report' },
+  ];
+  const maxRows = await q(`SELECT IFNULL(MAX(sort_order), 0) AS m FROM sys_screen`);
+  let nextOrder = Number(maxRows[0]?.m || 0) || 0;
+  for (const spec of specs) {
+    let rows = await q(`SELECT id FROM sys_screen WHERE code = ? LIMIT 1`, [spec.code]);
+    let screenId = Number(rows[0]?.id || 0);
+    if (!screenId) {
+      nextOrder += 10;
+      await q(
+        `INSERT INTO sys_screen (code, name_ar, screen_type, sort_order) VALUES (?, ?, ?, ?)`,
+        [spec.code, spec.nameAr, spec.type, nextOrder]
+      );
+      rows = await q(`SELECT id FROM sys_screen WHERE code = ? LIMIT 1`, [spec.code]);
+      screenId = Number(rows[0]?.id || 0);
+    } else {
+      await q(`UPDATE sys_screen SET name_ar = ?, screen_type = ? WHERE id = ?`, [spec.nameAr, spec.type, screenId]);
+    }
+    if (!screenId) continue;
+    await q(
+      `INSERT IGNORE INTO sys_group_permission (group_id, screen_id, allowed)
+       SELECT g.id, ?, 1 FROM sys_group g WHERE g.code IN ('ADMINS', 'administrators', 'admin')`,
+      [screenId]
+    );
+    await q(
+      `INSERT IGNORE INTO sys_group_permission (group_id, screen_id, allowed)
+       SELECT gp.group_id, ?, 1
+       FROM sys_screen s_old
+       INNER JOIN sys_group_permission gp ON gp.screen_id = s_old.id AND gp.allowed = 1
+       WHERE s_old.code IN ('sales_reps', 'sales_rep_route')`,
+      [screenId]
+    );
+  }
+  return true;
+}
+
 async function ensureSalesRepTourMapScreen() {
   const code = 'sales_rep_tour_map';
   const nameAr = 'خريطة جولة المندوب';
@@ -743,6 +787,11 @@ async function listPermissionsMatrix(groupId = 0, opts = {}) {
     await ensureSalesRepTourMapScreen();
   } catch (e) {
     console.error('ensureSalesRepTourMapScreen', e.message || e);
+  }
+  try {
+    await ensureCoordinatorScreens();
+  } catch (e) {
+    console.error('ensureCoordinatorScreens', e.message || e);
   }
   try {
     await ensureMobileManagerApprovalScreens();
@@ -2466,6 +2515,7 @@ module.exports = {
   ensureOracleRepCollectionsScreen,
   ensureOracleSettingsScreen,
   ensureSalesRepTourMapScreen,
+  ensureCoordinatorScreens,
   savePermissions,
   backfillInheritActionsForAllGroups,
   listActiveSessions,

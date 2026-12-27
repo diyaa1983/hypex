@@ -60,11 +60,20 @@ async function listSalesReps() {
 }
 
 async function getUser(id) {
-  const rows = await safeQuery(
-    `SELECT id, username, full_name_ar, email, sales_rep_id, is_active
-     FROM sys_user WHERE id = ? LIMIT 1`,
-    [Number(id)]
-  );
+  let rows;
+  try {
+    rows = await safeQuery(
+      `SELECT id, username, full_name_ar, email, sales_rep_id, coordinator_id, is_active
+       FROM sys_user WHERE id = ? LIMIT 1`,
+      [Number(id)]
+    );
+  } catch (_) {
+    rows = await safeQuery(
+      `SELECT id, username, full_name_ar, email, sales_rep_id, is_active
+       FROM sys_user WHERE id = ? LIMIT 1`,
+      [Number(id)]
+    );
+  }
   if (!rows[0]) return null;
   const groupIds = await safeQuery(
     `SELECT group_id FROM sys_user_group WHERE user_id = ?`,
@@ -132,6 +141,15 @@ async function saveUser(payload, currentUserId) {
     [email, id]
   );
   if (dupEmail[0]) return { ok: false, error: 'البريد الإلكتروني مستخدم لحساب آخر.' };
+
+  if (id > 0) {
+    try {
+      const cur = await safeQuery(`SELECT coordinator_id FROM sys_user WHERE id = ? LIMIT 1`, [id]);
+      if (Number(cur[0]?.coordinator_id || 0) > 0 && salesRepId) {
+        return { ok: false, error: 'حساب المنسق لا يُربط بمندوب مبيعات.' };
+      }
+    } catch (_) { /* column optional */ }
+  }
 
   if (salesRepId) {
     const rep = await safeQuery(

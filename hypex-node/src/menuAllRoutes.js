@@ -10,6 +10,7 @@ const { salesCatalog } = require('./sales/catalog');
 const { purchasesCatalog } = require('./purchases/catalog');
 const { customersCatalog } = require('./customers/catalog');
 const { salesRepsCatalog } = require('./sales-reps/catalog');
+const { coordinatorsCatalog } = require('./coordinators/catalog');
 const { suppliersCatalog } = require('./suppliers/catalog');
 const { accountingCatalog } = require('./accounting/catalog');
 const { inventoryCatalog } = require('./inventory/catalog');
@@ -26,6 +27,7 @@ const ALL = [
   { title: 'العملاء', catalog: customersCatalog, hub: '/customers' },
   { title: 'الموردين', catalog: suppliersCatalog, hub: '/suppliers' },
   { title: 'المندوبين', catalog: salesRepsCatalog, hub: '/sales-reps' },
+  { title: 'المنسقين', catalog: coordinatorsCatalog, hub: '/coordinators' },
   { title: 'المستودعات', catalog: inventoryCatalog, hub: '/inventory' },
   { title: 'المحاسبة', catalog: accountingCatalog, hub: '/accounting' },
   { title: 'شؤون الموظفين', catalog: hrCatalog, hub: '/hr' },
