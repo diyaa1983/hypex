@@ -256,20 +256,29 @@ async function getCoordinator(id) {
   return { ...rows[0], customers };
 }
 
-async function searchCustomers(search, limit = 40) {
-  const like = `%${String(search || '').trim()}%`;
-  const lim = Math.min(80, Math.max(1, Number(limit) || 40));
-  if (!String(search || '').trim()) {
+async function searchCustomers(search, limit = 60) {
+  const qv = String(search || '').trim();
+  const lim = Math.min(80, Math.max(1, Number(limit) || 60));
+  if (qv.length < 1) return [];
+  const like = `%${qv}%`;
+  try {
+    return await q(
+      `SELECT id, code, name_ar, phone, IFNULL(oracle_key, '') AS oracle_key
+       FROM crm_customer
+       WHERE is_active = 1 AND (
+         name_ar LIKE ? OR IFNULL(code,'') LIKE ? OR IFNULL(phone,'') LIKE ? OR IFNULL(oracle_key,'') LIKE ?
+       )
+       ORDER BY name_ar LIMIT ${lim}`,
+      [like, like, like, like]
+    );
+  } catch (_) {
     return q(
-      `SELECT id, code, name_ar, phone FROM crm_customer WHERE is_active = 1 ORDER BY name_ar LIMIT ${lim}`
+      `SELECT id, code, name_ar, phone FROM crm_customer
+       WHERE is_active = 1 AND (name_ar LIKE ? OR IFNULL(code,'') LIKE ? OR IFNULL(phone,'') LIKE ?)
+       ORDER BY name_ar LIMIT ${lim}`,
+      [like, like, like]
     );
   }
-  return q(
-    `SELECT id, code, name_ar, phone FROM crm_customer
-     WHERE is_active = 1 AND (name_ar LIKE ? OR IFNULL(code,'') LIKE ? OR IFNULL(phone,'') LIKE ?)
-     ORDER BY name_ar LIMIT ${lim}`,
-    [like, like, like]
-  );
 }
 
 async function listLinkedCustomers(coordinatorId, { search = '', limit = 400 } = {}) {

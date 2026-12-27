@@ -134,6 +134,7 @@ async function coordinatorForm(req, res, id) {
     id: Number(c.id),
     code: c.code || '',
     name: c.name_ar || '',
+    phone: c.phone || '',
   }))).replace(/</g, '\\u003c');
   const hasLogin = !!(row && row.username);
   const body = `
@@ -191,13 +192,36 @@ async function coordinatorForm(req, res, id) {
           </div>
 
           <h3 style="margin:1rem 0 .4rem">عملاء الزيارة</h3>
-          <p class="muted" style="margin:0 0 .5rem">اربط العملاء الذين يزورهم هذا المنسق. الجولة تُبنى من هؤلاء فقط.</p>
-          <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.5rem">
-            <input class="si-field" id="coord-cust-q" placeholder="بحث عميل…" autocomplete="off" style="min-width:14rem">
-            <button type="button" class="si-btn" id="coord-cust-search">بحث</button>
+          <p class="muted" style="margin:0 0 .5rem">اربط العملاء الذين يزورهم هذا المنسق. الجولة تُبنى من هؤلاء فقط. ابحث برمز العميل أو اسمه أو هاتفه.</p>
+          <style>
+            .coord-pick{border:1px solid #d5deea;border-radius:10px;overflow:hidden;margin:.35rem 0 .8rem;background:#fff}
+            .coord-pick-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:#1e3a5f;color:#fff;padding:.5rem .75rem;font-weight:700}
+            .coord-pick-head span{font-weight:600;opacity:.9;font-size:.82rem}
+            .coord-pick-tools{display:flex;gap:.4rem;flex-wrap:wrap;padding:.65rem .75rem;background:#f4f7fb;border-bottom:1px solid #e2e8f0}
+            .coord-pick-tools .si-field{flex:1;min-width:14rem}
+            .coord-pick-scroll{max-height:280px;overflow:auto}
+            .coord-pick table{width:100%;border-collapse:collapse}
+            .coord-pick th,.coord-pick td{padding:.42rem .65rem;border-bottom:1px solid #e8eef5;text-align:right;vertical-align:middle}
+            .coord-pick th{background:#e8eef5;color:#1e3a5f;font-size:.8rem;position:sticky;top:0}
+            .coord-pick tr.is-linked td{color:#64748b;background:#f8fafc}
+            .coord-pick .muted-cell{color:#64748b}
+            .coord-linked-filter{margin:.2rem 0 .45rem}
+          </style>
+          <div class="coord-pick">
+            <div class="coord-pick-head"><strong>بحث العملاء</strong><span>اكتب حرفين على الأقل</span></div>
+            <div class="coord-pick-tools">
+              <input class="si-field" id="coord-cust-q" placeholder="رمز العميل أو الاسم أو الهاتف…" autocomplete="off">
+              <button type="button" class="si-btn si-btn--primary" id="coord-cust-search">بحث</button>
+            </div>
+            <div class="coord-pick-scroll" id="coord-cust-results"><p class="muted" style="margin:.7rem">اكتب رمز العميل أو جزءاً من الاسم ثم اضغط بحث.</p></div>
           </div>
-          <div id="coord-cust-results" class="muted" style="margin-bottom:.5rem"></div>
-          <div id="coord-cust-selected"></div>
+          <div class="coord-pick">
+            <div class="coord-pick-head"><strong>العملاء المربوطون</strong><span id="coord-cust-count">0</span></div>
+            <div class="coord-pick-tools">
+              <input class="si-field coord-linked-filter" id="coord-cust-filter" placeholder="تصفية المربوطين…" autocomplete="off">
+            </div>
+            <div class="coord-pick-scroll" id="coord-cust-selected"></div>
+          </div>
           <div id="coord-cust-hiddens"></div>
 
           <div class="si-form-actions" style="margin-top:1rem">
@@ -220,14 +244,45 @@ async function coordinatorForm(req, res, id) {
       var box = document.getElementById('coord-cust-selected');
       var hid = document.getElementById('coord-cust-hiddens');
       var results = document.getElementById('coord-cust-results');
+      var countEl = document.getElementById('coord-cust-count');
+      var filterEl = document.getElementById('coord-cust-filter');
+      var lastRows = [];
       function escHtml(s){ return String(s||'').replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); }
+      function isLinked(id){ return selected.some(function(x){ return Number(x.id)===Number(id); }); }
+      function renderResults(rows){
+        lastRows = rows || [];
+        if(!lastRows.length){ results.innerHTML = '<p class="muted" style="margin:.7rem">لا نتائج مطابقة.</p>'; return; }
+        results.innerHTML = '<table><thead><tr><th>الرمز</th><th>العميل</th><th>الهاتف</th><th></th></tr></thead><tbody>' +
+          lastRows.map(function(c){
+            var linked = isLinked(c.id);
+            return '<tr class="'+(linked?'is-linked':'')+'"><td dir="ltr">'+escHtml(c.code||'')+'</td><td>'+escHtml(c.name_ar||'')+'</td><td dir="ltr" class="muted-cell">'+escHtml(c.phone||'—')+'</td><td>' +
+              (linked ? 'مربوط' : '<button type="button" class="si-btn si-btn--primary" data-add="'+c.id+'" data-code="'+escHtml(c.code||'')+'" data-name="'+escHtml(c.name_ar||'')+'" data-phone="'+escHtml(c.phone||'')+'">إضافة</button>') +
+              '</td></tr>';
+          }).join('') + '</tbody></table>';
+      }
       function render(){
         hid.innerHTML = selected.map(function(c){ return '<input type="hidden" name="customer_ids" value="'+c.id+'">'; }).join('');
-        if(!selected.length){ box.innerHTML = '<p class="muted">لا عملاء مربوطين بعد.</p>'; return; }
-        box.innerHTML = '<table class="si-table"><thead><tr><th>الرمز</th><th>العميل</th><th></th></tr></thead><tbody>' +
-          selected.map(function(c){
-            return '<tr><td dir="ltr">'+escHtml(c.code)+'</td><td>'+escHtml(c.name)+'</td><td><button type="button" class="si-btn" data-del="'+c.id+'">إزالة</button></td></tr>';
+        countEl.textContent = selected.length + ' عميل';
+        var q = String(filterEl.value || '').trim().toLowerCase();
+        var rows = selected.filter(function(c){
+          if(!q) return true;
+          return String(c.code||'').toLowerCase().indexOf(q) >= 0 || String(c.name||'').toLowerCase().indexOf(q) >= 0 || String(c.phone||'').toLowerCase().indexOf(q) >= 0;
+        });
+        if(!selected.length){ box.innerHTML = '<p class="muted" style="margin:.7rem">لا عملاء مربوطين بعد.</p>'; return; }
+        if(!rows.length){ box.innerHTML = '<p class="muted" style="margin:.7rem">لا عميل مطابق للتصفية.</p>'; return; }
+        box.innerHTML = '<table><thead><tr><th>الرمز</th><th>العميل</th><th>الهاتف</th><th></th></tr></thead><tbody>' +
+          rows.map(function(c){
+            return '<tr><td dir="ltr">'+escHtml(c.code)+'</td><td>'+escHtml(c.name)+'</td><td dir="ltr" class="muted-cell">'+escHtml(c.phone||'—')+'</td><td><button type="button" class="si-btn" data-del="'+c.id+'">إزالة</button></td></tr>';
           }).join('') + '</tbody></table>';
+      }
+      function doSearch(){
+        var q = String(document.getElementById('coord-cust-q').value || '').trim();
+        if(q.length < 2){ results.innerHTML = '<p class="muted" style="margin:.7rem">اكتب حرفين على الأقل من الرمز أو الاسم أو الهاتف.</p>'; return; }
+        results.innerHTML = '<p class="muted" style="margin:.7rem">جاري البحث…</p>';
+        fetch('/api/coordinators/customer-search?q=' + encodeURIComponent(q), { credentials:'same-origin' })
+          .then(function(r){ return r.json(); })
+          .then(function(data){ renderResults((data && data.rows) || []); })
+          .catch(function(){ results.innerHTML = '<p class="muted" style="margin:.7rem">تعذر البحث.</p>'; });
       }
       box.addEventListener('click', function(ev){
         var b = ev.target.closest('[data-del]');
@@ -235,28 +290,24 @@ async function coordinatorForm(req, res, id) {
         var id = Number(b.getAttribute('data-del'));
         selected = selected.filter(function(c){ return Number(c.id)!==id; });
         render();
+        if(lastRows.length) renderResults(lastRows);
       });
       function addCust(c){
-        if(selected.some(function(x){ return Number(x.id)===Number(c.id); })) return;
-        selected.push({ id:Number(c.id), code:c.code||'', name:c.name_ar||c.name||'' });
+        if(isLinked(c.id)) return;
+        selected.push({ id:Number(c.id), code:c.code||'', name:c.name_ar||c.name||'', phone:c.phone||'' });
+        selected.sort(function(a,b){ return String(a.name||'').localeCompare(String(b.name||''), 'ar'); });
         render();
+        if(lastRows.length) renderResults(lastRows);
       }
-      document.getElementById('coord-cust-search').addEventListener('click', function(){
-        var q = document.getElementById('coord-cust-q').value || '';
-        fetch('/api/coordinators/customer-search?q=' + encodeURIComponent(q), { credentials:'same-origin' })
-          .then(function(r){ return r.json(); })
-          .then(function(data){
-            var rows = (data && data.rows) || [];
-            results.innerHTML = rows.map(function(c){
-              return '<button type="button" class="si-btn" data-add="'+c.id+'" data-code="'+escHtml(c.code||'')+'" data-name="'+escHtml(c.name_ar||'')+'" style="margin:.15rem">' +
-                escHtml((c.code?c.code+' — ':'') + (c.name_ar||'')) + '</button>';
-            }).join('') || 'لا نتائج';
-          });
+      document.getElementById('coord-cust-search').addEventListener('click', doSearch);
+      document.getElementById('coord-cust-q').addEventListener('keydown', function(ev){
+        if(ev.key === 'Enter'){ ev.preventDefault(); doSearch(); }
       });
+      filterEl.addEventListener('input', render);
       results.addEventListener('click', function(ev){
         var b = ev.target.closest('[data-add]');
         if(!b) return;
-        addCust({ id:b.getAttribute('data-add'), code:b.getAttribute('data-code'), name_ar:b.getAttribute('data-name') });
+        addCust({ id:b.getAttribute('data-add'), code:b.getAttribute('data-code'), name_ar:b.getAttribute('data-name'), phone:b.getAttribute('data-phone') });
       });
       render();
     })();
@@ -406,6 +457,13 @@ router.get('/coordinators/route', guard('coordinator_route'), async (req, res) =
                  <input class="si-field" id="coord-tour-q" placeholder="بحث عملاء المنسق…">
                  <button type="button" class="si-btn" id="coord-tour-search">بحث</button>
                </div>
+               <style>
+                 .coord-pick{border:1px solid #d5deea;border-radius:10px;overflow:hidden;margin:.35rem 0 .8rem;background:#fff}
+                 .coord-pick-scroll{max-height:280px;overflow:auto}
+                 .coord-pick table{width:100%;border-collapse:collapse}
+                 .coord-pick th,.coord-pick td{padding:.42rem .65rem;border-bottom:1px solid #e8eef5;text-align:right}
+                 .coord-pick th{background:#e8eef5;color:#1e3a5f;font-size:.8rem;position:sticky;top:0}
+               </style>
                <div id="coord-tour-results"></div>`
         }
         <div id="coord-tour-plan" style="margin-top:.6rem"></div>
@@ -485,10 +543,13 @@ router.get('/coordinators/route', guard('coordinator_route'), async (req, res) =
           .then(function(r){ return r.json(); })
           .then(function(data){
             var rows = (data && data.rows) || [];
-            document.getElementById('coord-tour-results').innerHTML = rows.map(function(c){
-              return '<button type="button" class="si-btn" style="margin:.15rem" data-add="'+c.id+'" data-code="'+escHtml(c.code||'')+'" data-name="'+escHtml(c.name_ar||'')+'" data-region="'+(c.region_id||'')+'" data-addr="'+(c.region_address_id||'')+'" data-rn="'+escHtml(c.region_name||'')+'" data-an="'+escHtml(c.address_name||'')+'">' +
-                escHtml((c.code?c.code+' — ':'')+(c.name_ar||'')) + '</button>';
-            }).join('') || '<span class="muted">لا عملاء مربوطين. اربطهم من بطاقة المنسق.</span>';
+            var box = document.getElementById('coord-tour-results');
+            if(!rows.length){ box.innerHTML = '<p class="muted">لا عملاء مربوطين. اربطهم من بطاقة المنسق.</p>'; return; }
+            box.innerHTML = '<div class="coord-pick" style="margin-top:.4rem"><div class="coord-pick-scroll"><table><thead><tr><th>الرمز</th><th>العميل</th><th>المنطقة</th><th></th></tr></thead><tbody>' +
+              rows.map(function(c){
+                var place = [c.region_name, c.address_name].filter(Boolean).join(' / ') || '—';
+                return '<tr><td dir="ltr">'+escHtml(c.code||'')+'</td><td>'+escHtml(c.name_ar||'')+'</td><td>'+escHtml(place)+'</td><td><button type="button" class="si-btn si-btn--primary" data-add="'+c.id+'" data-code="'+escHtml(c.code||'')+'" data-name="'+escHtml(c.name_ar||'')+'" data-region="'+(c.region_id||'')+'" data-addr="'+(c.region_address_id||'')+'" data-rn="'+escHtml(c.region_name||'')+'" data-an="'+escHtml(c.address_name||'')+'">إضافة</button></td></tr>';
+              }).join('') + '</tbody></table></div></div>';
           });
       });
       var results = document.getElementById('coord-tour-results');
