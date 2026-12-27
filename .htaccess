@@ -8,6 +8,7 @@ RewriteRule ^(index|login|logout|forgot_password|reset_password|activate_license
 RewriteRule ^sw\.js$ - [L]
 # APIs القديمة بصيغة api/*.php فقط — مسارات Node مثل /api/customers تُمرَّر لـ node-front
 RewriteRule ^api/.+\.php$ - [L]
+RewriteRule ^m(/|$) - [L]
 RewriteRule ^(modules|templates|lang|data|cron|database|config|includes|tools|deploy|mobile-app|mobile-flutter|desktop-win|logs)(/|$) - [L]
 # لا تُفتح شفرة Node من الويب مباشرة
 RewriteRule ^hypex-node(/|$) - [F]

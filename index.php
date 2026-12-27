@@ -219,6 +219,7 @@ $appBootMigrations = [
     'database/migrations/301_sys_audit_log_detail.sql',
     'database/migrations/302_crm_customer_wholesale_default_v2.sql',
     'database/migrations/309_crm_coordinator.sql',
+    'database/migrations/310_m_coord_visit_screens.sql',
 ];
 app_boot_run($pdo, $appBootMigrations);
 

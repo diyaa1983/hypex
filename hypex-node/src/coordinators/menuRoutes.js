@@ -170,7 +170,7 @@ async function coordinatorForm(req, res, id) {
           </div>
 
           <h3 style="margin:1rem 0 .4rem">حساب الهاتف</h3>
-          <p class="muted" style="margin:0 0 .5rem">اسم مستخدم وكلمة سر خاصة بالمنسق. الصلاحية تُربط بمجموعة «المنسقين». التطبيق سيُبنى لاحقاً.</p>
+          <p class="muted" style="margin:0 0 .5rem">اسم مستخدم وكلمة سر خاصة بالمنسق. الدخول من تطبيق الهاتف. الشاشات تظهر في صلاحيات تطبيق الموبايل ويمكن منحها لمجموعة المنسقين أو المندوبين.</p>
           <label style="display:flex;gap:.4rem;align-items:center;font-weight:700;margin-bottom:.5rem">
             <input type="checkbox" name="make_login" value="1" id="coord-make-login" ${hasLogin || isNew ? 'checked' : ''}>
             إنشاء / تفعيل حساب الهاتف

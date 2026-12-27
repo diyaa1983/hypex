@@ -12,6 +12,8 @@ try {
     sql_migration_run_file(db(), 'database/migrations/081_mobile_invoice_list.sql');
     sql_migration_run_file(db(), 'database/migrations/082_mobile_party_receipt.sql');
     sql_migration_run_file(db(), 'database/migrations/083_mobile_receipt_list.sql');
+    sql_migration_run_file(db(), 'database/migrations/309_crm_coordinator.sql');
+    sql_migration_run_file(db(), 'database/migrations/310_m_coord_visit_screens.sql');
 } catch (Throwable $e) {
     // ignore
 }

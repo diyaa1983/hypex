@@ -248,6 +248,8 @@ $mobileGpsRoutes = [
     'm_user_gps_locations',
     'm_rep_load',
     'm_rep_return',
+    'm_coord_route_today',
+    'm_coord_visit',
 ];
 $loadMobileGpsScripts = in_array($activeRouteKey, $mobileGpsRoutes, true);
 ?>

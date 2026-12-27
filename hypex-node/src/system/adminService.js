@@ -605,6 +605,38 @@ async function ensureCoordinatorScreens() {
       [screenId]
     );
   }
+  const mobileSpecs = [
+    { code: 'm_coord_route_today', nameAr: 'جولة اليوم — زيارة' },
+    { code: 'm_coord_visit', nameAr: 'دخول وخروج عند العميل' },
+  ];
+  for (const spec of mobileSpecs) {
+    let rows = await q(`SELECT id FROM sys_screen WHERE code = ? LIMIT 1`, [spec.code]);
+    let screenId = Number(rows[0]?.id || 0);
+    if (!screenId) {
+      nextOrder += 10;
+      await q(
+        `INSERT INTO sys_screen (code, name_ar, screen_type, sort_order) VALUES (?, ?, 'screen', ?)`,
+        [spec.code, spec.nameAr, nextOrder]
+      );
+      rows = await q(`SELECT id FROM sys_screen WHERE code = ? LIMIT 1`, [spec.code]);
+      screenId = Number(rows[0]?.id || 0);
+    } else {
+      await q(`UPDATE sys_screen SET name_ar = ? WHERE id = ?`, [spec.nameAr, screenId]);
+    }
+    if (!screenId) continue;
+    await q(
+      `INSERT IGNORE INTO sys_group_permission (group_id, screen_id, allowed)
+       SELECT g.id, ?, 1 FROM sys_group g WHERE g.code IN ('ADMINS', 'administrators', 'admin', 'COORDINATORS')`,
+      [screenId]
+    );
+  }
+  await q(
+    `INSERT IGNORE INTO sys_group_permission (group_id, screen_id, allowed)
+     SELECT g.id, s.id, 1
+     FROM sys_group g
+     INNER JOIN sys_screen s ON s.code = 'm_home'
+     WHERE g.code = 'COORDINATORS'`
+  );
   return true;
 }
 

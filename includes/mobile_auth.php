@@ -304,6 +304,18 @@ function mobile_home_launcher_tiles(): array
                 continue;
             }
         }
+        if ($code === 'm_coord_visit') {
+            $hasCoordToday = false;
+            foreach ($tiles as $t) {
+                if (($t['code'] ?? '') === 'm_coord_route_today') {
+                    $hasCoordToday = true;
+                    break;
+                }
+            }
+            if ($hasCoordToday) {
+                continue;
+            }
+        }
         $tiles[] = [
             'code' => (string) $code,
             'label' => (string) ($route['home_label'] ?? $route['title'] ?? $code),

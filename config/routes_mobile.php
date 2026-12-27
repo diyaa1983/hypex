@@ -357,5 +357,24 @@ return [
         'tile_kind' => 'list',
         'home_tile' => true,
     ],
+
+    'm_coord_route_today' => [
+        'file' => 'modules/mobile/coord_route_today.php',
+        'permission' => 'm_coord_route_today',
+        'title' => 'جولة اليوم — زيارة',
+        'home_label' => 'جولة اليوم — زيارة',
+        'icon' => 'map-pin',
+        'tile_kind' => 'list',
+        'home_tile' => true,
+    ],
+    'm_coord_visit' => [
+        'file' => 'modules/mobile/coord_route_today.php',
+        'permission' => 'm_coord_visit',
+        'title' => 'دخول وخروج عند العميل',
+        'home_label' => 'دخول وخروج عند العميل',
+        'icon' => 'map-pin',
+        'tile_kind' => 'doc',
+        'home_tile' => true,
+    ],
 ];
 

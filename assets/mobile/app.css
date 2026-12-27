@@ -6076,3 +6076,31 @@ html.m-landscape.m-installed-app {
     transform: none;
   }
 }
+
+/* coordinator visit */
+.m-coord-visit { display: flex; flex-direction: column; gap: 0.75rem; }
+.m-coord-title { margin: 0 0 0.35rem; font-size: 1.05rem; }
+.m-coord-sub, .m-coord-hint { margin: 0; }
+.m-coord-hint { margin-top: 0.45rem; font-size: 0.86rem; }
+.m-coord-track { margin: 0.55rem 0 0; font-size: 0.84rem; font-weight: 700; color: #024d8f; }
+.m-coord-list { display: flex; flex-direction: column; gap: 0.7rem; }
+.m-coord-card-head { display: flex; gap: 0.65rem; align-items: flex-start; }
+.m-coord-ord {
+  flex-shrink: 0; width: 1.7rem; height: 1.7rem; border-radius: 999px;
+  background: #eff6ff; color: #1d4ed8; display: grid; place-items: center;
+  font-size: 0.78rem; font-weight: 800;
+}
+.m-coord-name { font-weight: 800; }
+.m-coord-meta { font-size: 0.82rem; margin-top: 0.15rem; }
+.m-coord-status {
+  margin-inline-start: auto; flex-shrink: 0; font-size: 0.75rem; font-weight: 800;
+  border-radius: 999px; padding: 0.2rem 0.55rem; background: #f1f5f9; color: #334155;
+}
+.m-coord-status--open { background: #fff7ed; color: #c2410c; }
+.m-coord-status--done { background: #ecfdf5; color: #047857; }
+.m-coord-times { display: flex; gap: 1rem; margin-top: 0.65rem; font-size: 0.88rem; }
+.m-coord-actions { display: flex; gap: 0.5rem; margin-top: 0.7rem; }
+.m-coord-actions .m-btn { flex: 1; }
+.m-coord-msg { margin: 0.55rem 0 0; font-size: 0.86rem; font-weight: 700; }
+.m-coord-msg.is-ok { color: #047857; }
+.m-coord-msg.is-err { color: #b91c1c; }

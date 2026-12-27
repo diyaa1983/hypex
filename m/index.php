@@ -28,6 +28,8 @@ sql_migration_run_files_once($pdo, [
     'database/migrations/236_report_customer_orders.sql',
     'database/migrations/237_inv_item_units.sql',
     'database/migrations/241_m_rep_route_today.sql',
+    'database/migrations/309_crm_coordinator.sql',
+    'database/migrations/310_m_coord_visit_screens.sql',
 ]);
 
 require_mobile_login();

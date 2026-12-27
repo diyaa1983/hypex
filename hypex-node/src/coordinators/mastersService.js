@@ -183,6 +183,9 @@ async function ensureSchema() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
   try {
+    await q(`ALTER TABLE sal_coord_route_line ADD COLUMN checkout_method VARCHAR(20) NULL DEFAULT NULL AFTER checkin_method`);
+  } catch (_) { /* exists */ }
+  try {
     await q(`ALTER TABLE sys_user ADD COLUMN coordinator_id INT UNSIGNED NULL DEFAULT NULL AFTER sales_rep_id`);
   } catch (_) { /* exists */ }
   try {
@@ -393,6 +396,10 @@ async function saveCoordinatorAccount(coordinatorId, payload, coordinatorName) {
   }
   if (groupId > 0) {
     await q(`INSERT IGNORE INTO sys_user_group (user_id, group_id) VALUES (?,?)`, [savedUserId, groupId]);
+  }
+  const mobileGroup = await q(`SELECT id FROM sys_group WHERE code = 'MOBILE' LIMIT 1`);
+  if (mobileGroup[0]) {
+    await q(`INSERT IGNORE INTO sys_user_group (user_id, group_id) VALUES (?,?)`, [savedUserId, Number(mobileGroup[0].id)]);
   }
   await q(`UPDATE crm_coordinator SET user_id = ? WHERE id = ?`, [savedUserId, coordinatorId]);
   try {

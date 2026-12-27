@@ -615,6 +615,8 @@ return [
                         ['r' => 'm_customer_orders_query', 'label' => 'استعلام الطلبات', 'icon' => '🔎'],
                         ['r' => 'm_customer_order_returns', 'label' => 'مردود طلبات العملاء', 'icon' => '↩'],
                         ['r' => 'm_rep_route_today', 'label' => 'جولة اليوم', 'icon' => '🛣'],
+                        ['r' => 'm_coord_route_today', 'label' => 'جولة اليوم — زيارة', 'icon' => '🧭'],
+                        ['r' => 'm_coord_visit', 'label' => 'دخول وخروج عند العميل', 'icon' => '📍'],
                         ['r' => 'm_sales_movement', 'label' => 'حركة المبيعات', 'icon' => '📊'],
                         ['r' => 'm_customer_add', 'label' => 'إضافة عميل', 'icon' => '👤'],
                         ['r' => 'm_party_statement', 'label' => 'كشف حساب', 'icon' => '📋'],
