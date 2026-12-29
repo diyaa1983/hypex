@@ -7,7 +7,6 @@
   var checkoutUrl = root.getAttribute('data-checkout') || '';
   var pingUrl = root.getAttribute('data-ping') || '';
   var canAct = root.getAttribute('data-can-act') === '1';
-  var trackEl = document.getElementById('coord-track-status');
   var busy = false;
 
   function deviceId() {
@@ -19,10 +18,6 @@
       try { localStorage.setItem(key, id); } catch (e2) { /* ignore */ }
     }
     return id.replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 64);
-  }
-
-  function setTrack(text) {
-    if (trackEl) trackEl.textContent = text;
   }
 
   var gpsWait = null;
@@ -82,27 +77,12 @@
       credentials: 'same-origin',
       headers: { Accept: 'application/json', 'X-CSRF-Token': csrf, 'X-Device-Id': deviceId() }
     }).then(function (res) { return res.json().catch(function () { return {}; }); })
-      .then(function (data) {
-        if (data && data.ok) {
-          var now = new Date();
-          var hh = String(now.getHours()).padStart(2, '0');
-          var mm = String(now.getMinutes()).padStart(2, '0');
-          setTrack('التتبع يعمل — آخر إرسال ' + hh + ':' + mm);
-        } else if (data && data.disabled) {
-          setTrack('التتبع متوقف من إعدادات النظام. وقت الزيارة ما زال يُحفظ.');
-        } else {
-          setTrack('تعذّر إرسال الموقع للتتبع. الزيارة يمكن تسجيلها.');
-        }
-      })
-      .catch(function () {
-        setTrack('تعذّر إرسال الموقع للتتبع.');
-      });
+      .then(function () {})
+      .catch(function () {});
   }
 
   function trackOnce() {
-    readGps().then(ping).catch(function (err) {
-      setTrack(err.message || 'بانتظار إذن الموقع.');
-    });
+    readGps().then(ping).catch(function () {});
   }
 
   function showMsg(card, text, ok) {

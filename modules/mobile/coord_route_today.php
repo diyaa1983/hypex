@@ -41,8 +41,6 @@ $jsV = is_file(app_path('assets/mobile/coord-visit.js'))
             التاريخ: <strong dir="ltr"><?= esc($date) ?></strong>
             — العملاء: <strong><?= count($customers) ?></strong>
         </p>
-        <p class="muted m-coord-hint">سجّل الدخول عند الوصول والخروج عند المغادرة. يُحفظ الوقت والموقع، ويُرسل الموقع للتتبع طالما الصفحة مفتوحة.</p>
-        <p class="m-coord-track" id="coord-track-status">التتبع: بانتظار الموقع…</p>
     </div>
 
     <?php if ($actor === null): ?>
@@ -87,5 +85,7 @@ $jsV = is_file(app_path('assets/mobile/coord-visit.js'))
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
+
+    <a class="m-btn m-btn--secondary m-btn--block m-coord-logout" href="<?= esc(app_url('m/logout.php')) ?>">خروج من النظام</a>
 </div>
 <script src="<?= esc(app_url('assets/mobile/coord-visit.js')) ?><?= $jsV !== '' ? '?v=' . esc($jsV) : '' ?>" defer></script>
